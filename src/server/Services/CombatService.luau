@@ -375,13 +375,28 @@ function CombatService:_dummies(map: Model)
 	local folder = Instance.new("Folder")
 	folder.Name = "PracticeDummies"
 	folder.Parent = map
-	-- In the plaza, facing team A's side (+Z); one on the platform.
-	local spots = {
-		Vector3.new(-16, 0, 40), Vector3.new(0, 0, 44), Vector3.new(16, 0, 40),
-		Vector3.new(-8, 4, 0), Vector3.new(8, 4, 0),
-	}
-	for index, offset in spots do
-		local at = CFrame.lookAt(origin + offset, origin + offset + Vector3.zAxis)
+	-- A map can place them itself (DummySpawns: parts on the floor, facing
+	-- their LookVector); otherwise Distrito Nexus's plaza, facing team A's
+	-- side (+Z), one on the platform.
+	local frames: { CFrame } = {}
+	local custom = map:FindFirstChild("DummySpawns")
+	if custom then
+		for _, spot in custom:GetChildren() do
+			if spot:IsA("BasePart") then
+				local foot = spot.Position - Vector3.new(0, spot.Size.Y / 2, 0)
+				table.insert(frames, CFrame.lookAt(foot, foot + spot.CFrame.LookVector))
+			end
+		end
+	end
+	if #frames == 0 then
+		for _, offset in {
+			Vector3.new(-16, 0, 40), Vector3.new(0, 0, 44), Vector3.new(16, 0, 40),
+			Vector3.new(-8, 4, 0), Vector3.new(8, 4, 0),
+		} do
+			table.insert(frames, CFrame.lookAt(origin + offset, origin + offset + Vector3.zAxis))
+		end
+	end
+	for index, at in frames do
 		local function spawn()
 			local dummy = buildDummy(at, folder, index)
 			local humanoid = dummy and dummy:FindFirstChildOfClass("Humanoid")

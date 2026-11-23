@@ -1,15 +1,16 @@
 --!strict
 
--- MODO ENTRENAMIENTO: practice in shooter mode without a match. The first
--- player to start it places one copy of MatchConfig.Training.Map for the
--- whole server (MatchService:PlaceMap), with every weapon on a pedestal
--- (WeaponService armory, pick up with F) and practice dummies that come back
--- after dying (CombatService). Each trainee spawns on the training team's
--- spawns with the starting weapons and respawns there; the map is removed
--- when the last trainee leaves.
--- TrainingStart (RemoteFunction): -> { ok, map | errorCode }; the client then
--- enters free roam in shooter mode on that map. TrainingLeave (RemoteEvent):
--- back to the lobby.
+-- MODO ENTRENAMIENTO: practice in shooter mode without a match. The player
+-- picks a map (Lobby/MapPicker; one of MatchConfig.Training.Maps). The first
+-- player to train on a map places one shared copy of it for the whole server
+-- (MatchService:PlaceMap, in that map's own slot), with every weapon on a
+-- pedestal (WeaponService armory, pick up with F) and practice dummies that
+-- come back after dying (CombatService). Each trainee spawns on the training
+-- team's spawns with the starting weapons and respawns there; a map's copy is
+-- removed when its last trainee leaves.
+-- TrainingStart (RemoteFunction): (mapName?) -> { ok, map | errorCode }; the
+-- client then enters free roam in shooter mode on that map. TrainingLeave
+-- (RemoteEvent): back to the lobby.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,36 +45,57 @@ function TrainingService.new(runtime: Folder, freeRoam: any, weapons: any, comba
 		_matches = matches,
 		_start = remote(remotes, "RemoteFunction", RemoteNames.TrainingStart) :: RemoteFunction,
 		_leave = remote(remotes, "RemoteEvent", RemoteNames.TrainingLeave) :: RemoteEvent,
-		_map = nil :: Model?,
-		_trainees = {} :: { [Player]: boolean },
-		_zones = {} :: { { pad: BasePart, perSecond: number } },
+		-- one shared practice copy per map in use
+		_sessions = {} :: { [string]: Session },
+		-- map each trainee is on
+		_trainees = {} :: { [Player]: string },
 	}, TrainingService)
 end
 
--- The shared training map, placed (with armory and dummies) on first use.
-function TrainingService:_ensureMap(): Model?
-	local map = self._map
-	if map and map.Parent then
-		return map
-	end
+type Zone = { pad: BasePart, perSecond: number }
+type Session = { map: Model, zones: { Zone } }
+
+-- The map name if it is one of the training maps, else the default.
+local function trainingMap(name: any): (string, number)
 	local settings = MatchConfig.Training
-	local placed = self._matches:PlaceMap(settings.Map, settings.Slot)
+	for _, entry in settings.Maps do
+		if entry.map == name then
+			return entry.map, entry.slot
+		end
+	end
+	for _, entry in settings.Maps do
+		if entry.map == settings.Map then
+			return entry.map, entry.slot
+		end
+	end
+	return settings.Map, settings.Slot
+end
+
+-- The shared copy of this training map, placed (with armory, dummies and
+-- practice zones) on first use.
+function TrainingService:_ensureMap(name: string, slot: number): Session?
+	local session = self._sessions[name]
+	if session and session.map.Parent then
+		return session
+	end
+	local placed = self._matches:PlaceMap(name, slot)
 	if not placed then
 		return nil
 	end
-	placed.Name = settings.Map .. "_Entrenamiento"
+	placed.Name = name .. "_Entrenamiento"
 	self._weapons:_buildArmory(placed)
 	self._combat:_dummies(placed)
-	self:_buildZones(placed)
-	self._map = placed
-	print("[REALITY 2059] Modo entrenamiento: mapa " .. settings.Map .. " listo")
-	return placed
+	local created: Session = { map = placed, zones = {} }
+	self:_buildZones(placed, created.zones)
+	self._sessions[name] = created
+	print("[REALITY 2059] Modo entrenamiento: mapa " .. name .. " listo")
+	return created
 end
 
 -- Practice zones beside the spawns (MatchConfig.Training.Zones): standing in
 -- one hurts or heals, applied here on the server like real damage, so the
 -- HUD's CRÍTICO / ELIMINADO / healing can be tried without an opponent.
-function TrainingService:_buildZones(map: Model)
+function TrainingService:_buildZones(map: Model, zones: { Zone })
 	local bounds = map:FindFirstChild("Bounds")
 	local area = bounds and bounds:FindFirstChild("PlayArea")
 	if not area or not area:IsA("BasePart") then
@@ -83,7 +105,7 @@ function TrainingService:_buildZones(map: Model)
 	local folder = Instance.new("Folder")
 	folder.Name = "PracticeZones"
 	folder.Parent = map
-	table.clear(self._zones)
+	local spots = map:FindFirstChild("PracticeZoneSpots")
 	for _, zone in MatchConfig.Training.Zones do
 		local pad = Instance.new("Part")
 		pad.Name = zone.name
@@ -95,7 +117,9 @@ function TrainingService:_buildZones(map: Model)
 		pad.Color = zone.color
 		pad.Transparency = 0.45
 		pad.Size = Vector3.new(zone.size, 0.25, zone.size)
-		pad.CFrame = CFrame.new(floor + zone.offset + Vector3.new(0, 0.15, 0))
+		local spot = spots and spots:FindFirstChild(zone.name)
+		local at = if spot and spot:IsA("BasePart") then spot.Position - Vector3.new(0, spot.Size.Y / 2, 0) else floor + zone.offset
+		pad.CFrame = CFrame.new(at + Vector3.new(0, 0.15, 0))
 		pad.Parent = folder
 		local light = Instance.new("PointLight")
 		light.Color = zone.color
@@ -127,21 +151,22 @@ function TrainingService:_buildZones(map: Model)
 		detail.TextStrokeTransparency = 0.4
 		detail.Text = zone.detail
 		detail.Parent = sign
-		table.insert(self._zones, { pad = pad, perSecond = zone.perSecond })
+		table.insert(zones, { pad = pad, perSecond = zone.perSecond })
 	end
 end
 
 -- Every tick: trainees standing on a zone take its damage (negative heals).
 function TrainingService:_tickZones(seconds: number)
-	if #self._zones == 0 then
-		return
-	end
-	for player in self._trainees do
+	for player, mapName in self._trainees do
+		local session = self._sessions[mapName]
+		if not session then
+			continue
+		end
 		local character = player.Character
 		local rootPart = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if rootPart and rootPart:IsA("BasePart") and humanoid and humanoid.Health > 0 then
-			for _, zone in self._zones do
+			for _, zone in session.zones do
 				local pad = zone.pad
 				local inside = pad.CFrame:PointToObjectSpace(rootPart.Position)
 				if math.abs(inside.X) <= pad.Size.X / 2 and math.abs(inside.Z) <= pad.Size.Z / 2 and inside.Y > -1 and inside.Y < 8 then
@@ -170,16 +195,22 @@ local function spawnsOf(map: Model, team: string): { BasePart }
 	return list
 end
 
-function TrainingService:_join(player: Player): any
+function TrainingService:_join(player: Player, requested: any): any
 	if self._matches:IsInMatch(player) then
 		return { ok = false, errorCode = "IN_MATCH" }
 	end
-	local map = self:_ensureMap()
-	if not map then
+	local mapName, slot = trainingMap(requested)
+	-- Switching maps: leave the previous one first.
+	local previous = self._trainees[player]
+	if previous and previous ~= mapName then
+		self:_release(player)
+	end
+	local session = self:_ensureMap(mapName, slot)
+	if not session then
 		return { ok = false, errorCode = "MAP_NOT_FOUND" }
 	end
-	local points = spawnsOf(map, MatchConfig.Training.Team)
-	self._trainees[player] = true
+	local points = spawnsOf(session.map, MatchConfig.Training.Team)
+	self._trainees[player] = mapName
 	self._freeRoam:SetSpawnProvider(player, function(): CFrame?
 		if #points == 0 then
 			return nil
@@ -191,13 +222,14 @@ function TrainingService:_join(player: Player): any
 		weapons = self._weapons:DefaultWeapons()
 	end
 	self._weapons:SetLoadout(player, weapons)
-	return { ok = true, map = MatchConfig.Training.Map }
+	return { ok = true, map = mapName }
 end
 
--- Back to the lobby (or gone): weapons and spawn point cleared; the map goes
--- when nobody is training any more.
+-- Back to the lobby (or gone): weapons and spawn point cleared; a map's copy
+-- goes when nobody is training on it any more.
 function TrainingService:_release(player: Player)
-	if not self._trainees[player] then
+	local mapName = self._trainees[player]
+	if not mapName then
 		return
 	end
 	self._trainees[player] = nil
@@ -206,20 +238,25 @@ function TrainingService:_release(player: Player)
 		self._weapons:ClearLoadout(player)
 		self._freeRoam:SetSpawnProvider(player, nil)
 	end
-	if next(self._trainees) == nil and self._map then
-		self._map:Destroy()
-		self._map = nil
-		table.clear(self._zones)
+	for _, other in self._trainees do
+		if other == mapName then
+			return
+		end
+	end
+	local session = self._sessions[mapName]
+	if session then
+		session.map:Destroy()
+		self._sessions[mapName] = nil
 	end
 end
 
 function TrainingService:IsTraining(player: Player): boolean
-	return self._trainees[player] == true
+	return self._trainees[player] ~= nil
 end
 
 function TrainingService:Run()
-	self._start.OnServerInvoke = function(player: Player)
-		return self:_join(player)
+	self._start.OnServerInvoke = function(player: Player, mapName: any)
+		return self:_join(player, mapName)
 	end
 	self._leave.OnServerEvent:Connect(function(player: Player)
 		self:_release(player)

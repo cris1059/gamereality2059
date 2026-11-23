@@ -59,7 +59,7 @@ function KillFeed:Push(entry: Entry)
 		return string.format('<font color="%s">%s</font>', hex(if ally then P.Cyan else P.Enemy), value)
 	end
 	if entry.left then
-		text.Text = string.format('%s <font color="%s">SALIÓ</font>', name(entry.victim, entry.victimAlly), hex(P.Muted))
+		text.Text = string.format('%s <font color="%s">LEFT</font>', name(entry.victim, entry.victimAlly), hex(P.Muted))
 	elseif entry.killer then
 		text.Text = string.format('%s  <font color="%s">▸▸</font>  %s', name(entry.killer, entry.killerAlly), hex(P.White), name(entry.victim, entry.victimAlly))
 	else

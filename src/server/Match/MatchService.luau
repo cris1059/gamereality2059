@@ -10,6 +10,9 @@
 -- removed and everyone goes back to the lobby.
 -- Clients follow MatchState (phase: countdown | playing | ended | closed)
 -- and can leave with MatchLeave.
+-- Maps whose Mode attribute is "control" (Plaza Desvelo) are played as zone
+-- control instead (MatchConfig.Control): the score is each team's victory %,
+-- earned by holding the capture zone (Objectives.CaptureZone).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,6 +45,13 @@ type Match = {
 	result: any?,
 	onEnd: ((any) -> ())?,
 	connections: { RBXScriptConnection },
+	-- zone control
+	mode: string,
+	zone: BasePart?,
+	points: { [TeamId]: number },
+	capture: { owner: TeamId?, capturing: TeamId?, progress: number, contested: boolean },
+	sent: string,
+	sentAt: number,
 }
 
 local function remote(folder: Instance, className: string, name: string): any
@@ -184,7 +194,14 @@ function MatchService:_view(match: Match, viewer: Player?)
 		map = match.mapName,
 		mapName = if info then info.name else string.upper(match.mapName),
 		endsAt = match.endsAt,
-		scoreLimit = MatchConfig.ScoreLimit,
+		scoreLimit = if match.mode == "control" then MatchConfig.Control.ScoreLimit else MatchConfig.ScoreLimit,
+		mode = match.mode,
+		capture = if match.mode == "control" then {
+			owner = match.capture.owner,
+			capturing = match.capture.capturing,
+			progress = match.capture.progress,
+			contested = match.capture.contested,
+		} else nil,
 		score = { A = match.score.A, B = match.score.B },
 		team = if viewer then match.team[viewer] else nil,
 		roster = roster,
@@ -255,12 +272,14 @@ function MatchService:_onDeath(match: Match, victim: Player, humanoid: Humanoid)
 		killerStats.kills += 1
 		self:_leaderstats(killer, killerStats)
 		local teamId = match.team[killer]
-		match.score[teamId] += 1
+		if match.mode ~= "control" then
+			match.score[teamId] += 1
+		end
 		event.killer = killer.DisplayName
 		event.killerTeam = teamId
 	end
 	self:_broadcast(match, event)
-	if match.score.A >= MatchConfig.ScoreLimit or match.score.B >= MatchConfig.ScoreLimit then
+	if match.mode ~= "control" and (match.score.A >= MatchConfig.ScoreLimit or match.score.B >= MatchConfig.ScoreLimit) then
 		self:_finish(match)
 	end
 end
@@ -275,7 +294,13 @@ function MatchService:Start(players: { Player }, onEnd: ((any) -> ())?): (boolea
 			return false, "ALREADY_IN_MATCH"
 		end
 	end
-	local mapName = MatchConfig.Maps[math.random(1, #MatchConfig.Maps)]
+	local available = {}
+	for _, name in MatchConfig.Maps do
+		if mapTemplate(name) then
+			table.insert(available, name)
+		end
+	end
+	local mapName = if #available > 0 then available[math.random(1, #available)] else MatchConfig.Maps[1]
 	local template = mapTemplate(mapName)
 	if not template then
 		warn("[REALITY 2059] Partida: no existe el mapa " .. mapName .. " (constrúyelo en Studio y guarda el place)")
@@ -305,7 +330,21 @@ function MatchService:Start(players: { Player }, onEnd: ((any) -> ())?): (boolea
 		result = nil,
 		onEnd = onEnd,
 		connections = {},
+		mode = if model:GetAttribute("Mode") == "control" then "control" else "team_deathmatch",
+		zone = nil,
+		points = { A = 0, B = 0 },
+		capture = { owner = nil, capturing = nil, progress = 0, contested = false },
+		sent = "",
+		sentAt = 0,
 	}
+	local objectives = model:FindFirstChild("Objectives")
+	local zone = objectives and objectives:FindFirstChild("CaptureZone")
+	if match.mode == "control" and zone and zone:IsA("BasePart") then
+		match.zone = zone
+	elseif match.mode == "control" then
+		warn("[REALITY 2059] " .. mapName .. ": modo control sin Objectives.CaptureZone; se juega a bajas")
+		match.mode = "team_deathmatch"
+	end
 	self._matches[match.id] = match
 	-- Balanced teams in roster order: the first half A, the rest B.
 	local half = math.ceil(#players / 2)
@@ -418,6 +457,94 @@ function MatchService:_removePlayer(player: Player)
 	end
 end
 
+-- Who stands in the capture zone: count per team (alive players only).
+local function presence(match: Match): { [TeamId]: number }
+	local count: { [TeamId]: number } = { A = 0, B = 0 }
+	local zone = match.zone
+	if not zone then
+		return count
+	end
+	local radius = zone:GetAttribute("Radius")
+	local height = zone:GetAttribute("Height")
+	local r = if type(radius) == "number" then radius else 18
+	local h = if type(height) == "number" then height else 18
+	local base = zone.Position - Vector3.new(0, h / 2, 0)
+	for _, player in match.players do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+			local offset = root.Position - base
+			if Vector2.new(offset.X, offset.Z).Magnitude <= r and offset.Y >= -2 and offset.Y <= h then
+				local teamId = match.team[player]
+				if teamId then
+					count[teamId] += 1
+				end
+			end
+		end
+	end
+	return count
+end
+
+-- Zone control step (rules in MatchConfig.Control).
+function MatchService:_controlStep(match: Match, dt: number)
+	local rules = MatchConfig.Control
+	local count = presence(match)
+	local capture = match.capture
+	local inside = {}
+	for teamId, n in count do
+		if n > 0 then
+			table.insert(inside, teamId)
+		end
+	end
+	capture.contested = #inside > 1
+	if #inside == 1 then
+		local team = inside[1]
+		if capture.owner ~= team then
+			local rate = dt / rules.CaptureSeconds
+			if capture.capturing and capture.capturing ~= team then
+				-- undo the rival's partial capture first
+				capture.progress -= rate
+				if capture.progress <= 0 then
+					capture.progress = 0
+					capture.capturing = nil
+				end
+			else
+				capture.capturing = team
+				capture.progress += rate
+				if capture.progress >= 1 then
+					capture.owner = team
+					capture.capturing = nil
+					capture.progress = 0
+					self:_broadcast(match, { kind = "capture", team = team })
+				end
+			end
+		end
+	end
+	-- The owner scores while no rival stands on the point.
+	local owner = capture.owner
+	if owner then
+		local rival = if owner == "A" then "B" else "A"
+		if count[rival] == 0 then
+			match.points[owner] = math.min(rules.ScoreLimit, match.points[owner] + dt * rules.ScoreLimit / rules.ScoreSeconds)
+			match.score[owner] = math.floor(match.points[owner])
+		end
+	end
+	if match.score.A >= rules.ScoreLimit or match.score.B >= rules.ScoreLimit then
+		self:_finish(match)
+		return
+	end
+	-- Tell the clients when something visible changed (at most 8 times a second).
+	local signature = string.format("%s|%s|%d|%s|%d|%d", tostring(capture.owner), tostring(capture.capturing),
+		math.floor(capture.progress * 50), tostring(capture.contested), match.score.A, match.score.B)
+	local now = os.clock()
+	if signature ~= match.sent and now - match.sentAt >= 0.125 then
+		match.sent = signature
+		match.sentAt = now
+		self:_broadcast(match)
+	end
+end
+
 function MatchService:IsInMatch(player: Player): boolean
 	return self._playerMatch[player] ~= nil
 end
@@ -430,11 +557,13 @@ function MatchService:Run()
 		self:_removePlayer(player)
 	end)
 	-- The clock: end matches whose time ran out.
-	RunService.Heartbeat:Connect(function()
+	RunService.Heartbeat:Connect(function(dt: number)
 		local now = Workspace:GetServerTimeNow()
 		for _, match in self._matches do
 			if match.phase == "playing" and now >= match.endsAt then
 				self:_finish(match)
+			elseif match.phase == "playing" and match.mode == "control" then
+				self:_controlStep(match, dt)
 			end
 		end
 	end)

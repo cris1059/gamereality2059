@@ -307,7 +307,21 @@ function PartyService:_stopSearch(party: PartyCore.Party?)
 	end
 end
 
-function PartyService:_start(player: Player): (boolean, string?)
+-- The map a training launch asked for, if it is one of the training maps.
+local function trainingMapOf(requested: any): string?
+	if type(requested) ~= "string" then
+		return nil
+	end
+	for _, entry in MatchConfig.Training.Maps do
+		if entry.map == requested then
+			return entry.map
+		end
+	end
+	return nil
+end
+
+-- requested: the training map the leader picked (MODO ENTRENAMIENTO).
+function PartyService:_start(player: Player, requested: any): (boolean, string?)
 	local ok, errorCode = PartyCore.canStart(self._state, player.UserId)
 	if not ok then
 		return false, errorCode
@@ -315,8 +329,9 @@ function PartyService:_start(player: Player): (boolean, string?)
 	local party = PartyCore.get(self._state, player.UserId) :: PartyCore.Party
 	self._details[party.id] = nil
 	if not PartyConfig.Modes[party.mode].matchmaking then
+		local map = if party.mode == "training" then trainingMapOf(requested) else nil
 		for _, member in playersOf(party) do
-			self._launch:FireClient(member, { mode = party.mode })
+			self._launch:FireClient(member, { mode = party.mode, map = map })
 		end
 		return true, nil
 	end
@@ -562,7 +577,7 @@ function PartyService:_handle(player: Player, action: any, argument: any): (bool
 		if not before then
 			PartyCore.create(state, userId)
 		end
-		local ok, errorCode = self:_start(player)
+		local ok, errorCode = self:_start(player, argument)
 		self:_broadcast(PartyCore.get(state, userId))
 		return ok, errorCode
 	elseif action == "cancel" then

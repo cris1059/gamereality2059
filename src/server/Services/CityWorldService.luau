@@ -380,6 +380,25 @@ function CityWorldService.Build(): Model
 		end
 	end
 	model:SetAttribute("PrunedStreetSurfaces", pruned)
+
+	-- Streamed colliders (Config.StreamCollisions). A Default model nested in a
+	-- Persistent one is still sent whole, so the folder leaves City2059. Parts
+	-- keep their world CFrame; the client finds them by the model's name
+	-- (FreeRoamController camera rig). Only in play: the place is not changed.
+	if city and Config.StreamCollisions and Workspace.StreamingEnabled then
+		local folder = city:FindFirstChild(Config.CollisionFolderName)
+		if folder then
+			local old = Workspace:FindFirstChild(Config.StreamedCollisionModelName)
+			if old then
+				old:Destroy()
+			end
+			local streamed = Instance.new("Model")
+			streamed.Name = Config.StreamedCollisionModelName
+			streamed.ModelStreamingMode = Enum.ModelStreamingMode.Default
+			folder.Parent = streamed
+			streamed.Parent = Workspace
+		end
+	end
 	local groundPart = Instance.new("Part")
 	groundPart.Name = "Ground"
 	groundPart.Anchored = true

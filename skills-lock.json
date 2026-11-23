@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "skills": {
+    "roblox-characters-animation": {
+      "source": "EL4CTEO/roblox-skills",
+      "commit": "cac3ce045f49630f13b76f45c452d1f96e910d50",
+      "sourceType": "github",
+      "skillPath": "skills/roblox-characters-animation/SKILL.md",
+      "computedHash": "d700018e6a54a2406aec957c5b04b46d9986e490e6187f1caec00ae02b7761e4"
+    },
+    "roblox-performance": {
+      "source": "EL4CTEO/roblox-skills",
+      "commit": "cac3ce045f49630f13b76f45c452d1f96e910d50",
+      "sourceType": "github",
+      "skillPath": "skills/roblox-performance/SKILL.md",
+      "computedHash": "0ed4c451b8dca152dc0d133f1a689cab6e1ce44a3d5294cf08059f48ddb57b44"
+    },
+    "roblox-studio-mcp": {
+      "source": "EL4CTEO/roblox-skills",
+      "commit": "cac3ce045f49630f13b76f45c452d1f96e910d50",
+      "sourceType": "github",
+      "skillPath": "skills/roblox-studio-mcp/SKILL.md",
+      "computedHash": "e46049169f92c7e6a82ecf439e086b022d446c897b84a10736e01f86f1d1c83f"
+    },
+    "roblox-world-building": {
+      "source": "EL4CTEO/roblox-skills",
+      "commit": "cac3ce045f49630f13b76f45c452d1f96e910d50",
+      "sourceType": "github",
+      "skillPath": "skills/roblox-world-building/SKILL.md",
+      "computedHash": "19b05020de557415cb7152729463b988f19ee267999fdb60a15efe14a423e190"
+    }
+  }
+}

@@ -24,6 +24,7 @@ local RemoteNames = require(root.Network.RemoteNames)
 local WeaponStats = require(root.Combat.WeaponStats)
 local CombatAudio = require(root.Config.CombatAudioConfig)
 local CombatHUD = require(script.Parent.Parent.HUD.CombatHUD)
+local ShotAnimation = require(script.Parent.ShotAnimation)
 
 local CombatController = {}
 CombatController.__index = CombatController
@@ -32,6 +33,21 @@ local FIRE_ACTION = "Reality2059Fire"
 local RELOAD_ACTION = "Reality2059Reload"
 local STEP_NAME = "Reality2059CombatCamera"
 local TRACER_COLOR = Color3.fromRGB(150, 230, 255)
+-- Energy weapons (Tool attribute "Energy": the VK-7) fire plasma: a blue core
+-- a touch thicker than a tracer inside a faint glow, a blue flash and hit.
+local PLASMA = table.freeze({
+	core = Color3.fromRGB(70, 175, 255),
+	glow = Color3.fromRGB(25, 90, 255),
+	coreWidth = 0.085,
+	glowWidth = 0.2,
+	fade = 0.12,
+	flash = Color3.fromRGB(90, 160, 255),
+	hit = Color3.fromRGB(140, 200, 255),
+})
+
+local function isEnergy(tool: Tool?): boolean
+	return tool ~= nil and tool:GetAttribute("Energy") == true
+end
 local ZONE_COLORS = table.freeze({
 	head = Color3.fromRGB(255, 72, 72),
 	torso = Color3.fromRGB(245, 245, 250),
@@ -148,9 +164,29 @@ end
 
 -- ------------------------------------------------------------- effects --
 
-function CombatController:_tracer(from: Vector3, to: Vector3)
+function CombatController:_tracer(from: Vector3, to: Vector3, tool: Tool?)
 	local length = (to - from).Magnitude
 	if length < 0.5 then
+		return
+	end
+	if isEnergy(tool) then
+		for _, layer in { { PLASMA.glowWidth, PLASMA.glow, 0.72 }, { PLASMA.coreWidth, PLASMA.core, 0.05 } } do
+			local bolt = Instance.new("Part")
+			bolt.Anchored = true
+			bolt.CanCollide = false
+			bolt.CanQuery = false
+			bolt.CanTouch = false
+			bolt.CastShadow = false
+			bolt.Material = Enum.Material.Neon
+			bolt.Color = layer[2] :: Color3
+			bolt.Transparency = layer[3] :: number
+			local width = layer[1] :: number
+			bolt.Size = Vector3.new(width, width, length)
+			bolt.CFrame = CFrame.lookAt((from + to) / 2, to)
+			bolt.Parent = self._effects
+			TweenService:Create(bolt, TweenInfo.new(PLASMA.fade), { Transparency = 1 }):Play()
+			Debris:AddItem(bolt, PLASMA.fade + 0.03)
+		end
 		return
 	end
 	local tracer = Instance.new("Part")
@@ -169,7 +205,7 @@ function CombatController:_tracer(from: Vector3, to: Vector3)
 	Debris:AddItem(tracer, 0.12)
 end
 
-function CombatController:_impact(position: Vector3)
+function CombatController:_impact(position: Vector3, tool: Tool?)
 	local spark = Instance.new("Part")
 	spark.Anchored = true
 	spark.CanCollide = false
@@ -178,7 +214,7 @@ function CombatController:_impact(position: Vector3)
 	spark.CastShadow = false
 	spark.Shape = Enum.PartType.Ball
 	spark.Material = Enum.Material.Neon
-	spark.Color = Color3.fromRGB(255, 220, 150)
+	spark.Color = if isEnergy(tool) then PLASMA.hit else Color3.fromRGB(255, 220, 150)
 	spark.Size = Vector3.one * 0.35
 	spark.CFrame = CFrame.new(position)
 	spark.Parent = self._effects
@@ -186,7 +222,7 @@ function CombatController:_impact(position: Vector3)
 	Debris:AddItem(spark, 0.2)
 end
 
-function CombatController:_flash(at: Vector3)
+function CombatController:_flash(at: Vector3, tool: Tool?)
 	local holder = Instance.new("Part")
 	holder.Anchored = true
 	holder.CanCollide = false
@@ -197,7 +233,7 @@ function CombatController:_flash(at: Vector3)
 	holder.CFrame = CFrame.new(at)
 	holder.Parent = self._effects
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 210, 140)
+	light.Color = if isEnergy(tool) then PLASMA.flash else Color3.fromRGB(255, 210, 140)
 	light.Brightness = 3
 	light.Range = 8
 	light.Parent = holder
@@ -256,6 +292,11 @@ local function muzzleOf(tool: Tool): Vector3?
 	local handle = tool:FindFirstChild("Handle")
 	if not handle or not handle:IsA("BasePart") then
 		return nil
+	end
+	-- Imported models know their muzzle exactly (WeaponModels: MuzzleOffset).
+	local offset = tool:GetAttribute("MuzzleOffset")
+	if typeof(offset) == "Vector3" then
+		return handle.CFrame:PointToWorldSpace(offset)
 	end
 	local length = tool:GetAttribute("PoseLength")
 	local grip = handle.CFrame * tool.Grip
@@ -651,15 +692,17 @@ function CombatController:_fire()
 	self._remotes.fire:FireServer(origin, directions, Workspace:GetServerTimeNow())
 	-- Instant feedback; the server answers with the real hits.
 	local muzzle = muzzleOf(tool) or origin
-	self:_flash(muzzle)
+	self:_flash(muzzle, tool)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	ShotAnimation.fire(tool, if root and root:IsA("BasePart") then root.AssemblyLinearVelocity else nil)
 	self:_shotSound(tool, stats, head, continuing)
 	self:_echo(head.Position, "self", true)
 	for _, direction in directions do
 		local hit = Workspace:Raycast(origin, direction * stats.range, params)
 		local finish = if hit then hit.Position else origin + direction * stats.range
-		self:_tracer(muzzle, finish)
+		self:_tracer(muzzle, finish, tool)
 		if hit then
-			self:_impact(hit.Position)
+			self:_impact(hit.Position, tool)
 		end
 	end
 	-- Keep the weapon readable without making sustained fire drag the camera
@@ -785,9 +828,15 @@ function CombatController:Enable()
 				return
 			end
 			if head then playCue(head, shotCue(tool)) end
+			-- Their weapon cycles, throws a casing and kicks too.
+			if tool then
+				local root = shooter:FindFirstChild("HumanoidRootPart")
+				ShotAnimation.fire(tool, if root and root:IsA("BasePart") then root.AssemblyLinearVelocity else nil)
+				self._animation:KickRemote(shooter, WeaponStats.Get(tool).recoil * 0.4)
+			end
 			self:_echo(from, shooter, false)
 			for _, finish in endpoints do
-				self:_tracer(from, finish)
+				self:_tracer(from, finish, tool)
 			end
 		end))
 	end)

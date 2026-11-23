@@ -45,12 +45,14 @@ type Piece = {
 type MeshSpec = {
 	prefix: string,
 	length: number, -- studs from stock to muzzle
+	colors: { [string]: Color3 }?, -- this weapon's own colours for MESH_COLORS roles
 }
 
 type Spec = {
 	toolName: string,
 	displayName: string,
 	class: string,
+	energy: boolean?, -- energy weapon: no casings or cycling, glows with its charge (EnergyGlow)
 	pieces: { Piece },
 	mesh: MeshSpec?,
 }
@@ -84,8 +86,9 @@ local NEON = Enum.Material.Neon
 -- imported into ServerStorage; these Parts are the fallback.
 local RIFLE: Spec = {
 	toolName = "R2059 Rifle VK-7",
-	displayName = "FUSIL VK-7",
+	displayName = "VK-7 RIFLE",
 	class = "rifle",
+	energy = true,
 	mesh = { prefix = "VK7", length = 3.9 },
 	pieces = {
 		{ name = "Receiver", size = Vector3.new(0.28, 0.4, 1.3), at = CFrame.new(0, 0.28, -0.35), color = BODY, material = METAL, handle = true },
@@ -117,9 +120,19 @@ local RIFLE: Spec = {
 -- holographic ammo counter (PM8_PalancaNeon / PM8_PalancaHolo).
 local PISTOL: Spec = {
 	toolName = "R2059 Pistola Pm-8",
-	displayName = "PISTOLA PM-8",
+	displayName = "PM-8 PISTOL",
 	class = "pistol",
-	mesh = { prefix = "PM8", length = 1.1 },
+	-- Deep red lights (Neon whitens light colours: a pinkish red reads pink).
+	mesh = {
+		prefix = "PM8",
+		length = 1.4,
+		colors = {
+			PalancaNeon = Color3.fromRGB(255, 0, 12),
+			NeonRojo = Color3.fromRGB(255, 0, 12),
+			CargadorNeon = Color3.fromRGB(255, 0, 12),
+			PalancaHolo = Color3.fromRGB(255, 20, 20),
+		},
+	},
 	pieces = {
 		{ name = "Slide", size = Vector3.new(0.16, 0.2, 0.95), at = CFrame.new(0, 0.3, -0.36), color = BODY, material = METAL, handle = true },
 		p("Frame", Vector3.new(0.15, 0.12, 0.72), CFrame.new(0, 0.15, -0.3), TRIM, METAL),
@@ -144,6 +157,7 @@ local function build(spec: Spec): Tool
 	tool:SetAttribute("DisplayName", spec.displayName)
 	tool:SetAttribute("WeaponClass", spec.class)
 	tool:SetAttribute("Procedural", true)
+	tool:SetAttribute("Energy", spec.energy == true)
 	local handle: BasePart? = nil
 	local handleAt = CFrame.identity
 	local parts = {}
@@ -193,6 +207,7 @@ local MESH_COLORS: { [string]: Color3 } = {
 	Lente = MAGENTA,
 	CargadorNeon = MAGENTA,
 	PalancaNeon = Color3.fromRGB(255, 30, 55),
+	NeonRojo = Color3.fromRGB(255, 30, 55), -- Pm-8 lights on the body (module, bar, muzzle, grip)
 	PalancaHolo = Color3.fromRGB(255, 70, 70),
 }
 -- Glowing pieces drawn see-through (holograms).
@@ -249,6 +264,7 @@ local function newTool(spec: Spec): Tool
 	tool:SetAttribute("DisplayName", spec.displayName)
 	tool:SetAttribute("WeaponClass", spec.class)
 	tool:SetAttribute("Procedural", true)
+	tool:SetAttribute("Energy", spec.energy == true)
 	return tool
 end
 
@@ -309,12 +325,15 @@ local function buildFromMesh(spec: Spec, mesh: MeshSpec): Tool?
 	local forward = muzzle.Position - origin
 	forward = (forward - up * forward:Dot(up)).Unit
 	local gripFrame = CFrame.lookAt(origin, origin + forward, up)
+	-- The muzzle, where shots and flashes start (CombatController).
+	local muzzleOffset = body.CFrame:PointToObjectSpace(muzzle.Position)
 	grip:Destroy()
 	muzzle:Destroy()
 	above:Destroy()
 
 	local tool = newTool(spec)
 	tool:SetAttribute("MeshModel", template:GetFullName())
+	tool:SetAttribute("MuzzleOffset", muzzleOffset)
 	body.Name = "Handle"
 	if not body:FindFirstChildWhichIsA("SurfaceAppearance") then
 		warn("[REALITY 2059] " .. spec.toolName .. ": el cuerpo no trae SurfaceAppearance (texturas); revisa la importación")
@@ -329,7 +348,7 @@ local function buildFromMesh(spec: Spec, mesh: MeshSpec): Tool?
 		end
 		loosen(part)
 		local role = string.sub(part.Name, #mesh.prefix + 2)
-		local color = MESH_COLORS[role]
+		local color = (mesh.colors and mesh.colors[role]) or MESH_COLORS[role]
 		if color then
 			for _, appearance in part:GetChildren() do
 				if appearance:IsA("SurfaceAppearance") then

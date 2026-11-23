@@ -170,7 +170,10 @@ end
 function FreeRoamController:_bindCameraRig()
 	local settings = FreeRoamConfig.Camera
 	local city = Workspace:FindFirstChild(FreeRoamConfig.CityModelName, true)
-	local colliders = city and city:FindFirstChild(FreeRoamConfig.CollisionFolderName)
+	-- Streamed colliders live in their own model (FreeRoamConfig.StreamCollisions);
+	-- the Include filter covers the parts that stream in later.
+	local colliders = Workspace:FindFirstChild(FreeRoamConfig.StreamedCollisionModelName)
+		or (city and city:FindFirstChild(FreeRoamConfig.CollisionFolderName))
 	local params: RaycastParams? = nil
 	if colliders then
 		params = RaycastParams.new()

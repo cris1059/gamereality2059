@@ -28,19 +28,19 @@ export type Stats = {
 -- out and up to the sights. Tune them here per class, or per weapon with the
 -- Tool attributes DrawSeconds / AimSeconds (see DrawSeconds / AimSeconds).
 WeaponStats.Classes = table.freeze({
-	pistol = table.freeze({ name = "PISTOLA", damage = 24, pellets = 1, fireRate = 4.5, automatic = false, magazine = 12, reloadSeconds = 1.4, range = 300, spread = 1.4, aimSpread = 0.5, headMultiplier = 2, recoil = 3, drawSeconds = 0.35, aimSeconds = 0.16 }),
-	smg = table.freeze({ name = "SUBFUSIL", damage = 16, pellets = 1, fireRate = 11, automatic = true, magazine = 32, reloadSeconds = 1.8, range = 220, spread = 2.6, aimSpread = 1.2, headMultiplier = 1.8, recoil = 1.6, drawSeconds = 0.45, aimSeconds = 0.2 }),
+	pistol = table.freeze({ name = "PISTOL", damage = 24, pellets = 1, fireRate = 4.5, automatic = false, magazine = 12, reloadSeconds = 1.4, range = 300, spread = 1.4, aimSpread = 0.5, headMultiplier = 2, recoil = 3, drawSeconds = 0.35, aimSeconds = 0.16 }),
+	smg = table.freeze({ name = "SMG", damage = 16, pellets = 1, fireRate = 11, automatic = true, magazine = 32, reloadSeconds = 1.8, range = 220, spread = 2.6, aimSpread = 1.2, headMultiplier = 1.8, recoil = 1.6, drawSeconds = 0.45, aimSeconds = 0.2 }),
 	rifle = table.freeze({ name = "RIFLE", damage = 24, pellets = 1, fireRate = 8, automatic = true, magazine = 30, reloadSeconds = 2.1, range = 500, spread = 1.6, aimSpread = 0.35, headMultiplier = 2, recoil = 2.2, drawSeconds = 0.6, aimSeconds = 0.28 }),
-	shotgun = table.freeze({ name = "ESCOPETA", damage = 12, pellets = 8, fireRate = 1.1, automatic = false, magazine = 6, reloadSeconds = 2.6, range = 120, spread = 6, aimSpread = 4.5, headMultiplier = 1.5, recoil = 7, drawSeconds = 0.7, aimSeconds = 0.32 }),
-	sniper = table.freeze({ name = "FRANCOTIRADOR", damage = 85, pellets = 1, fireRate = 0.9, automatic = false, magazine = 5, reloadSeconds = 2.8, range = 1500, spread = 4, aimSpread = 0, headMultiplier = 2.5, recoil = 9, drawSeconds = 0.95, aimSeconds = 0.45 }),
+	shotgun = table.freeze({ name = "SHOTGUN", damage = 12, pellets = 8, fireRate = 1.1, automatic = false, magazine = 6, reloadSeconds = 2.6, range = 120, spread = 6, aimSpread = 4.5, headMultiplier = 1.5, recoil = 7, drawSeconds = 0.7, aimSeconds = 0.32 }),
+	sniper = table.freeze({ name = "SNIPER", damage = 85, pellets = 1, fireRate = 0.9, automatic = false, magazine = 5, reloadSeconds = 2.8, range = 1500, spread = 4, aimSpread = 0, headMultiplier = 2.5, recoil = 9, drawSeconds = 0.95, aimSeconds = 0.45 }),
 })
 
 -- Damage multiplier and label per body part (R15 part names).
 WeaponStats.Zones = table.freeze({
-	head = table.freeze({ label = "CABEZA", multiplier = 1 }), -- uses the weapon's headMultiplier
+	head = table.freeze({ label = "HEAD", multiplier = 1 }), -- uses the weapon's headMultiplier
 	torso = table.freeze({ label = "TORSO", multiplier = 1 }),
-	arm = table.freeze({ label = "BRAZO", multiplier = 0.75 }),
-	leg = table.freeze({ label = "PIERNA", multiplier = 0.75 }),
+	arm = table.freeze({ label = "ARM", multiplier = 0.75 }),
+	leg = table.freeze({ label = "LEG", multiplier = 0.75 }),
 })
 
 local PART_ZONES = table.freeze({

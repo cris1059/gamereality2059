@@ -26,3 +26,12 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Python caches (harness)
+__pycache__/
+*.pyc
+
+# Local harness state and the installer package (installed copy lives in .roblox-harness/)
+.hermes-roblox/
+REALITY2059_Hermes_Roblox_Harness_v1/
+REALITY2059_Hermes_Roblox_Harness_v1.zip

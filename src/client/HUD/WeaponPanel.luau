@@ -48,12 +48,12 @@ function WeaponPanel.new(parent: Instance)
 	weaponName.FontFace = Font.new(weaponName.FontFace.Family, Enum.FontWeight.Bold)
 	UIKit.shadow(weaponName, 0.7)
 	local modeTag = UIKit.text(body, "Mode", "", Vector2.new(170, PANEL_Y + 36), Vector2.new(SIZE.X - 188, 14), F.Technical, 12, P.Cyan, 12, Enum.TextXAlignment.Right)
-	local warning = UIKit.text(body, "LowAmmo", "MUNICIÓN BAJA", Vector2.new(170, PANEL_Y + 56), Vector2.new(SIZE.X - 188, 14), F.Technical, 12, P.Warning, 12, Enum.TextXAlignment.Right)
+	local warning = UIKit.text(body, "LowAmmo", "LOW AMMO", Vector2.new(170, PANEL_Y + 56), Vector2.new(SIZE.X - 188, 14), F.Technical, 12, P.Warning, 12, Enum.TextXAlignment.Right)
 	warning.Visible = false
 
 	local pips = UIKit.frame(body, "Rounds", Vector2.new(PIPS.x, PIPS.y), Vector2.new(PIPS.area + 10, PIPS.height), 12)
 	local reload = UIKit.frame(body, "Reload", Vector2.new(PIPS.x, PIPS.y - 16), Vector2.new(SIZE.X - 44, 28), 12)
-	local reloadLabel = UIKit.text(reload, "Label", "RECARGANDO", Vector2.zero, Vector2.new(200, 12), F.Technical, 12, P.Cyan, 12)
+	local reloadLabel = UIKit.text(reload, "Label", "RELOADING", Vector2.zero, Vector2.new(200, 12), F.Technical, 12, P.Cyan, 12)
 	UIKit.box(reload, "Track", Vector2.new(0, 16), Vector2.new(SIZE.X - 44, 6), P.Metal, 0.2, 12)
 	local reloadFill = UIKit.box(reload, "Fill", Vector2.new(0, 16), Vector2.new(0, 6), P.Cyan, 0, 13)
 	UIKit.gradient(reloadFill, P.Electric, P.White, 0)
@@ -105,7 +105,7 @@ function WeaponPanel:SetSlots(names: { string }, equipped: number, max: number)
 		Poly.fill(tag, "Back", points, if active then P.Electric else P.Carbon, if active then 0.75 else 0.45, 10, 2)
 		Poly.outline(tag, "Line", points, if active then P.Cyan else P.Metal, 1, if active then 0 else 0.3, 11)
 		UIKit.text(tag, "Key", tostring(index), Vector2.new(10, 0), Vector2.new(14, 24), F.Display, 14, if active then P.Cyan else P.Muted, 12)
-		local label = UIKit.text(tag, "Name", name or "VACÍO", Vector2.new(26, 0), Vector2.new(width - 32, 24), F.Interface, 13, if active then P.White else P.Muted, 12)
+		local label = UIKit.text(tag, "Name", name or "EMPTY", Vector2.new(26, 0), Vector2.new(width - 32, 24), F.Interface, 13, if active then P.White else P.Muted, 12)
 		label.TextTruncate = Enum.TextTruncate.AtEnd
 	end
 end
@@ -158,7 +158,7 @@ function WeaponPanel:SetAmmo(ammo: number, magazine: number)
 	self._count.Text = string.format('%d<font size="24" color="#8FA9C0"> / ∞</font>', ammo)
 	self._count.TextColor3 = color
 	self._warning.Visible = low
-	self._warning.Text = if ammo <= 0 then "SIN MUNICIÓN // RECARGA [R]" else "MUNICIÓN BAJA"
+	self._warning.Text = if ammo <= 0 then "NO AMMO // RELOAD [R]" else "LOW AMMO"
 	self._warning.TextColor3 = if ammo <= 0 then P.Danger else P.Warning
 	self._low = low
 	local lit = math.ceil(fraction * self._pipCount - 1e-6)
@@ -179,7 +179,7 @@ function WeaponPanel:_refreshBar()
 	self._reload.Visible = state ~= nil
 	self._pips.Visible = state == nil
 	if state then
-		self._reloadLabel.Text = if state == self._reloadState then "RECARGANDO" else "DESENFUNDANDO"
+		self._reloadLabel.Text = if state == self._reloadState then "RELOADING" else "DRAWING"
 		self._reloadFill.Size = UDim2.fromOffset((SIZE.X - 44) * math.clamp(state.progress, 0, 1), 6)
 		self._warning.Visible = false
 	end

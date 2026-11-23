@@ -45,6 +45,43 @@ local EVENTS = table.freeze({
 	{ 0.86, "boltRelease" },
 })
 
+-- How each kind of weapon is reloaded (fractions of the reload):
+--   rifle: the hand pulls the magazine out and drops it, fetches one from the
+--     belt, seats it and works the charging handle;
+--   pistol: the empty magazine slides out and falls by itself, the hand
+--     fetches a fresh one, slaps it home, racks the slide over the top and
+--     lets it fly forward.
+type Plan = {
+	events: { { any } },
+	carry: { { number } }, -- spans the magazine rides in the hand
+	fall: { number }?, -- span the magazine slides out of the gun on its own
+	hidden: { number }, -- span the magazine is gone (dropped, not yet fetched)
+	boltPull: { number }, -- span the slide / handle goes back
+	boltHome: { number }, -- span it flies home
+}
+local RIFLE_PLAN: Plan = {
+	events = EVENTS,
+	carry = { { 0.15, 0.30 }, { 0.48, 0.74 } },
+	fall = nil,
+	hidden = { 0.30, 0.48 },
+	boltPull = { 0.80, 0.86 },
+	boltHome = { 0.86, 0.88 },
+}
+local PISTOL_PLAN: Plan = {
+	events = {
+		{ 0.05, "magOut" },
+		{ 0.10, "drop" },
+		{ 0.62, "magIn" },
+		{ 0.74, "boltBack" },
+		{ 0.79, "boltRelease" },
+	},
+	carry = { { 0.32, 0.62 } },
+	fall = { 0.04, 0.10 },
+	hidden = { 0.10, 0.32 },
+	boltPull = { 0.70, 0.78 },
+	boltHome = { 0.79, 0.81 },
+}
+
 export type Track = {
 	tool: Tool?,
 	started: number?,
@@ -147,6 +184,11 @@ local neonColors: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) ::
 
 local function flashNeon(parts: { Instance })
 	for _, part in parts do
+		-- Energy weapons light up on their own as they recharge (EnergyGlow).
+		local tool = part:FindFirstAncestorWhichIsA("Tool")
+		if tool and tool:GetAttribute("Energy") == true then
+			continue
+		end
 		if part:IsA("BasePart") and part.Material == Enum.Material.Neon then
 			local base = neonColors[part] or part.Color
 			neonColors[part] = base
@@ -278,17 +320,24 @@ end
 
 -- How much of the "weapon tipped down" pose to use: full until the bolt is
 -- released, then back to the normal hold.
-function ReloadAnimation.tilt(t: number?): number
+function ReloadAnimation.tilt(t: number?, pistol: boolean?): number
 	if not t then
 		return 1
+	end
+	if pistol then
+		return 1 - smooth(t, 0.82, 0.97)
 	end
 	return 1 - smooth(t, 0.86, 1.0)
 end
 
 -- Roll of the weapon (0..1 of ROLL_DEGREES) to present the magazine well.
-function ReloadAnimation.roll(t: number?): number
+function ReloadAnimation.roll(t: number?, pistol: boolean?): number
 	if not t then
 		return 0
+	end
+	if pistol then
+		-- Canted towards the face for the magazine, square again to rack.
+		return smooth(t, 0.02, 0.12) * (1 - smooth(t, 0.62, 0.70)) * 0.8
 	end
 	return smooth(t, 0.04, 0.14) * (1 - smooth(t, 0.74, 0.84))
 end
@@ -299,9 +348,12 @@ end
 
 -- A short upward jolt of the weapon when the magazine seats and when the bolt
 -- slams home (0..1).
-function ReloadAnimation.jolt(t: number?): number
+function ReloadAnimation.jolt(t: number?, pistol: boolean?): number
 	if not t then
 		return 0
+	end
+	if pistol then
+		return math.max(bump(t, 0.62, 0.05), bump(t, 0.79, 0.05))
 	end
 	return math.max(bump(t, 0.74, 0.05), bump(t, 0.86, 0.05))
 end
@@ -432,19 +484,41 @@ function ReloadAnimation.leftHand(track: Track, t: number, context: Context): CF
 	end
 	local boltBack = bolt - barrel * travel
 	local support = context.support.Position
+	local plan = if context.pistol then PISTOL_PLAN else RIFLE_PLAN
 
 	-- Hand path.
-	local segments = {
-		{ 0.00, 0.15, support, seated },
-		{ 0.15, 0.30, seated, out },
-		{ 0.30, 0.48, out, belt },
-		{ 0.48, 0.52, belt, belt },
-		{ 0.52, 0.66, belt, out },
-		{ 0.66, 0.74, out, seated },
-		{ 0.74, 0.80, seated, bolt },
-		{ 0.80, 0.86, bolt, boltBack },
-		{ 0.86, 0.95, boltBack, support },
-	}
+	local segments
+	if context.pistol then
+		-- Off the gun, to the belt, back up under the grip, slap the magazine
+		-- home, over the top of the slide, rack it and let go.
+		local off = support - up * 0.3 - grip.RightVector * 0.25
+		local rackTop = bolt + up * 0.2
+		local rackBack = rackTop - barrel * travel
+		local letGo = rackBack + up * 0.25 - grip.RightVector * 0.1
+		segments = {
+			{ 0.00, 0.08, support, off },
+			{ 0.08, 0.30, off, belt },
+			{ 0.30, 0.34, belt, belt },
+			{ 0.34, 0.54, belt, out },
+			{ 0.54, 0.62, out, seated },
+			{ 0.62, 0.70, seated, rackTop },
+			{ 0.70, 0.78, rackTop, rackBack },
+			{ 0.78, 0.82, rackBack, letGo },
+			{ 0.82, 0.95, letGo, support },
+		}
+	else
+		segments = {
+			{ 0.00, 0.15, support, seated },
+			{ 0.15, 0.30, seated, out },
+			{ 0.30, 0.48, out, belt },
+			{ 0.48, 0.52, belt, belt },
+			{ 0.52, 0.66, belt, out },
+			{ 0.66, 0.74, out, seated },
+			{ 0.74, 0.80, seated, bolt },
+			{ 0.80, 0.86, bolt, boltBack },
+			{ 0.86, 0.95, boltBack, support },
+		}
+	end
 	local point = support
 	for _, segment in segments do
 		local from, to = segment[1] :: number, segment[2] :: number
@@ -458,13 +532,22 @@ function ReloadAnimation.leftHand(track: Track, t: number, context: Context): CF
 
 	-- Magazine: in the hand while it travels, gone between drop and belt.
 	if magJoint and handle and handle:IsA("BasePart") then
-		local carried = (t >= 0.15 and t < 0.30) or (t >= 0.48 and t < 0.74)
+		local carried = false
+		for _, span in plan.carry do
+			if t >= span[1] and t < span[2] then
+				carried = true
+			end
+		end
 		local world = if carried then CFrame.new(point + (magRest.Position - seated)) * magRest.Rotation else magRest
+		if plan.fall and t >= plan.fall[1] and t < plan.hidden[2] then
+			-- Released: it slides down out of the grip on its own.
+			world = CFrame.new(magRest.Position - up * 0.3 * smooth(t, plan.fall[1], plan.fall[2])) * magRest.Rotation
+		end
 		magJoint.Transform = magJoint.C0:Inverse() * handleFrame:Inverse() * world * magJoint.C1
 	end
 	-- Effects for the moments crossed since the last frame.
 	table.clear(track.events)
-	for _, entry in EVENTS do
+	for _, entry in plan.events do
 		local at, event = entry[1] :: number, entry[2] :: string
 		if track.lastT < at and t >= at then
 			table.insert(track.events, event)
@@ -480,11 +563,11 @@ function ReloadAnimation.leftHand(track: Track, t: number, context: Context): CF
 	end
 	track.lastT = t
 	if magJoint then
-		setHidden(track, tool, magJoint, t >= 0.30 and t < 0.48)
+		setHidden(track, tool, magJoint, t >= plan.hidden[1] and t < plan.hidden[2])
 	end
 	-- Charging handle: back with the hand, then snaps forward on release.
 	if boltJoint then
-		local pull = if t < 0.86 then smooth(t, 0.80, 0.86) else 1 - smooth(t, 0.86, 0.88)
+		local pull = if t < plan.boltHome[1] then smooth(t, plan.boltPull[1], plan.boltPull[2]) else 1 - smooth(t, plan.boltHome[1], plan.boltHome[2])
 		local world = handleFrame * boltJoint.C0 * boltJoint.C1:Inverse()
 		world = CFrame.new(world.Position - barrel * travel * pull) * world.Rotation
 		boltJoint.Transform = boltJoint.C0:Inverse() * handleFrame:Inverse() * world * boltJoint.C1

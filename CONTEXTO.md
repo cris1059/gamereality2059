@@ -161,3 +161,15 @@ Cada una de las 26 torres se forra con **su propio material** del pack KB3D (26 
 - Datos de colisión de la ciudad: `blender -b --python scripts/build_city2059_data.py -- <city.glb> src/server/World/City2059Data.luau <reporte.json>`
 - Ropa: `scripts/generate_outfits.py` · Cabello: `scripts/generate_hair.py`, `scripts/rig_hair.py` · Rig facial: `scripts/rig_face_bones.py`
 - Red de calles (Python 3 puro, sirve el de LibreOffice): `"C:\Program Files\LibreOffice\program\python.exe" scripts/build_city2059_streets.py src/assets/environment/city2059/Reality2059_City2059.glb src/server/World/City2059Data.luau src/shared/World/City2059Streets.luau <carpeta_debug>` → imágenes `1_graph.png`, `2_lanes.png` (carriles, curvas; magenta = carril sin salida), `3_walkways.png`, `4_air.png`. Volver a correrlo si cambia la ciudad o sus colisiones. El Blender de la Microsoft Store no se puede ejecutar desde la terminal.
+
+## Mapa PLAZA DESVELO (control de zona, 2026-11-20)
+- Fuente: `Modelos/Plaza Desvelo/` (`build_plaza.py` genera la escena en Blender desde `Bocetos/04_Geometria_metrica.json`; `export_roblox.py` exporta).
+- Export: `Modelos/Plaza Desvelo/roblox/PD_*.glb` (5 archivos, ~550 MeshParts de ≤19.5k tris, un material por pieza, nombre `PD__<material>__NNN`, anclas `PD_Ancla_0/X/N`) + `src/server/Maps/PlazaDesveloData.luau` (generado: colisiones, spawns, zona, luces, materiales). Escala 3 studs/m.
+- En Studio: importar los 5 GLB (File > Import 3D) y ejecutar `require(game.ServerScriptService.CyberpunkOnlineServer.Maps.PlazaDesvelo).Build()` → `ServerStorage.Maps.PlazaDesvelo`. Guardar el place.
+- Modo `control` en `MatchService` (`MatchConfig.Control`): captura 8 s, 100 s de posesión = 100 %. HUD: indicador del punto en `MatchController`.
+
+## Selector de mapas del entrenamiento (2026-11-20)
+- Al pulsar ENTRENAR (líder o solo) se abre `client/Lobby/MapPicker.luau` con una tarjeta por mapa de `MatchConfig.Training.Maps` (orden y textos en `MapsConfig.Maps` / `MapsConfig.Order`).
+- El mapa viaja: `PartyController:Play(mode, map)` → `PartyRequest "start"` → `PartyLaunch {mode, map}` a todo el escuadrón → `TrainingStart:InvokeServer(map)`.
+- `TrainingService` mantiene una copia compartida por mapa (Nexus slot -1, Plaza Desvelo slot -2 = x -800) y la borra cuando se va su último jugador.
+- Un mapa puede fijar sus puntos de práctica: carpetas `WeaponSpawns`, `DummySpawns` y `PracticeZoneSpots` (Plaza Desvelo las crea en su `Build()`).

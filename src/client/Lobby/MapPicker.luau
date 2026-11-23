@@ -1,0 +1,394 @@
+--!strict
+
+-- MODO ENTRENAMIENTO map picker: when the leader (or a solo player) starts
+-- training, a full-screen overlay shows one card per training map
+-- (MatchConfig.Training.Maps, in MapsConfig.Order) with a schematic of its
+-- layout, name, district, description, mode, time of day and size. Picking
+-- one calls onPick(mapKey); ESC, B or VOLVER closes it.
+
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
+local MapsConfig = require(root.Config.MapsConfig)
+local MatchConfig = require(root.Config.MatchConfig)
+
+local MapPicker = {}
+MapPicker.__index = MapPicker
+
+local CLOSE_ACTION = "Reality2059CloseMapPicker"
+local DESIGN_HEIGHT = 960
+local CARD_W, CARD_H = 430, 470
+local ART_H = 210
+
+local INK = Color3.fromRGB(7, 9, 16)
+local PANEL = Color3.fromRGB(13, 17, 28)
+local LINE = Color3.fromRGB(46, 56, 78)
+local TEXT = Color3.fromRGB(234, 247, 255)
+local MUTED = Color3.fromRGB(143, 169, 192)
+local AMBER = Color3.fromRGB(255, 190, 60)
+
+local function make(className: string, props: { [string]: any }, parent: Instance?): any
+	local item = Instance.new(className)
+	for key, value in props do
+		(item :: any)[key] = value
+	end
+	if parent then
+		item.Parent = parent
+	end
+	return item
+end
+
+local function corner(parent: Instance, radius: number)
+	make("UICorner", { CornerRadius = UDim.new(0, radius) }, parent)
+end
+
+local function label(parent: Instance, text: string, font: Enum.Font, size: number, color: Color3, position: UDim2, extent: UDim2, props: { [string]: any }?): TextLabel
+	local item = make("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = font,
+		Text = text,
+		TextSize = size,
+		TextColor3 = color,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Position = position,
+		Size = extent,
+	}, parent)
+	for key, value in props or {} do
+		(item :: any)[key] = value
+	end
+	return item
+end
+
+-- Thin filled rectangle in art-space (0..1 of the art box).
+local function bar(parent: Instance, x: number, y: number, w: number, h: number, color: Color3, transparency: number?, rotation: number?)
+	return make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(x, y),
+		Size = UDim2.fromScale(w, h),
+		BackgroundColor3 = color,
+		BackgroundTransparency = transparency or 0,
+		BorderSizePixel = 0,
+		Rotation = rotation or 0,
+	}, parent)
+end
+
+-- Schematic plans (top view) for the card art, keyed by map.
+local ART = {}
+
+-- Plaza Desvelo: the crossing with its capture circle and the coral star, the
+-- two refuges, Calle Prisma (north, magenta) and Pasaje del Cine (south, violet).
+ART.PlazaDesvelo = function(box: Frame, accent: Color3)
+	local magenta = Color3.fromRGB(214, 80, 170)
+	local violet = Color3.fromRGB(120, 110, 230)
+	bar(box, 0.5, 0.17, 0.62, 0.08, magenta, 0.25)
+	bar(box, 0.24, 0.3, 0.06, 0.3, magenta, 0.25)
+	bar(box, 0.76, 0.3, 0.06, 0.3, magenta, 0.25)
+	bar(box, 0.5, 0.28, 0.06, 0.2, magenta, 0.25)
+	bar(box, 0.5, 0.84, 0.62, 0.08, violet, 0.25)
+	bar(box, 0.24, 0.7, 0.06, 0.3, violet, 0.25)
+	bar(box, 0.76, 0.7, 0.06, 0.3, violet, 0.25)
+	bar(box, 0.5, 0.72, 0.06, 0.2, violet, 0.25)
+	bar(box, 0.5, 0.5, 0.82, 0.07, Color3.fromRGB(70, 90, 120), 0.2) -- the promenades
+	bar(box, 0.5, 0.5, 0.26, 0.38, Color3.fromRGB(80, 86, 100), 0.15) -- the crossing
+	bar(box, 0.07, 0.5, 0.09, 0.3, Color3.fromRGB(230, 140, 60), 0.1) -- Hotel Insomnio
+	bar(box, 0.93, 0.5, 0.09, 0.3, Color3.fromRGB(40, 200, 230), 0.1) -- Cine Lumen
+	local ring = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.15, 0.15),
+		BackgroundTransparency = 1,
+	}, box)
+	make("UIAspectRatioConstraint", { AspectRatio = 1 }, ring)
+	corner(ring, 999)
+	make("UIStroke", { Color = Color3.fromRGB(255, 200, 90), Thickness = 2 }, ring)
+	-- four-point star (two thin rhombi)
+	for _, rotation in { 0, 90 } do
+		local point = bar(box, 0.5, 0.5, 0.012, 0.13, accent, 0, rotation)
+		make("UIAspectRatioConstraint", { AspectRatio = 0.12 }, point)
+	end
+	bar(box, 0.5, 0.5, 0.82, 0.004, Color3.fromRGB(200, 205, 215), 0.3) -- tram rails
+end
+
+-- Distrito Nexus: three lanes (open street, raised plaza, roofed arcade), the
+-- alleys between them and the spawn rooms at both ends.
+ART.DistritoNexus = function(box: Frame, accent: Color3)
+	local grey = Color3.fromRGB(70, 78, 96)
+	bar(box, 0.2, 0.5, 0.18, 0.8, grey, 0.2)
+	bar(box, 0.8, 0.5, 0.18, 0.8, Color3.fromRGB(60, 66, 84), 0.1)
+	bar(box, 0.5, 0.5, 0.22, 0.8, grey, 0.35)
+	bar(box, 0.5, 0.5, 0.1, 0.16, accent, 0.2) -- platform
+	bar(box, 0.5, 0.32, 0.62, 0.03, grey, 0.3)
+	bar(box, 0.5, 0.68, 0.62, 0.03, grey, 0.3)
+	bar(box, 0.5, 0.06, 0.6, 0.05, Color3.fromRGB(0, 200, 255), 0.2)
+	bar(box, 0.5, 0.94, 0.6, 0.05, Color3.fromRGB(255, 60, 170), 0.2)
+	for _, y in { 0.25, 0.42, 0.58, 0.75 } do
+		bar(box, 0.8, y, 0.025, 0.04, Color3.fromRGB(110, 120, 140), 0)
+	end
+end
+
+local function genericArt(box: Frame, accent: Color3)
+	for k = 1, 7 do
+		bar(box, k / 8, 0.5, 0.004, 1, LINE, 0.3)
+		bar(box, 0.5, k / 8, 1, 0.006, LINE, 0.3)
+	end
+	bar(box, 0.5, 0.5, 0.2, 0.2, accent, 0.3)
+end
+
+-- Maps offered, in MapsConfig.Order (then any other training map).
+local function trainingMaps(): { string }
+	local allowed = {}
+	for _, entry in MatchConfig.Training.Maps or {} do
+		allowed[entry.map] = true
+	end
+	if next(allowed) == nil then
+		for key in MapsConfig.Maps do
+			allowed[key] = true
+		end
+	end
+	local list = {}
+	for _, key in MapsConfig.Order or {} do
+		if allowed[key] then
+			table.insert(list, key)
+			allowed[key] = nil
+		end
+	end
+	for key in allowed do
+		table.insert(list, key)
+	end
+	return list
+end
+
+function MapPicker.new(playerGui: PlayerGui)
+	local screen = make("ScreenGui", {
+		Name = "MapPicker",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 120,
+		Enabled = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}, playerGui)
+	local shade = make("TextButton", {
+		Name = "Shade",
+		Text = "",
+		AutoButtonColor = false,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = INK,
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+	}, screen)
+	local holder = make("Frame", {
+		Name = "Holder",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(980, 640),
+		BackgroundTransparency = 1,
+	}, screen)
+	local scale = make("UIScale", { Scale = 1 }, holder)
+
+	label(holder, "TRAINING MODE", Enum.Font.Code, 14, AMBER, UDim2.fromOffset(10, 0), UDim2.fromOffset(400, 18))
+	label(holder, "CHOOSE A MAP", Enum.Font.SciFi, 40, TEXT, UDim2.fromOffset(8, 20), UDim2.fromOffset(600, 46))
+	label(holder, "Practise on any map in the game: weapons on pedestals, dummies, and damage and healing zones.",
+		Enum.Font.Jura, 16, MUTED, UDim2.fromOffset(10, 70), UDim2.fromOffset(760, 22))
+	local back = make("TextButton", {
+		Name = "Back",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 22),
+		Size = UDim2.fromOffset(150, 40),
+		BackgroundColor3 = PANEL,
+		BorderSizePixel = 0,
+		Font = Enum.Font.SciFi,
+		Text = "BACK  ·  ESC",
+		TextSize = 16,
+		TextColor3 = MUTED,
+		AutoButtonColor = true,
+	}, holder)
+	corner(back, 6)
+	make("UIStroke", { Color = LINE, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, back)
+
+	local row = make("Frame", {
+		Name = "Cards",
+		Position = UDim2.fromOffset(0, 120),
+		Size = UDim2.new(1, 0, 0, CARD_H + 20),
+		BackgroundTransparency = 1,
+	}, holder)
+	make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, 28),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, row)
+
+	local self = setmetatable({
+		_screen = screen,
+		_holder = holder,
+		_scale = scale,
+		_row = row,
+		_buttons = {} :: { GuiButton },
+		_onPick = nil :: ((string) -> ())?,
+		_open = false,
+	}, MapPicker)
+
+	for index, key in trainingMaps() do
+		self:_card(index, key)
+	end
+	back.Activated:Connect(function()
+		self:Close()
+	end)
+	shade.Activated:Connect(function()
+		self:Close()
+	end)
+	local function fit()
+		local camera = Workspace.CurrentCamera
+		local height = if camera then camera.ViewportSize.Y else DESIGN_HEIGHT
+		local width = if camera then camera.ViewportSize.X else 1600
+		scale.Scale = math.clamp(math.min(height / DESIGN_HEIGHT, width / 1080), 0.5, 1.5)
+	end
+	fit()
+	if Workspace.CurrentCamera then
+		Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	end
+	return self
+end
+
+function MapPicker:_card(index: number, key: string)
+	local info: any = MapsConfig.Maps[key] or { name = string.upper(key) }
+	local accent: Color3 = info.accent or AMBER
+	local card = make("TextButton", {
+		Name = key,
+		LayoutOrder = index,
+		Size = UDim2.fromOffset(CARD_W, CARD_H),
+		BackgroundColor3 = PANEL,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Text = "",
+		Selectable = true,
+	}, self._row)
+	corner(card, 10)
+	local stroke = make("UIStroke", { Color = LINE, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+	local cardScale = make("UIScale", { Scale = 1 }, card)
+
+	-- art: schematic plan over a gradient in the map's accent
+	local art = make("Frame", {
+		Name = "Art",
+		Position = UDim2.fromOffset(10, 10),
+		Size = UDim2.new(1, -20, 0, ART_H),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+	}, card)
+	corner(art, 8)
+	make("UIGradient", {
+		Color = ColorSequence.new(accent:Lerp(INK, 0.72), INK),
+		Rotation = 90,
+	}, art)
+	local plan = make("Frame", {
+		Name = "Plan",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -40, 1, -36),
+		BackgroundTransparency = 1,
+	}, art)
+	local draw = ART[key] or genericArt
+	draw(plan, accent)
+	local tag = label(art, if info.timeOfDay == "night" then "NIGHT" else "DAY", Enum.Font.Code, 12, TEXT,
+		UDim2.new(1, -74, 0, 10), UDim2.fromOffset(64, 20), { TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, BackgroundTransparency = 0.3, BackgroundColor3 = INK })
+	corner(tag, 4)
+
+	label(card, info.district or "", Enum.Font.Code, 12, accent, UDim2.fromOffset(20, ART_H + 24), UDim2.new(1, -40, 0, 16))
+	label(card, info.name or key, Enum.Font.SciFi, 30, TEXT, UDim2.fromOffset(18, ART_H + 40), UDim2.new(1, -36, 0, 36))
+	label(card, info.description or "", Enum.Font.Jura, 15, MUTED, UDim2.fromOffset(20, ART_H + 80), UDim2.new(1, -40, 0, 62), { TextWrapped = true })
+	local facts = {}
+	if info.mode then
+		table.insert(facts, info.mode)
+	end
+	table.insert(facts, "5 VS 5")
+	if info.size then
+		table.insert(facts, info.size .. " STUDS")
+	end
+	label(card, table.concat(facts, "  ·  "), Enum.Font.Code, 12, TEXT, UDim2.fromOffset(20, ART_H + 150), UDim2.new(1, -40, 0, 16))
+
+	local go = make("Frame", {
+		Name = "Go",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.new(1, -40, 0, 46),
+		BackgroundColor3 = accent,
+		BackgroundTransparency = 0.82,
+		BorderSizePixel = 0,
+	}, card)
+	corner(go, 6)
+	make("UIStroke", { Color = accent, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, go)
+	local goText = label(go, "TRAIN HERE", Enum.Font.SciFi, 20, TEXT, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1),
+		{ TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center })
+
+	local function focus(on: boolean)
+		local info_ = TweenInfo.new(0.15, Enum.EasingStyle.Quad)
+		TweenService:Create(cardScale, info_, { Scale = if on then 1.03 else 1 }):Play()
+		TweenService:Create(go, info_, { BackgroundTransparency = if on then 0.35 else 0.82 }):Play()
+		stroke.Color = if on then accent else LINE
+		stroke.Thickness = if on then 2 else 1
+		goText.TextColor3 = if on then INK else TEXT
+	end
+	card.MouseEnter:Connect(function()
+		focus(true)
+	end)
+	card.MouseLeave:Connect(function()
+		focus(false)
+	end)
+	card.SelectionGained:Connect(function()
+		focus(true)
+	end)
+	card.SelectionLost:Connect(function()
+		focus(false)
+	end)
+	card.Activated:Connect(function()
+		local pick = self._onPick
+		self:Close()
+		if pick then
+			pick(key)
+		end
+	end)
+	table.insert(self._buttons, card)
+end
+
+function MapPicker:IsOpen(): boolean
+	return self._open
+end
+
+-- Shows the picker; onPick(mapKey) runs when a map is chosen.
+function MapPicker:Open(onPick: (string) -> ())
+	self._onPick = onPick
+	self._open = true
+	self._screen.Enabled = true
+	self._holder.Position = UDim2.new(0.5, 0, 0.5, 24)
+	TweenService:Create(self._holder, TweenInfo.new(0.22, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+	ContextActionService:BindActionAtPriority(CLOSE_ACTION, function(_, state)
+		if state == Enum.UserInputState.Begin then
+			self:Close()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Escape, Enum.KeyCode.ButtonB)
+	if GuiService:IsTenFootInterface() or GuiService.SelectedObject ~= nil then
+		GuiService.SelectedObject = self._buttons[1]
+	end
+end
+
+function MapPicker:Close()
+	if not self._open then
+		return
+	end
+	self._open = false
+	self._onPick = nil
+	self._screen.Enabled = false
+	ContextActionService:UnbindAction(CLOSE_ACTION)
+	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(self._screen) then
+		GuiService.SelectedObject = nil
+	end
+end
+
+return MapPicker

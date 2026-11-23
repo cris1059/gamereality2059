@@ -42,10 +42,10 @@ local STATE_COLORS: { [string]: Color3 } = {
 	dead = P.Muted,
 }
 local STATUS_TEXT: { [string]: string } = {
-	normal = "ESTABLE",
-	gloat = "DOMINANDO",
-	critical = "CRÍTICO",
-	dead = "ELIMINADO",
+	normal = "STABLE",
+	gloat = "DOMINATING",
+	critical = "CRITICAL",
+	dead = "ELIMINATED",
 }
 
 local function bandColor(fraction: number): Color3
@@ -133,7 +133,7 @@ function HealthPanel.new(parent: Instance)
 	local value = UIKit.text(root, "Value", "", Vector2.new(170, 24), Vector2.new(220, 44), F.Display, 40, P.White, 12)
 	value.RichText = true
 	UIKit.shadow(value)
-	local status = UIKit.text(root, "Status", "ESTABLE", Vector2.new(350, 30), Vector2.new(110, 16), F.Technical, 12, P.Electric, 12, Enum.TextXAlignment.Right)
+	local status = UIKit.text(root, "Status", "STABLE", Vector2.new(350, 30), Vector2.new(110, 16), F.Technical, 12, P.Electric, 12, Enum.TextXAlignment.Right)
 	local streak = UIKit.text(root, "Streak", "", Vector2.new(350, 48), Vector2.new(110, 18), F.Display, 16, P.Violet, 12, Enum.TextXAlignment.Right)
 
 	-- The bar: empty segments, the white ghost, the fill.

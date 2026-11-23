@@ -18,6 +18,9 @@ function MapLighting.new()
 		_savedAtmosphere = nil :: { [string]: any }?,
 		_atmosphere = nil :: Atmosphere?,
 		_createdAtmosphere = false,
+		_bloom = nil :: BloomEffect?,
+		_savedBloom = nil :: { [string]: any }?,
+		_colorCorrection = nil :: ColorCorrectionEffect?,
 	}, MapLighting)
 end
 
@@ -25,7 +28,8 @@ end
 function MapLighting:Apply(mapName: string)
 	self:Restore()
 	local info = MapsConfig.Maps[mapName]
-	local preset = MapsConfig.Lighting[if info then info.timeOfDay else "day"] or MapsConfig.Lighting.day
+	local key = if info then (info :: any).lighting or info.timeOfDay else "day"
+	local preset: any = MapsConfig.Lighting[key] or MapsConfig.Lighting.day
 	local saved = {}
 	for property, value in preset.lighting do
 		saved[property] = (Lighting :: any)[property]
@@ -46,6 +50,27 @@ function MapLighting:Apply(mapName: string)
 	end
 	self._atmosphere = atmosphere
 	self._savedAtmosphere = savedAtmosphere
+	if preset.bloom then
+		local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
+		if bloom then
+			local savedBloom = {}
+			for property, value in preset.bloom do
+				savedBloom[property] = (bloom :: any)[property]
+				;(bloom :: any)[property] = value
+			end
+			self._bloom = bloom
+			self._savedBloom = savedBloom
+		end
+	end
+	if preset.colorCorrection then
+		local correction = Instance.new("ColorCorrectionEffect")
+		correction.Name = "MapColorCorrection"
+		for property, value in preset.colorCorrection do
+			(correction :: any)[property] = value
+		end
+		correction.Parent = Lighting
+		self._colorCorrection = correction
+	end
 end
 
 function MapLighting:Restore()
@@ -66,6 +91,18 @@ function MapLighting:Restore()
 	self._atmosphere = nil
 	self._savedAtmosphere = nil
 	self._createdAtmosphere = false
+	local bloom = self._bloom
+	if bloom and bloom.Parent then
+		for property, value in self._savedBloom or {} do
+			(bloom :: any)[property] = value
+		end
+	end
+	self._bloom = nil
+	self._savedBloom = nil
+	if self._colorCorrection then
+		self._colorCorrection:Destroy()
+		self._colorCorrection = nil
+	end
 end
 
 return MapLighting

@@ -84,8 +84,25 @@ function MatchController.new(playerGui: PlayerGui, onEnter: (string) -> (), onEx
 	local scoreB = label(bar, "ScoreB", "0", UDim2.fromOffset(90, 40), UDim2.fromOffset(260, 4), Enum.Font.SciFi, 34, teamColor("B"))
 	local subtitle = label(bar, "Subtitle", "", UDim2.new(1, -20, 0, 16), UDim2.fromOffset(10, 42), Enum.Font.Code, 11, MUTED)
 	local yourTeam = label(screen, "YourTeam", "", UDim2.fromOffset(360, 18), UDim2.new(0.5, -180, 0, 76), Enum.Font.Code, 12, TEXT)
-	local leaveHint = label(screen, "LeaveHint", "MANTÉN P PARA SALIR DE LA PARTIDA", UDim2.fromOffset(320, 16), UDim2.new(0, 16, 0, 60), Enum.Font.Code, 11, MUTED)
+	local leaveHint = label(screen, "LeaveHint", "HOLD P TO LEAVE THE MATCH", UDim2.fromOffset(320, 16), UDim2.new(0, 16, 0, 60), Enum.Font.Code, 11, MUTED)
 	leaveHint.TextXAlignment = Enum.TextXAlignment.Left
+
+	-- Zone control: who holds the point, capture progress, contested.
+	local point = panel(screen, "Point", UDim2.fromOffset(280, 42), UDim2.new(0.5, 0, 0, 104), Vector2.new(0.5, 0))
+	point.Visible = false
+	local pointLabel = label(point, "State", "", UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 4), Enum.Font.Code, 13, TEXT)
+	local track = Instance.new("Frame")
+	track.Name = "Track"
+	track.Position = UDim2.fromOffset(10, 28)
+	track.Size = UDim2.new(1, -20, 0, 6)
+	track.BackgroundColor3 = Color3.fromRGB(40, 44, 60)
+	track.BorderSizePixel = 0
+	track.Parent = point
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.BorderSizePixel = 0
+	fill.Parent = track
 
 	-- Countdown (centre).
 	local countdown = label(screen, "Countdown", "", UDim2.fromOffset(600, 60), UDim2.new(0.5, -300, 0.3, 0), Enum.Font.SciFi, 40, TEXT)
@@ -127,7 +144,7 @@ function MatchController.new(playerGui: PlayerGui, onEnter: (string) -> (), onEx
 	back.Size = UDim2.fromOffset(240, 40)
 	back.BackgroundColor3 = Color3.fromRGB(30, 60, 90)
 	back.Font = Enum.Font.SciFi
-	back.Text = "VOLVER AL LOBBY"
+	back.Text = "BACK TO LOBBY"
 	back.TextSize = 18
 	back.TextColor3 = TEXT
 	back.Parent = results
@@ -149,6 +166,9 @@ function MatchController.new(playerGui: PlayerGui, onEnter: (string) -> (), onEx
 		_subtitle = subtitle,
 		_yourTeam = yourTeam,
 		_countdown = countdown,
+		_point = point,
+		_pointLabel = pointLabel,
+		_pointFill = fill,
 		_feed = feed,
 		_results = results,
 		_resultTitle = resultTitle,
@@ -188,9 +208,9 @@ end
 function MatchController:_showResults(view)
 	local result = view.result or {}
 	local mine = view.team
-	local title = if result.winner == "draw" then "EMPATE"
-		elseif result.winner == mine then "VICTORIA"
-		else "DERROTA"
+	local title = if result.winner == "draw" then "DRAW"
+		elseif result.winner == mine then "VICTORY"
+		else "DEFEAT"
 	self._resultTitle.Text = title
 	self._resultTitle.TextColor3 = if result.winner == mine then teamColor(mine) else TEXT
 	self._resultScore.Text = string.format("%s  %d  —  %d  %s", teamName("A"), view.score.A, view.score.B, teamName("B"))
@@ -199,7 +219,7 @@ function MatchController:_showResults(view)
 			child:Destroy()
 		end
 	end
-	local header = label(self._table, "Header", "JUGADOR                                   BAJAS   MUERTES", UDim2.new(1, 0, 0, 20), UDim2.new(), Enum.Font.Code, 12, MUTED)
+	local header = label(self._table, "Header", "PLAYER                                    KILLS   DEATHS", UDim2.new(1, 0, 0, 20), UDim2.new(), Enum.Font.Code, 12, MUTED)
 	header.TextXAlignment = Enum.TextXAlignment.Left
 	header.LayoutOrder = 0
 	local roster = table.clone(view.roster)
@@ -225,6 +245,7 @@ function MatchController:_onState(view)
 	if view.phase == "closed" then
 		self._state = nil
 		self._hud:SetMatch(nil)
+		self._point.Visible = false
 		self:_unbindLeave()
 		if self._inMatch then
 			self._inMatch = false
@@ -246,10 +267,11 @@ function MatchController:_onState(view)
 	end
 	self._scoreA.Text = tostring(view.score.A)
 	self._scoreB.Text = tostring(view.score.B)
-	self._subtitle.Text = string.format("%s  ·  PRIMERO A %d", view.mapName or "", view.scoreLimit or 0)
-	self._yourTeam.Text = if view.team then "TU EQUIPO: " .. teamName(view.team) else ""
+	self._subtitle.Text = string.format("%s  ·  FIRST TO %d", view.mapName or "", view.scoreLimit or 0)
+	self._yourTeam.Text = if view.team then "YOUR TEAM: " .. teamName(view.team) else ""
 	self._yourTeam.TextColor3 = teamColor(view.team)
 	self._hud:SetMatch(view, { A = teamName("A"), B = teamName("B") })
+	self:_showPoint(view)
 	if view.phase == "ended" then
 		self:_unbindLeave()
 		if self._inMatch then
@@ -260,6 +282,35 @@ function MatchController:_onState(view)
 	end
 end
 
+function MatchController:_showPoint(view)
+	local capture = view.capture
+	self._point.Visible = capture ~= nil and (view.phase == "playing" or view.phase == "countdown")
+	if not capture then
+		return
+	end
+	local text, color, amount, barColor
+	if capture.contested then
+		text, color = "POINT CONTESTED", Color3.fromRGB(255, 80, 80)
+	elseif capture.capturing then
+		text, color = "CAPTURING · " .. teamName(capture.capturing), teamColor(capture.capturing)
+	elseif capture.owner then
+		text, color = teamName(capture.owner) .. " HOLDS THE POINT", teamColor(capture.owner)
+	else
+		text, color = "NEUTRAL POINT", TEXT
+	end
+	if capture.capturing then
+		amount, barColor = capture.progress, teamColor(capture.capturing)
+	elseif capture.owner then
+		amount, barColor = 1, teamColor(capture.owner)
+	else
+		amount, barColor = 0, MUTED
+	end
+	self._pointLabel.Text = text
+	self._pointLabel.TextColor3 = color
+	self._pointFill.Size = UDim2.fromScale(math.clamp(amount, 0, 1), 1)
+	self._pointFill.BackgroundColor3 = barColor
+end
+
 function MatchController:_tick()
 	local view = self._state
 	if not view then
@@ -267,18 +318,18 @@ function MatchController:_tick()
 	end
 	local left = math.max(0, math.ceil((view.endsAt or 0) - Workspace:GetServerTimeNow()))
 	if view.phase == "countdown" then
-		self._countdown.Text = string.format("LA PARTIDA EMPIEZA EN %d", left)
+		self._countdown.Text = string.format("MATCH STARTS IN %d", left)
 		self._clock.Text = "--:--"
 	elseif view.phase == "playing" then
 		self._countdown.Text = ""
 		self._clock.Text = string.format("%d:%02d", left // 60, left % 60)
 	else
 		self._countdown.Text = ""
-		self._clock.Text = "FIN"
+		self._clock.Text = "END"
 	end
 	if self._leaveStarted then
 		local held = os.clock() - self._leaveStarted
-		self._countdown.Text = string.format("SALIENDO… %d", math.max(0, math.ceil(LEAVE_HOLD - held)))
+		self._countdown.Text = string.format("LEAVING… %d", math.max(0, math.ceil(LEAVE_HOLD - held)))
 		if held >= LEAVE_HOLD then
 			self._leaveStarted = nil
 			if self._leaveRemote then

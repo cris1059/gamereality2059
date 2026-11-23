@@ -12,7 +12,7 @@ local DevConfig = {
 	--   "MapTest"   walk the map MapTest (Workspace.MapWorkshop) with Character,
 	--               starting on its team A spawns
 	-- QuickStart = "MapTest",
-	QuickStart = false,
+	QuickStart = "Lobby",
 	-- Studio only: the combat HUD loops through its states (damage, healing,
 	-- CRÍTICO, GLOAT, eliminated, ammo, sample abilities and ultimate) on top
 	-- of the real one, visual only, to judge them without a real fight.
@@ -24,6 +24,12 @@ local DevConfig = {
 	-- like a full squad, all LISTO) to judge the line-up's lighting and poses
 	-- without friends online. They are scenery: not in the squad list.
 	PreviewSquad = true,
+
+	-- Studio only: prints "[TRAZA]" lines in the Output for every press /
+	-- release of W A S D, SHIFT, C, CTRL with the character's movement, and
+	-- flags late starts, movement with no key held, slow frames and focus
+	-- changes (Debug/InputTrace). For input-lag reports; leave false otherwise.
+	InputTrace = true,
 
 	-- Studio only: tops up your inventory with every item in
 	-- InventoryConfig.Items (missing ones only) when it first loads.

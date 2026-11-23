@@ -222,7 +222,7 @@ function WeaponService:_spawnPickup(weaponId: string, at: CFrame, parent: Instan
 	local frame, size = model:GetBoundingBox()
 	model:PivotTo(model:GetPivot() + Vector3.new(at.X - frame.X, at.Y + 0.4 - (frame.Y - size.Y / 2), at.Z - frame.Z))
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "AGARRAR"
+	prompt.ActionText = "PICK UP"
 	prompt.ObjectText = displayName(template)
 	prompt.KeyboardKeyCode = WeaponConfig.Pickup.Key
 	prompt.GamepadKeyCode = WeaponConfig.Pickup.GamepadKey
@@ -308,12 +308,43 @@ function WeaponService:_buildArmory(map: Model)
 	armory.Name = "Armory"
 	armory.Parent = map
 	local spots = {}
+	local function pedestal(base: Vector3)
+		local stand = Instance.new("Part")
+		stand.Name = "Pedestal"
+		stand.Anchored = true
+		stand.Size = Vector3.new(3, 1, 3)
+		stand.CFrame = CFrame.new(base + Vector3.new(0, 0.5, 0))
+		stand.Color = Color3.fromRGB(30, 32, 42)
+		stand.Material = Enum.Material.Metal
+		stand.Parent = armory
+		local glow = Instance.new("Part")
+		glow.Name = "PedestalLight"
+		glow.Anchored = true
+		glow.CanCollide = false
+		glow.Size = Vector3.new(3.1, 0.12, 3.1)
+		glow.CFrame = CFrame.new(base + Vector3.new(0, 1.02, 0))
+		glow.Color = Color3.fromRGB(0, 200, 255)
+		glow.Material = Enum.Material.Neon
+		glow.Transparency = 0.6
+		glow.Parent = armory
+	end
 	local custom = map:FindFirstChild("WeaponSpawns")
 	if custom then
+		-- Floor spots placed by the map (invisible parts): a pedestal on each,
+		-- the weapon on top, barrel along the part's right.
+		local list = {}
 		for _, spot in custom:GetChildren() do
 			if spot:IsA("BasePart") then
-				table.insert(spots, spot.CFrame + Vector3.new(0, spot.Size.Y / 2, 0))
+				table.insert(list, spot)
 			end
+		end
+		table.sort(list, function(a, b)
+			return a.Name < b.Name
+		end)
+		for _, spot in list do
+			local foot = spot.Position - Vector3.new(0, spot.Size.Y / 2, 0)
+			pedestal(foot)
+			table.insert(spots, CFrame.new(foot + Vector3.new(0, 1.1, 0)) * spot.CFrame.Rotation)
 		end
 	else
 		local bounds = map:FindFirstChild("Bounds")

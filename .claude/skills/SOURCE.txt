@@ -1,3 +1,8 @@
 ﻿Origen: https://github.com/gamedev-skills/awesome-gamedev-agent-skills (Apache-2.0)
 Commit: c6ca6c41c839b68319ffc08430b99ab768debc32 (2026-11-12)
 Instaladas: roblox-networking, roblox-datastores, roblox-studio-workflow, roblox-luau, roblox-ui, roblox-characters, fps-shooter, performance-optimization, camera-systems
+
+Origen: https://github.com/el4cteo/roblox-skills (MIT)
+Commit: cac3ce045f49630f13b76f45c452d1f96e910d50 (2026-11-17)
+Instaladas: roblox-analytics-liveops, roblox-architecture, roblox-audio, roblox-characters-animation, roblox-code-review, roblox-data-stores, roblox-game-systems, roblox-input, roblox-monetization, roblox-npc-ai, roblox-open-cloud, roblox-performance, roblox-physics, roblox-security, roblox-studio-mcp, roblox-teleport-matchmaking, roblox-testing, roblox-text-chat, roblox-tooling, roblox-world-building
+No instaladas (ya existían con el mismo nombre): roblox-luau, roblox-networking, roblox-ui

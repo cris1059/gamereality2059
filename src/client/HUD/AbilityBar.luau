@@ -104,7 +104,7 @@ function AbilityBar:SetAbilities(abilities: { Ability }, ultimateKey: string?)
 		UIKit.text(slot, "Name", string.upper(ability.name), Vector2.new(-6, SLOT + 13), Vector2.new(SLOT + 12, 11), F.Technical, 9, P.Muted, 12, Enum.TextXAlignment.Center)
 		table.insert(self._slotViews, { root = slot, line = line, cover = cover, seconds = seconds, key = keyTag, ready = true })
 	end
-	self._ultKey.Text = if ultimateKey then "[" .. ultimateKey .. "] DEFINITIVA" else "DEFINITIVA"
+	self._ultKey.Text = if ultimateKey then "[" .. ultimateKey .. "] ULTIMATE" else "ULTIMATE"
 	self._enabled = #abilities > 0
 	self._root.Visible = self._enabled
 end
@@ -150,7 +150,7 @@ function AbilityBar:SetUltimate(fraction: number)
 	for index, frame in self._ticks do
 		frame.BackgroundColor3 = if index <= lit then (if index % 2 == 0 then P.Cyan else P.Violet) else P.Metal
 	end
-	self._percent.Text = if self._ready then "LISTA" else string.format("%d%%", math.floor(fraction * 100))
+	self._percent.Text = if self._ready then "READY" else string.format("%d%%", math.floor(fraction * 100))
 	self._percent.TextColor3 = if self._ready then P.Cyan else P.White
 	if self._ready and not wasReady then
 		-- Full charge: one burst outwards, then a calm pulse (Update).

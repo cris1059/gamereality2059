@@ -86,7 +86,7 @@ function FreeRoamHUD.new(playerGui: PlayerGui, config)
 	local phase = label(clock, "Phase", "DÍA", UDim2.new(1, -16, 0, 14), UDim2.fromOffset(8, 32), typography.Technical, 11, palette.Cyan)
 	phase.TextXAlignment = Enum.TextXAlignment.Center
 
-	local exit = button(screen, "Lobby", "MENÚ", UDim2.fromOffset(120, 40), UDim2.new(1, -136, 0, 16), palette.Magenta, typography.Display)
+	local exit = button(screen, "Lobby", "MENU", UDim2.fromOffset(120, 40), UDim2.new(1, -136, 0, 16), palette.Magenta, typography.Display)
 
 	local hints = label(screen, "Hints", "WASD  MOVERSE   ·   ESPACIO  SALTAR   ·   SHIFT  CORRER", UDim2.fromOffset(520, 20), UDim2.new(0, 16, 1, -34), typography.Technical, 13, Color3.fromRGB(190, 200, 220))
 	hints.Visible = not UserInputService.TouchEnabled

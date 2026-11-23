@@ -27,6 +27,7 @@ local WeaponStats = require(root.Combat.WeaponStats)
 local ReloadAnimation = require(script.Parent.ReloadAnimation)
 local SlidePose = require(script.Parent.SlidePose)
 local CrouchPose = require(script.Parent.CrouchPose)
+local EnergyGlow = require(script.Parent.EnergyGlow)
 local LimbIK = require(script.Parent.LimbIK)
 local SlideEffects = require(script.Parent.SlideEffects)
 
@@ -54,6 +55,52 @@ local PISTOL_LENGTH = 2.2
 local SEND_INTERVAL = 1 / 15
 local BLEND_SPEED = 12
 local RECOIL_RECOVERY = 12
+-- Degrees the muzzle tips up per degree of recoil.
+local MUZZLE_FLIP = table.freeze({ pistol = 3.5, rifle = 1.2 })
+-- Pistols (class "pistol"):
+local PISTOL = table.freeze({
+	-- Holster on the right thigh, from the upper torso's centre (studs:
+	-- right, up, forward); the draw rises from there in an arc.
+	holster = Vector3.new(1.05, -1.05, 0.1), -- right hip, within the arm's reach
+	drawArc = 0.35, -- studs the draw swings out forward on its way up
+	-- Support hand: beside the shooting hand, a little ahead and below,
+	-- overlapping it (a two-handed grip).
+	cupSide = 0.32,
+	cupForward = 0.14,
+	cupDown = 0.06,
+	-- First-person sights: the sight line on the crosshair, this far ahead.
+	sightDistance = 1.55,
+	-- Reload: the pistol comes in close, muzzle up, canted towards the face.
+	reloadIn = Vector3.new(-0.10, -0.30, -0.45), -- right, up, forward (chest height)
+	reloadMuzzleUp = 0.55,
+})
+
+-- Height of a weapon's sight line above its grip (top of its slide and
+-- sights), measured once from its parts.
+local function sightHeight(tool: Tool): number
+	local cached = tool:GetAttribute("SightHeight")
+	if type(cached) == "number" then
+		return cached
+	end
+	local handle = tool:FindFirstChild("Handle")
+	if not handle or not handle:IsA("BasePart") then
+		return 0.25
+	end
+	local grip = handle.CFrame * tool.Grip
+	local top = 0
+	local corners = { Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1),
+		Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, -1, -1) }
+	for _, part in tool:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			local half = part.Size / 2
+			for _, corner in corners do
+				top = math.max(top, grip:PointToObjectSpace(part.CFrame:PointToWorldSpace(half * corner)).Y)
+			end
+		end
+	end
+	tool:SetAttribute("SightHeight", top)
+	return top
+end
 -- Weapon sway while moving (studs at walking speed, WALK_SPEED): a side
 -- swing once per two steps and a small bob on each step. The walk animation
 -- itself no longer moves the weapon (see the stable anchor in _pose).
@@ -353,6 +400,9 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 
 	local ready = tool ~= nil and handle ~= nil and handle:IsA("BasePart") and grip ~= nil and grip:IsA("JointInstance")
 	local reloadTime = ReloadAnimation.progress(state.track, reloading and ready, tool)
+	if tool then
+		EnergyGlow.update(tool, reloadTime, os.clock())
+	end
 	if state.weight < 0.01 or not tool or not handle or not handle:IsA("BasePart") or not grip or not grip:IsA("JointInstance") then
 		return
 	end
@@ -424,17 +474,34 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 		* (1 + (SWAY.aiming - 1) * state.aim)
 	gripPoint += right * (math.sin(state.swayPhase) * SWAY.side * swayScale)
 		+ up * (-math.abs(math.sin(state.swayPhase)) * SWAY.bob * swayScale)
-	local barrel = aimDirection
+	-- Muzzle flip: each shot tips the weapon up about its grip, a pistol
+	-- much more than a rifle, settling back with the recoil.
+	local flip = math.rad(state.recoil * (if kind == "pistol" then MUZZLE_FLIP.pistol else MUZZLE_FLIP.rifle))
+	local barrel = (CFrame.fromAxisAngle(right, flip) * aimDirection).Unit
 	local drawSeconds = math.max(WeaponStats.DrawSeconds(tool), 0.01)
 	local drawn = math.clamp((os.clock() - state.drawStart) / drawSeconds, 0, 1)
 	local lowered = 1 - drawn * drawn * (3 - 2 * drawn)
-	if lowered > 0.001 then
+	local pistol = kind == "pistol"
+	if lowered > 0.001 and pistol then
+		-- Drawing a pistol: out of the thigh holster muzzle down, swinging up
+		-- and out in an arc into the hold.
+		local holster = anchor.Position + right * PISTOL.holster.X + up * PISTOL.holster.Y + forward * PISTOL.holster.Z
+		gripPoint = gripPoint:Lerp(holster, lowered) + forward * (PISTOL.drawArc * math.sin(math.pi * lowered))
+		barrel = (aimDirection:Lerp(-up, math.min(lowered * 1.3, 1))).Unit
+	elseif lowered > 0.001 then
 		-- Drawing: muzzle down and the weapon low and close, rising into the hold.
 		barrel = (aimDirection:Lerp(-up, 0.6 * lowered)).Unit
 		gripPoint -= up * 0.5 * lowered + forward * 0.25 * lowered
 	end
-	local tilt = state.reload * ReloadAnimation.tilt(reloadTime)
-	if tilt > 0.01 then
+	local tilt = state.reload * ReloadAnimation.tilt(reloadTime, pistol)
+	if tilt > 0.01 and pistol then
+		-- Pistol reload: in close in front of the chest, muzzle up, so the
+		-- magazine well faces the left hand coming up from the belt.
+		local muzzleUp = (aimDirection + up * PISTOL.reloadMuzzleUp).Unit
+		barrel = aimDirection:Lerp(muzzleUp, tilt).Unit
+		gripPoint += (right * PISTOL.reloadIn.X + up * PISTOL.reloadIn.Y + forward * PISTOL.reloadIn.Z) * tilt
+		gripPoint += up * 0.06 * ReloadAnimation.jolt(reloadTime, true) * state.reload
+	elseif tilt > 0.01 then
 		-- Reload, back to the hold once the bolt is released. Seen from outside
 		-- the weapon stays on the right side (where the over-the-right-shoulder
 		-- camera sees it), tipped down and out a little so the magazine swap
@@ -449,7 +516,19 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 		gripPoint += outsideShift:Lerp(insideShift, fp) * tilt
 		gripPoint += up * 0.08 * ReloadAnimation.jolt(reloadTime) * state.reload
 	end
-	local roll = ReloadAnimation.rollRadians() * ReloadAnimation.roll(reloadTime) * state.reload
+	-- First-person sights on a pistol: the sight line runs through the middle
+	-- of the screen (the camera looks down it).
+	local sights = if isLocal and pistol then state.aim * state.firstPerson * (1 - state.reload) * (1 - lowered) else 0
+	if sights > 0.001 then
+		local camera = Workspace.CurrentCamera
+		if camera then
+			local view = camera.CFrame
+			local onSights = view.Position + view.LookVector * PISTOL.sightDistance - view.UpVector * sightHeight(tool)
+			gripPoint = gripPoint:Lerp(onSights, sights)
+			barrel = barrel:Lerp(view.LookVector, sights).Unit
+		end
+	end
+	local roll = ReloadAnimation.rollRadians() * ReloadAnimation.roll(reloadTime, pistol) * state.reload
 	local gripFrame = CFrame.lookAt(gripPoint, gripPoint + barrel, up) * CFrame.Angles(0, 0, roll)
 	-- RightGrip: Handle = RightHand * C0 * C1^-1, with C1 = tool.Grip and the
 	-- hand's grip frame = RightHand * C0.
@@ -461,6 +540,15 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 	local supportAlong = length * (hold.supportOutside + (hold.support - hold.supportOutside) * state.firstPerson)
 	local supportPoint = supportBase + barrel * supportAlong
 	local leftHandFrame = CFrame.lookAt(supportPoint, supportPoint + barrel, up) * CFrame.Angles(0, 0, math.rad(-80))
+	if pistol then
+		-- Two-handed grip: the support hand beside the shooting hand, a little
+		-- ahead and below it; during the draw it waits at the belly.
+		leftHandFrame = rightHandFrame + (-gripFrame.RightVector * PISTOL.cupSide + gripFrame.LookVector * PISTOL.cupForward - gripFrame.UpVector * PISTOL.cupDown)
+		if lowered > 0.001 then
+			local waiting = anchor * CFrame.new(-0.35, -0.85, -0.45) * CFrame.Angles(math.rad(-60), 0, 0)
+			leftHandFrame = leftHandFrame:Lerp(waiting, math.clamp(lowered * 1.6, 0, 1))
+		end
+	end
 	if reloadTime then
 		-- Reload: the left hand works the magazine and the charging handle.
 		local target = ReloadAnimation.leftHand(state.track, reloadTime, {
@@ -526,6 +614,15 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 end
 
 -- Recoil for the local player's next frames (degrees of upward kick).
+-- Recoil for another player's character (their shots, as this client sees
+-- them; it fades on its own).
+function ShooterAnimation:KickRemote(character: Model, degrees: number)
+	local state = self._states[character]
+	if state then
+		state.recoil = math.min(state.recoil + degrees, 6)
+	end
+end
+
 function ShooterAnimation:Kick(degrees: number)
 	self._localRecoil = math.min(self._localRecoil + degrees, 6)
 end

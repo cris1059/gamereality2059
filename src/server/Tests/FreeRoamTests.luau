@@ -146,7 +146,28 @@ function FreeRoamTests.run(): { passed: number, total: number }
 		expect(((world :: Instance):GetAttribute("PBRMaterialParts") :: number) + ((world :: Instance):GetAttribute("FallbackMaterialParts") :: number) == assigned, "material counters do not match assigned parts")
 	end
 	passed += 1
-	return { passed = passed, total = 3 }
+
+	-- Streamed colliders: out of the Persistent city, in a Default model.
+	if FreeRoamConfig.StreamCollisions and Workspace.StreamingEnabled
+		and (world :: Instance):GetAttribute("CityFound") == true then
+		local streamed = Workspace:FindFirstChild(FreeRoamConfig.StreamedCollisionModelName)
+		expect(streamed ~= nil and streamed:IsA("Model"), "streamed collision model is missing")
+		expect((streamed :: Model).ModelStreamingMode == Enum.ModelStreamingMode.Default, "collision model is not streamed")
+		local folder = (streamed :: Model):FindFirstChild(FreeRoamConfig.CollisionFolderName)
+		expect(folder ~= nil, "collision folder did not move into the streamed model")
+		local city = Workspace:FindFirstChild(FreeRoamConfig.CityModelName, true)
+		expect(city == nil or city:FindFirstChild(FreeRoamConfig.CollisionFolderName) == nil, "colliders still inside the Persistent city")
+		local parts = 0
+		for _, descendant in (folder :: Instance):GetDescendants() do
+			if descendant:IsA("BasePart") then
+				parts += 1
+				expect(descendant.CanCollide and descendant.Anchored, "streamed collider is not solid and anchored")
+			end
+		end
+		expect(parts > 100, "too few streamed colliders")
+	end
+	passed += 1
+	return { passed = passed, total = 4 }
 end
 
 return FreeRoamTests

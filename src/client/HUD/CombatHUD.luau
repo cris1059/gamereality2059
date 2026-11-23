@@ -110,7 +110,7 @@ function CombatHUD:_identity()
 	local player = Players.LocalPlayer
 	local classId = if type(self._profile) == "table" then self._profile.classId else nil
 	local info = classId and CharacterCatalog.ClassInfo[classId]
-	local className = if info and (info :: any).name then (info :: any).name else "OPERADOR"
+	local className = if info and (info :: any).name then (info :: any).name else "OPERATIVE"
 	self._health:SetIdentity(player.DisplayName, string.format("%s  ·  @%s", className, player.Name), info and info.color)
 end
 
@@ -268,11 +268,13 @@ function CombatHUD:SetMatch(view: any?, teamNames: { [string]: string }?)
 		scoreLimit = view.scoreLimit or 0,
 		allyName = names[mine] or "",
 		rivalName = names[other] or "",
-		mode = string.format("DUELO POR EQUIPOS  ·  %s  ·  PRIMERO A %d", string.upper(view.mapName or ""), view.scoreLimit or 0),
+		mode = if view.mode == "control"
+			then string.format("ZONE CONTROL  ·  %s  ·  FIRST TO %d %%", string.upper(view.mapName or ""), view.scoreLimit or 0)
+			else string.format("TEAM DEATHMATCH  ·  %s  ·  FIRST TO %d", string.upper(view.mapName or ""), view.scoreLimit or 0),
 		endsAt = view.endsAt or 0,
 		phase = view.phase or "playing",
 	})
-	if view.event then
+	if view.event and (view.event.kind == "kill" or view.event.kind == "left") then
 		local event = view.event
 		local me = Players.LocalPlayer.DisplayName
 		self._feed:Push({
@@ -288,7 +290,7 @@ function CombatHUD:SetMatch(view: any?, teamNames: { [string]: string }?)
 end
 
 function CombatHUD:SetTraining()
-	self._match:SetFreeMode("ENTRENAMIENTO", "F RECOGER ARMA  ·  Q / E ASOMARSE  ·  R RECARGAR  ·  ALT + MENÚ PARA SALIR")
+	self._match:SetFreeMode("TRAINING", "F PICK UP WEAPON  ·  Q / E LEAN  ·  R RELOAD  ·  ALT + MENU TO LEAVE")
 end
 
 -- ---------------------------------------------------------- lifecycle --
@@ -360,7 +362,7 @@ function CombatHUD:_startTest()
 	self._abilities:SetAbilities({
 		{ key = "Z", name = "Impulso", icon = "dash" },
 		{ key = "X", name = "Escudo", icon = "shield" },
-		{ key = "G", name = "Escáner", icon = "scan" },
+		{ key = "G", name = "Scanner", icon = "scan" },
 	}, "T")
 	self._test = { clock = 0, step = 0, state = nil, health = 525, max = 525, ult = 0, cooldown = 0 }
 end

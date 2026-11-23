@@ -23,6 +23,16 @@ local FreeRoamConfig = {
 	-- inside City2059; they scale and move with the city and turn invisible
 	-- and solid in play.
 	CollisionFolderName = "Colisiones",
+	-- StreamingEnabled: City2059 is Persistent (seen from the lobby with no
+	-- character near), which sent all ~11,700 invisible colliders at join
+	-- (one 578-717 ms frame in Replicator ProcessPackets, 2026-11-22). In play
+	-- the server moves the collision folder into its own streamed model, so a
+	-- client only receives the colliders near its character. false = old way.
+	-- OFF (measured 2026-11-22): the join spike did not change, and entering
+	-- free roam got 1-7 slow frames (worst 158-304 ms, i.e. input lag) against
+	-- 1 frame of 58-68 ms with the colliders already there.
+	StreamCollisions = false,
+	StreamedCollisionModelName = "City2059Colisiones",
 	-- Boxes generated from the GLB (World/City2059Data). Off until reviewed.
 	GeneratedColliders = false,
 	-- Ground around and under the city (top flush with the city slab).

@@ -18,8 +18,11 @@ local CUFF_COLOR = Color3.fromRGB(0, 220, 255)
 -- Proxy size as a fraction of the real part (X, Y = length, Z).
 -- Sleeves cover only the wrist half of the forearm (a gauntlet): the elbow
 -- half sits right under the camera.
-local SLEEVE_SCALE = Vector3.new(0.3, 0.55, 0.3)
-local HAND_SCALE = Vector3.new(0.4, 0.7, 0.45)
+-- (Slimmed down on 2026-11-19: the avatar's hands are 1 x 1 stud plates and
+-- even at 40 % they covered the weapon; was sleeves 0.3 / 0.55 / 0.3, hands
+-- 0.4 / 0.7 / 0.45.)
+local SLEEVE_SCALE = Vector3.new(0.22, 0.55, 0.22)
+local HAND_SCALE = Vector3.new(0.26, 0.6, 0.3)
 local CUFF_HEIGHT = 0.045
 
 type Proxy = { source: string, part: BasePart, cuff: BasePart? }

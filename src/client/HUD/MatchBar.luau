@@ -65,10 +65,11 @@ function MatchBar.new(parent: Instance)
 	Poly.outline(root, "CenterLine", centerPoints, P.Electric, 1, 0.35, 11)
 	local clock = UIKit.text(root, "Clock", "--:--", Vector2.new(centerX, 2), Vector2.new(CENTER_W, 32), F.Display, 26, P.White, 12, Enum.TextXAlignment.Center)
 	UIKit.shadow(clock)
-	local mode = UIKit.text(root, "Mode", "", Vector2.new(centerX - 40, 56), Vector2.new(CENTER_W + 80, 14), F.Technical, 11, P.Muted, 12, Enum.TextXAlignment.Center)
+	-- Full strip width: the row under the side panels is free, and "MODE · MAP · FIRST TO N" did not fit in 230 px.
+	local mode = UIKit.text(root, "Mode", "", Vector2.new(0, 56), Vector2.new(SIZE.X, 14), F.Technical, 11, P.Muted, 12, Enum.TextXAlignment.Center)
 	local phase = UIKit.text(root, "Phase", "", Vector2.new(centerX, 32), Vector2.new(CENTER_W, 14), F.Technical, 10, P.Cyan, 12, Enum.TextXAlignment.Center)
 
-	local ally = side(root, "Ally", centerX - SIDE_W - 8, false, P.Cyan, "TU EQUIPO")
+	local ally = side(root, "Ally", centerX - SIDE_W - 8, false, P.Cyan, "YOUR TEAM")
 	local rival = side(root, "Rival", centerX + CENTER_W + 8, true, P.Enemy, "RIVAL")
 
 	root.Visible = false
@@ -142,13 +143,13 @@ function MatchBar:Update()
 	local left = math.max(0, math.ceil(view.endsAt - Workspace:GetServerTimeNow()))
 	if view.phase == "countdown" then
 		self._clock.Text = "--:--"
-		self._phase.Text = "PREPARADOS"
+		self._phase.Text = "GET READY"
 	elseif view.phase == "playing" then
 		self._clock.Text = string.format("%02d:%02d", left // 60, left % 60)
 		self._clock.TextColor3 = if left <= 30 then P.Warning else P.White
-		self._phase.Text = "EN COMBATE"
+		self._phase.Text = "IN COMBAT"
 	else
-		self._clock.Text = "FIN"
+		self._clock.Text = "END"
 		self._phase.Text = ""
 	end
 end

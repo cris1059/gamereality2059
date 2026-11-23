@@ -126,7 +126,7 @@ function PartyController.new(playerGui: PlayerGui, config)
 		_config = config,
 		_request = remotes:WaitForChild(RemoteNames.PartyRequest) :: RemoteFunction,
 		_snapshot = nil :: any,
-		_onLaunch = nil :: ((string) -> ())?,
+		_onLaunch = nil :: ((string, string?) -> ())?,
 		_onChanged = nil :: ((any) -> ())?,
 		_inviteQueue = {} :: { any },
 		_searchStarted = 0,
@@ -207,7 +207,7 @@ function PartyController.new(playerGui: PlayerGui, config)
 	end))
 	table.insert(self._connections, (remotes:WaitForChild(RemoteNames.PartyLaunch) :: RemoteEvent).OnClientEvent:Connect(function(launch)
 		if type(launch) == "table" and self._onLaunch then
-			self._onLaunch(launch.mode)
+			self._onLaunch(launch.mode, if type(launch.map) == "string" then launch.map else nil)
 		end
 	end))
 	task.defer(function()
@@ -216,7 +216,8 @@ function PartyController.new(playerGui: PlayerGui, config)
 	return self
 end
 
-function PartyController:SetLaunchHandler(handler: (string) -> ())
+-- handler(mode, map?): map is the training map the leader picked.
+function PartyController:SetLaunchHandler(handler: (string, string?) -> ())
 	self._onLaunch = handler
 end
 
@@ -313,7 +314,8 @@ end
 
 -- The hub's main button: cancels a search, toggles LISTO for members, and
 -- for the leader (or a solo player) starts the chosen mode.
-function PartyController:Play(mode: string)
+-- map: MODO ENTRENAMIENTO's map, picked by the leader (Lobby/MapPicker).
+function PartyController:Play(mode: string, map: string?)
 	local snapshot = self._snapshot
 	if snapshot and snapshot.status == "searching" then
 		self:Request("cancel")
@@ -334,7 +336,7 @@ function PartyController:Play(mode: string)
 			return
 		end
 	end
-	self:Request("start")
+	self:Request("start", map)
 end
 
 function PartyController:_showInvite()

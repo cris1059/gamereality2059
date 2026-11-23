@@ -7,6 +7,7 @@
 -- squad always visible at the bottom. Pure view: LobbyController feeds the
 -- state and receives the callbacks.
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -1368,7 +1369,17 @@ function HubUI:Show()
 	if camera then
 		local function updateScale()
 			local viewport = camera.ViewportSize
-			self._scale.Scale = math.clamp(math.min(viewport.X / 1280, viewport.Y / 720), 0.6, 1.4)
+			-- Short screens (phones in landscape): Roblox's top bar buttons
+			-- are a large band there and covered the title and the first
+			-- tab, so the hub starts below them. Desktop keeps full screen.
+			local belowTopBar = viewport.Y < 500
+			self._screen.IgnoreGuiInset = not belowTopBar
+			local available = viewport - (if belowTopBar then Vector2.new(0, GuiService:GetGuiInset().Y) else Vector2.zero)
+			-- The layout needs a 1280x720 canvas: Content hangs from the top,
+			-- Action / Location from the bottom. A 0.6 floor left phones
+			-- (iPhone 17 Pro, 750x381 -> 0.53) with a 635-high canvas: the
+			-- bottom cards overlapped the mode cards and were cut off.
+			self._scale.Scale = math.clamp(math.min(available.X / 1280, available.Y / 720), 0.4, 1.4)
 		end
 		updateScale()
 		self._viewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)

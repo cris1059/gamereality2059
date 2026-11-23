@@ -14,6 +14,7 @@ local CharacterDraft = require(root.Character.CharacterDraft)
 local RemoteNames = require(root.Network.RemoteNames)
 local MorphLabController = require(script.MorphLab.MorphLabController)
 local LobbyController = require(script.Lobby.LobbyController)
+local MapPicker = require(script.Lobby.MapPicker)
 local FreeRoamController = require(script.FreeRoam.FreeRoamController)
 local CityDressingFX = require(script.FreeRoam.CityDressingFX)
 local ModuleLoadingScreen = require(script.Transition.ModuleLoadingScreen)
@@ -22,6 +23,7 @@ local PartyController = require(script.Party.PartyController)
 local MatchOverlay = require(script.Party.MatchOverlay)
 local MatchController = require(script.Match.MatchController)
 local PerfOverlay = require(script.Debug.PerfOverlay)
+local InputTrace = require(script.Debug.InputTrace)
 local UserInputService = game:GetService("UserInputService")
 local runtime = root:WaitForChild("Runtime")
 
@@ -39,6 +41,10 @@ local lobby = LobbyController.new(playerGui, morphLabConfig)
 local freeRoam = FreeRoamController.new(playerGui, morphLabConfig)
 CityDressingFX.Start()
 PerfOverlay.Start(playerGui, morphLabConfig.Typography.Technical)
+-- Studio-only key / movement trace for input-lag reports (DevConfig.InputTrace).
+if RunService:IsStudio() and DevConfig.InputTrace then
+	InputTrace.Start()
+end
 local moduleLoading = ModuleLoadingScreen.new(playerGui, morphLabConfig)
 
 local screenGui = Instance.new("ScreenGui")
@@ -483,6 +489,7 @@ local currentCharacter: any = nil
 -- MORPHLAB opened from PERSONAJE: Esc goes back to the hub without saving.
 local editingFromHub = false
 local party = PartyController.new(playerGui, morphLabConfig)
+local mapPicker = MapPicker.new(playerGui)
 lobby:SetParty(party)
 local matchOverlay = MatchOverlay.new(playerGui, morphLabConfig, party)
 
@@ -696,6 +703,17 @@ end
 -- MODO LIBRE launches everyone, the other modes search a match — and
 -- members toggle LISTO.
 lobby:SetPlayHandler(function(mode: string)
+	-- MODO ENTRENAMIENTO: whoever starts it (leader or solo) first picks the
+	-- map; the squad follows. Members only toggle LISTO, and a search in
+	-- progress is cancelled without the picker.
+	local snapshot = party:GetSnapshot()
+	local searching = snapshot ~= nil and snapshot.status == "searching"
+	if mode == "training" and party:IsLeader() and not searching then
+		mapPicker:Open(function(map: string)
+			party:Play(mode, map)
+		end)
+		return
+	end
 	party:Play(mode)
 end)
 lobby:SetOperatorHandler(enterMorphLab)
@@ -713,14 +731,14 @@ local function leaveTraining()
 		leave:FireServer()
 	end
 end
-local function enterTraining(character)
+local function enterTraining(character, map: string?)
 	local start = remotes:WaitForChild(RemoteNames.TrainingStart, 10) :: RemoteFunction?
 	if not start then
 		party:Toast("MODO ENTRENAMIENTO NO DISPONIBLE", Color3.fromRGB(255, 80, 105))
 		return
 	end
 	local ok, result = pcall(function()
-		return start:InvokeServer()
+		return start:InvokeServer(map)
 	end)
 	if not ok or type(result) ~= "table" or not result.ok then
 		local reason = if ok and type(result) == "table" then tostring(result.errorCode) else tostring(result)
@@ -734,14 +752,15 @@ local function enterTraining(character)
 		leaveTraining()
 	end
 end
-party:SetLaunchHandler(function(mode)
+party:SetLaunchHandler(function(mode, map)
 	if not currentCharacter then
 		return
 	end
+	mapPicker:Close()
 	if mode == "free" then
 		enterFreeRoam(currentCharacter)
 	elseif mode == "training" then
-		enterTraining(currentCharacter)
+		enterTraining(currentCharacter, map)
 	end
 end)
 party:SetChangedHandler(function(snapshot)

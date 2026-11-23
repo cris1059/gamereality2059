@@ -91,7 +91,7 @@ function WeaponController:Enable()
 	-- The prompt says what F will do for this player.
 	table.insert(self._connections, ProximityPromptService.PromptShown:Connect(function(prompt)
 		if prompt:GetAttribute("WeaponId") then
-			prompt.ActionText = if #self._loadout.slots >= (self._loadout.max or WeaponConfig.MaxSlots) then "INTERCAMBIAR" else "AGARRAR"
+			prompt.ActionText = if #self._loadout.slots >= (self._loadout.max or WeaponConfig.MaxSlots) then "SWAP" else "PICK UP"
 		end
 	end))
 	self:_render()
