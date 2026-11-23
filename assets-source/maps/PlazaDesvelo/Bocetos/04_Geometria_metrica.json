@@ -1,0 +1,50 @@
+{
+  "footprint_m": [96, 64],
+  "origin": "SW",
+  "axes": ["X este", "Y norte", "Z arriba"],
+  "floor_z": 0,
+  "wall_height": 4,
+  "wall_thickness": 0.4,
+  "zones": {
+    "Hotel Insomnio": [[3, 26, 13, 38]],
+    "Cine Lumen": [[83, 26, 93, 38]],
+    "Vestíbulos en recodo": [
+      [7, 37, 12, 44], [7, 41, 22, 46], [18, 36, 24, 45],
+      [7, 20, 12, 27], [7, 18, 22, 23], [18, 19, 24, 28],
+      [84, 37, 89, 44], [74, 41, 89, 46], [72, 36, 78, 45],
+      [84, 20, 89, 27], [74, 18, 89, 23], [72, 19, 78, 28]
+    ],
+    "Paseos de acceso": [
+      [17, 25, 28, 39], [24, 29, 38, 35], [68, 25, 79, 39], [58, 29, 72, 35]
+    ],
+    "Calle Prisma": [
+      [21, 38, 27, 54], [23, 49, 40, 55], [35, 48, 41, 58], [69, 38, 75, 54],
+      [56, 49, 73, 55], [55, 48, 61, 58], [38, 52, 58, 58], [45, 40, 51, 56]
+    ],
+    "Pasaje del Cine": [
+      [20, 9, 26, 26], [22, 8, 38, 14], [34, 8, 40, 19], [70, 9, 76, 26],
+      [58, 8, 74, 14], [56, 8, 62, 19], [37, 14, 59, 20], [45, 18, 51, 24]
+    ],
+    "Cruce del tranvía": [[36, 22, 60, 42]]
+  },
+  "low_1m": [
+    [37, 23.5, 40, 25.5], [37, 38, 40, 40], [26, 50, 29, 51.5], [25, 31.5, 27, 34],
+    [28, 8.6, 31.5, 10.1], [56, 23.5, 59, 25.5], [56, 38, 59, 40], [67, 50, 70, 51.5],
+    [69, 31.5, 71, 34], [64.5, 8.6, 68, 10.1]
+  ],
+  "high_2p4m": [
+    [38.5, 26.5, 40.5, 29], [22.6, 27, 24.8, 29.5], [35.3, 53.5, 37.8, 55.5], [35, 14.5, 37, 17],
+    [55.5, 26.5, 57.5, 29], [71.2, 27, 73.4, 29.5], [58.2, 53.5, 60.7, 55.5], [59, 14.5, 61, 17]
+  ],
+  "spawns": {"O": [8, 32], "E": [88, 32]},
+  "capture": {"center": [48, 32], "radius": 6, "z": 0},
+  "plaza": [36, 22, 60, 42],
+  "district": "Plaza Desvelo · NÁCAR-9",
+  "zone_notes": {
+    "Hotel Insomnio": "Reaparición oeste. Recepción de hotel y señalética ámbar.",
+    "Cine Lumen": "Reaparición este. Vestíbulo de cine y señalética cian.",
+    "Calle Prisma": "Calle del norte. Tiendas de barrio y karaoke en planta baja.",
+    "Pasaje del Cine": "Pasaje del sur. Vestíbulos, taquillas y marquesinas.",
+    "Cruce del tranvía": "Antiguo cruce peatonalizado. Zona de captura circular pintada al ras del pavimento."
+  }
+}
