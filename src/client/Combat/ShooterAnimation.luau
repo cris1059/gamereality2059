@@ -25,8 +25,11 @@ local LeanConfig = require(root.Config.LeanConfig)
 local LeanPose = require(root.Combat.LeanPose)
 local WeaponStats = require(root.Combat.WeaponStats)
 local ReloadAnimation = require(script.Parent.ReloadAnimation)
+local InjectAnimation = require(script.Parent.InjectAnimation)
 local SlidePose = require(script.Parent.SlidePose)
 local CrouchPose = require(script.Parent.CrouchPose)
+local RunPose = require(script.Parent.RunPose)
+local RunGait = require(root.Combat.RunGait)
 local EnergyGlow = require(script.Parent.EnergyGlow)
 local LimbIK = require(script.Parent.LimbIK)
 local SlideEffects = require(script.Parent.SlideEffects)
@@ -113,6 +116,29 @@ local SWAY = table.freeze({
 	ease = 6, -- how fast the sway grows / settles when starting / stopping
 })
 local WALK_SPEED = 16
+-- Sprinting (the run, RunPose, with nothing on the sights): a soldier's low
+-- ready. The weapon comes down and across the chest, muzzle down and to the
+-- left, canted, and pumps with the stride (riding the hips' sink and rise,
+-- RunGait.hips, a little more than they do, and swinging once per stride).
+-- shift: studs (right, up, forward) off the hold; down / across / cant:
+-- degrees; fp*: the local player's own first-person view. lower / raise:
+-- how fast it goes into / comes out of it (firing or aiming ends the sprint,
+-- MovementController, and the weapon comes straight back up).
+local SPRINT = table.freeze({
+	rifle = table.freeze({
+		shift = Vector3.new(-0.2, -0.3, -0.2), fpShift = Vector3.new(-0.15, -0.25, -0.3),
+		down = 30, fpDown = 28, across = 28, fpAcross = 14, cant = 10, fpCant = 15,
+	}),
+	pistol = table.freeze({
+		shift = Vector3.new(0, -0.35, -0.7), fpShift = Vector3.new(-0.1, -0.45, -0.6),
+		down = 50, fpDown = 45, across = 5, fpAcross = 5, cant = 0, fpCant = 0,
+	}),
+	bob = 1.3, -- times the hips' sink / rise
+	pump = 0.06, -- studs side to side per stride
+	swing = 4, -- degrees the muzzle swings with the stride
+	lower = 7,
+	raise = 14,
+})
 -- Seen from outside, how far (studs) an arm may slide out of its shoulder to
 -- keep its hand on the weapon before the weapon itself is brought in closer.
 local ARM_SLIDE = 0.1
@@ -170,6 +196,7 @@ type State = {
 	firstPerson: number, -- 0..1 blend to the first-person hold (local player)
 	swayPhase: number, -- walking cycle for the weapon sway (radians)
 	swayAmount: number, -- 0..1+ eased share of the sway (speed)
+	sprint: number, -- 0..1 eased share of the sprint carry (SPRINT)
 	drawTool: Tool?, -- the weapon being taken out, and since when (os.clock)
 	drawStart: number,
 	hipsYaw: number, -- the hips' turn from the facing (stance and crouch walk)
@@ -177,6 +204,7 @@ type State = {
 	track: ReloadAnimation.Track, -- reload choreography (ReloadAnimation)
 	slideTrack: SlidePose.Track, -- travel, turning and lean for the slide pose
 	crouchTrack: CrouchPose.Track, -- gait cycle and heading for the crouch pose
+	runTrack: RunPose.Track, -- running stride (RunPose)
 }
 
 -- aimProgress (optional): the local player's 0..1 into the sights over the
@@ -265,10 +293,11 @@ function ShooterAnimation:_state(character: Model): State?
 		end
 	end
 	local track = ReloadAnimation.newTrack()
-	state = { joints = joints, weight = 0, pitch = 0, aim = 0, reload = 0, recoil = 0, crouch = 0, slide = 0, firstPerson = 0, swayPhase = 0, swayAmount = 0, drawTool = nil, drawStart = 0, hipsYaw = 0, lean = 0, track = track, slideTrack = SlidePose.newTrack(), crouchTrack = CrouchPose.newTrack() }
+	state = { joints = joints, weight = 0, pitch = 0, aim = 0, reload = 0, recoil = 0, crouch = 0, slide = 0, firstPerson = 0, swayPhase = 0, swayAmount = 0, sprint = 0, drawTool = nil, drawStart = 0, hipsYaw = 0, lean = 0, track = track, slideTrack = SlidePose.newTrack(), crouchTrack = CrouchPose.newTrack(), runTrack = RunPose.newTrack() }
 	self._states[character] = state
 	character.Destroying:Connect(function()
 		ReloadAnimation.reset(track)
+		InjectAnimation.forget(character)
 		self._states[character] = nil
 	end)
 	return state
@@ -303,11 +332,17 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 		return
 	end
 	local joints = state.joints
+	RunPose.register(character, state.runTrack)
 	local tool = equippedWeapon(character)
 	local handle = tool and tool:FindFirstChild("Handle")
 	local rightHand = character:FindFirstChild("RightHand")
 	local grip = rightHand and rightHand:FindFirstChild("RightGrip")
 	local alpha = 1 - math.exp(-BLEND_SPEED * deltaTime)
+	-- Class ability cast (PULSO injector): the left hand's choreography below,
+	-- the injector in that hand here (held by its grip end in first person:
+	-- last frame's blend, the same one leftHand gets below).
+	local injectTime = InjectAnimation.progress(character, Workspace:GetServerTimeNow())
+	InjectAnimation.update(character, injectTime, if isLocal then state.firstPerson else 0)
 
 	-- Inputs: the local camera for this player, attributes for the rest.
 	local pitch, aiming, reloading, crouching, sliding
@@ -382,6 +417,19 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 	local aimTilt = math.rad(state.pitch * 0.35 + state.recoil * 0.25) * outside
 	CrouchPose.update(state.crouchTrack, rootPart, deltaTime)
 	CrouchPose.apply(state.crouchTrack, character, joints, rootPart, state.crouch, stanceYaw, CFrame.Angles(aimTilt, 0, 0))
+	-- Running (RunPose): legs and hips over the run animation, the arm swing
+	-- too while no weapon is in hand; never crouched or sliding.
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	RunPose.update(state.runTrack, rootPart, humanoid, crouching or sliding, deltaTime)
+	if humanoid then
+		RunPose.apply(state.runTrack, character, joints, rootPart, humanoid, state.runTrack.weight * (1 - state.crouch) * (1 - state.slide), 1 - state.weight, 1 - state.firstPerson)
+	end
+	-- The soldier's hunch running (RunGait.hunch), seen from outside: how far
+	-- the hips sank and the whole forward bend the armed chest takes.
+	-- (RunPose.hunchPose: it springs in, bobs with the stride, leans with
+	-- speeding up / braking and into turns)
+	local runDrop, runHips, runChest, runRoll = RunPose.hunchPose(state.runTrack, (1 - state.crouch) * (1 - state.slide) * (1 - state.firstPerson))
+	local runBend = runHips + runChest
 	local standing = (1 - state.crouch) * (1 - state.slide)
 	local rootVelocity = rootPart.AssemblyLinearVelocity
 	local standingYaw = stanceYaw * (1 - 0.5 * math.clamp(Vector3.new(rootVelocity.X, 0, rootVelocity.Z).Magnitude / WALK_SPEED, 0, 1))
@@ -423,8 +471,8 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 	local roll = LeanPose.roll(state.lean)
 	local slideBack, slideRoll = SlidePose.torso(state.slideTrack, state.slide)
 	local crouchLean = CrouchPose.torsoLean(state.crouch * (1 - state.slide))
-	local waistTransform = angles(p * 0.35 + state.recoil * 0.25 + slideBack - crouchLean, 0, 0) * CFrame.Angles(0, 0, roll + slideRoll)
-	blend(joints.Neck, CFrame.Angles(0, blade, 0) * angles(p * 0.35, 0, 0) * CFrame.Angles(0, 0, -roll * LeanConfig.NeckCounter))
+	local waistTransform = angles(p * 0.35 + state.recoil * 0.25 + slideBack - crouchLean - runBend, 0, 0) * CFrame.Angles(0, 0, roll + slideRoll + math.rad(runRoll))
+	blend(joints.Neck, CFrame.Angles(0, blade, 0) * angles(p * 0.35 + runBend * RunGait.GAIT.hunchHead, 0, -runRoll * 0.6) * CFrame.Angles(0, 0, -roll * LeanConfig.NeckCounter))
 	-- The weapon hangs off a steady copy of the torso: the root part (which
 	-- does not bob) through the hips at rest and our own waist pose, so the
 	-- walk animation's hip sway and bounce no longer shake it.
@@ -434,7 +482,7 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 	local hipsYaw = state.hipsYaw
 	local upperYaw = hipsYaw + math.clamp(-blade - hipsYaw, -MAX_TWIST, MAX_TWIST)
 	local carryYaw = math.clamp(upperYaw + blade, -MAX_CARRY, MAX_CARRY) * (1 - state.firstPerson)
-	local carry = CrouchPose.carry(state.crouchTrack, state.crouch * (1 - state.slide), state.firstPerson) * CFrame.Angles(0, carryYaw, 0)
+	local carry = CFrame.new(0, -runDrop, 0) * CrouchPose.carry(state.crouchTrack, state.crouch * (1 - state.slide), state.firstPerson) * CFrame.Angles(0, carryYaw, 0)
 	local restHips = if joints.Root then childFrame(rootPart.CFrame, joints.Root, carry) else lowerTorso.CFrame
 	local anchor = childFrame(restHips, joints.Waist, waistTransform)
 	-- This frame's hips, from the root and the pose the walk animation has
@@ -468,7 +516,17 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 	local targetSway = if state.slide > 0.5 then 0 else math.clamp(speed / WALK_SPEED, 0, 1.4)
 	state.swayAmount += (targetSway - state.swayAmount) * (1 - math.exp(-SWAY.ease * deltaTime))
-	state.swayPhase = (state.swayPhase + speed * SWAY.stepsPerStud * math.pi * deltaTime) % (2 * math.pi)
+	-- Running, the sway keeps time with the stride (RunPose): one side swing
+	-- per cycle, a bob per step, lowest over the planted foot (~1 rad on).
+	local run = state.runTrack.weight
+	local walkRate = speed * SWAY.stepsPerStud * math.pi
+	local runRate = 2 * math.pi * RunGait.cadence(speed)
+	state.swayPhase = (state.swayPhase + (walkRate + (runRate - walkRate) * run) * deltaTime) % (2 * math.pi)
+	if run > 0.5 then
+		local target = 2 * math.pi * state.runTrack.phase + 1
+		local drift = (target - state.swayPhase + math.pi) % (2 * math.pi) - math.pi
+		state.swayPhase = (state.swayPhase + drift * (1 - math.exp(-4 * deltaTime))) % (2 * math.pi)
+	end
 	local swayScale = state.swayAmount
 		* (1 + (SWAY.firstPerson - 1) * state.firstPerson)
 		* (1 + (SWAY.aiming - 1) * state.aim)
@@ -478,6 +536,27 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 	-- much more than a rifle, settling back with the recoil.
 	local flip = math.rad(state.recoil * (if kind == "pistol" then MUZZLE_FLIP.pistol else MUZZLE_FLIP.rifle))
 	local barrel = (CFrame.fromAxisAngle(right, flip) * aimDirection).Unit
+	-- Sprint carry (SPRINT); never on the sights, firing or reloading.
+	local sprintTarget = if state.aim > 0.05 or state.recoil > 0.05 then 0 else run * (1 - state.reload)
+	local sprintRate = if sprintTarget > state.sprint then SPRINT.lower else SPRINT.raise
+	state.sprint += (sprintTarget - state.sprint) * (1 - math.exp(-sprintRate * deltaTime))
+	local sprint = state.sprint * state.sprint * (3 - 2 * state.sprint)
+	local sprintRoll = 0
+	if sprint > 0.001 then
+		local carry = SPRINT[kind]
+		local fp = state.firstPerson
+		local shift = carry.shift:Lerp(carry.fpShift, fp)
+		local cycle = 2 * math.pi * state.runTrack.phase
+		local height = RunGait.hips(state.runTrack.phase, state.runTrack.share)
+		local side = math.sin(cycle) * SPRINT.pump
+		gripPoint += (right * (shift.X + side) + up * (shift.Y + height * SPRINT.bob) + forward * shift.Z) * sprint
+		-- (less the chest's hunch: the muzzle keeps its angle to the ground)
+		local down = math.rad(math.max(carry.down + (carry.fpDown - carry.down) * fp - runBend, 0))
+		local across = math.rad(carry.across + (carry.fpAcross - carry.across) * fp + SPRINT.swing * math.sin(cycle))
+		local low = CFrame.fromAxisAngle(up, across) * (forward * math.cos(down) - up * math.sin(down))
+		barrel = barrel:Lerp(low.Unit, sprint).Unit
+		sprintRoll = math.rad(carry.cant + (carry.fpCant - carry.cant) * fp + SPRINT.swing * 0.8 * math.cos(cycle)) * sprint
+	end
 	local drawSeconds = math.max(WeaponStats.DrawSeconds(tool), 0.01)
 	local drawn = math.clamp((os.clock() - state.drawStart) / drawSeconds, 0, 1)
 	local lowered = 1 - drawn * drawn * (3 - 2 * drawn)
@@ -529,7 +608,7 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 		end
 	end
 	local roll = ReloadAnimation.rollRadians() * ReloadAnimation.roll(reloadTime, pistol) * state.reload
-	local gripFrame = CFrame.lookAt(gripPoint, gripPoint + barrel, up) * CFrame.Angles(0, 0, roll)
+	local gripFrame = CFrame.lookAt(gripPoint, gripPoint + barrel, up) * CFrame.Angles(0, 0, roll + sprintRoll)
 	-- RightGrip: Handle = RightHand * C0 * C1^-1, with C1 = tool.Grip and the
 	-- hand's grip frame = RightHand * C0.
 	local rightHandFrame = gripFrame * grip.C0:Inverse()
@@ -574,11 +653,25 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 			end
 		end
 	end
+	-- Ability cast: the left hand takes the injector to the left side of the neck
+	-- (in first person, held up in view so the liquid can be seen draining).
+	if injectTime then
+		local camera = if isLocal then Workspace.CurrentCamera else nil
+		leftHandFrame = InjectAnimation.leftHand(injectTime, {
+			support = leftHandFrame,
+			neck = (torso * joints.Neck.C0).Position,
+			up = up,
+			right = right,
+			forward = forward,
+			view = if camera then camera.CFrame else nil,
+			firstPerson = if camera then state.firstPerson else 0,
+		})
+	end
 	-- Out of an arm's reach (seen from outside), the weapon comes in towards
 	-- the body by what is missing rather than a hand coming off it. Not
-	-- mid-reload, when the left hand goes to the magazine on purpose, nor in
+	-- mid-reload or mid-cast, when the left hand leaves on purpose, nor in
 	-- first person, where the arms stretch to it instead (solveArm).
-	local holding = 1 - state.reload
+	local holding = 1 - math.max(state.reload, InjectAnimation.weight(injectTime))
 	if holding > 0.01 then
 		for _ = 1, 2 do
 			local shift = reachExcess(torso, joints.LeftShoulder, joints.LeftElbow, joints.LeftWrist, (leftHandFrame * joints.LeftWrist.C1).Position, armSlide)
@@ -664,6 +757,7 @@ function ShooterAnimation:Enable()
 		end
 	end)
 	local localPlayer = Players.LocalPlayer
+	RunPose.setExternal(true) -- the run is posed here while enabled
 	-- PreSimulation runs after the Animator has written this frame's poses.
 	self._connection = RunService.PreSimulation:Connect(function(deltaTime: number)
 		self._localRecoil *= math.exp(-RECOIL_RECOVERY * deltaTime)
@@ -690,10 +784,12 @@ function ShooterAnimation:Disable()
 	if self._connection then
 		self._connection:Disconnect()
 		self._connection = nil
+		RunPose.setExternal(false)
 	end
 	for _, state in self._states do
 		ReloadAnimation.reset(state.track)
 	end
+	InjectAnimation.reset()
 	table.clear(self._states)
 	self._localRecoil = 0
 	self._localReloading = false

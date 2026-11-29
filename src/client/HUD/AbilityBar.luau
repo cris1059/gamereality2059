@@ -4,10 +4,10 @@
 -- cooldown fill and countdown, a flash when ready, a pulse when used) and
 -- the ultimate as a ring of segments with its charge, which turns into a
 -- violet/cyan "LISTA" when full.
--- The game has no ability system yet: nothing calls SetAbilities in play,
--- so the bar stays hidden; the HUD test mode fills it with sample slots.
--- When abilities exist, their (server-validated) cooldowns and charge go in
--- through SetAbilities / SetCooldown / Used / SetUltimate.
+-- Filled by AbilityController (client/Combat) with the class's abilities
+-- (AbilityConfig) and their server-validated cooldowns, through
+-- SetAbilities / SetCooldown / Used; the HUD test mode fills it with sample
+-- slots. No class has an ultimate yet (SetUltimate is test-only).
 
 local HUDConfig = require(script.Parent.HUDConfig)
 local Poly = require(script.Parent.Poly)
@@ -31,6 +31,12 @@ local ICONS: { [string]: { { Vector2 } } } = {
 	dash = { { Vector2.new(10, 12), Vector2.new(30, 22), Vector2.new(10, 32) }, { Vector2.new(22, 12), Vector2.new(42, 22), Vector2.new(22, 32) } },
 	shield = { { Vector2.new(14, 10), Vector2.new(38, 10), Vector2.new(38, 26), Vector2.new(26, 36), Vector2.new(14, 26) } },
 	scan = { { Vector2.new(26, 8), Vector2.new(40, 22), Vector2.new(26, 36), Vector2.new(12, 22) } },
+	-- PULSO injector, diagonal: grip, body and cap.
+	pulse = {
+		{ Vector2.new(8, 40), Vector2.new(16, 32), Vector2.new(22, 38), Vector2.new(14, 46) },
+		{ Vector2.new(17, 31), Vector2.new(33, 15), Vector2.new(39, 21), Vector2.new(23, 37) },
+		{ Vector2.new(35, 13), Vector2.new(40, 8), Vector2.new(46, 14), Vector2.new(41, 19) },
+	},
 }
 
 function AbilityBar.new(parent: Instance)
@@ -70,6 +76,7 @@ function AbilityBar.new(parent: Instance)
 		_ticks = ticks,
 		_percent = percent,
 		_ultKey = ultKey,
+		_ult = ult,
 		_coreLine = coreLine,
 		_charge = 0,
 		_ready = false,
@@ -84,8 +91,10 @@ function AbilityBar:Place(uiScale: number, margin: number)
 	self._root.Position = UDim2.new(0.5, 0, 1, -(margin + 22) * uiScale)
 end
 
--- The class's abilities (empty hides the bar) and the ultimate's key.
+-- The class's abilities (empty hides the bar) and the ultimate's key (none:
+-- the class has no ultimate yet and the ring is hidden).
 function AbilityBar:SetAbilities(abilities: { Ability }, ultimateKey: string?)
+	self._ult.Visible = ultimateKey ~= nil
 	self._slots:ClearAllChildren()
 	table.clear(self._slotViews)
 	for index, ability in abilities do

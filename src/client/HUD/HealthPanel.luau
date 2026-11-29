@@ -319,10 +319,11 @@ function HealthPanel:SetHealth(health: number, maxHealth: number)
 	end
 end
 
--- Per-frame life: breathing glow, the occasional light sweep, the critical
--- pulse and glitches. Cheap: a few property writes.
+-- Per-frame life: the live bust, breathing glow, the occasional light sweep,
+-- the critical pulse and glitches.
 function HealthPanel:Update(deltaTime: number)
 	self._clock += deltaTime
+	self._portrait:Update(deltaTime) -- the bust takes the character's live pose
 	local t = self._clock
 	local state = self._state
 	if state == "critical" then

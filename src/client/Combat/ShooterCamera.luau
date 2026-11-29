@@ -16,7 +16,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WeaponStats = require(ReplicatedStorage:WaitForChild("CyberpunkOnline").Combat.WeaponStats)
 local FirstPersonArms = require(script.Parent.FirstPersonArms)
+local AdrenalineFX = require(script.Parent.AdrenalineFX)
 local CombatHUD = require(script.Parent.Parent.HUD.CombatHUD)
+local Profiled = require(script.Parent.Parent.Debug.Profiled)
 
 local ShooterCamera = {}
 ShooterCamera.__index = ShooterCamera
@@ -176,7 +178,7 @@ function ShooterCamera:Enable()
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
 	-- After the camera scripts, which reset the mouse behaviour every frame.
-	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Camera.Value + 2, function(deltaTime: number)
+	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Camera.Value + 2, Profiled("R2059 ShooterCamera", function(deltaTime: number)
 		local freeCursor = UserInputService:IsKeyDown(FREE_CURSOR_KEY)
 		UserInputService.MouseBehavior = if freeCursor then Enum.MouseBehavior.Default else Enum.MouseBehavior.LockCenter
 		UserInputService.MouseIconEnabled = freeCursor
@@ -201,9 +203,10 @@ function ShooterCamera:Enable()
 			local aimed = ease(self._aimProgress)
 			current.FieldOfView = self._baseFov + (AIM_FIELD_OF_VIEW - self._baseFov) * aimed
 				+ SLIDE_FIELD_OF_VIEW * ease(math.clamp(slide, 0, 1)) * (1 - 0.7 * aimed)
+				+ AdrenalineFX.fovOffset() -- PULSO's heartbeat squeezes the view
 			showArmsInFirstPerson(current)
 		end
-	end)
+	end))
 end
 
 function ShooterCamera:Disable()

@@ -28,6 +28,13 @@ local MapsConfig = {
 			district = "NÁCAR-9 · NIGHT DISTRICT",
 			description = "A shopping district wide awake in the small hours. Hold the old tram crossing between Prisma Street and the Cinema Passage.",
 			accent = Color3.fromRGB(255, 111, 94),
+			-- Props placed with every copy of the map (Maps/MapProps); position
+			-- in studs from the centre of the play area's floor.
+			-- TEST: the hack console on the plaza's compass, until the hack
+			-- mode's rules say where its consoles go.
+			props = table.freeze({
+				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0, 0), facing = Vector3.new(0, 0, 1) }),
+			}),
 		}),
 	}),
 	Order = table.freeze({ "PlazaDesvelo", "DistritoNexus" }),

@@ -19,7 +19,7 @@ Juego Roblox (shooter cyberpunk con ciudad de modo libre, lobby, MorphLab, parti
 - Todo `execute_luau` en `Edit` debe ser de solo lectura salvo tarea aprobada. Las pruebas que mutan van en Play (Server/Client) y se detienen al terminar.
 
 ## Pruebas
-- Al pulsar Play en Studio corren 12 suites (`src/server/Tests`). Línea base 2026-11-22: **261/261** (`... tests passed: N/N` en consola). Persistencia en Play = Mock si Studio no tiene acceso a APIs.
+- Al pulsar Play en Studio corren 13 suites (`src/server/Tests`). Línea base 2026-11-22: **264/264** (`... tests passed: N/N` en consola). Persistencia en Play = Mock si Studio no tiene acceso a APIs.
 - Flujo QA: `start_stop_play(true)` → `get_console_output` → comprobaciones con `execute_luau` (Server/Client) → `start_stop_play(false)`.
 - Plan de pruebas Studio (scripts, RemoteEvents, NPC, animación, mapas, rendimiento): `.roblox-harness/docs/REALITY2059_STUDIO_TESTS.md`.
 - Cada fase nueva agrega su suite en `src/server/Tests` y la registra en `src/server/init.server.luau`.

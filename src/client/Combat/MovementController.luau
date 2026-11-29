@@ -18,6 +18,13 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Profiled = require(script.Parent.Parent.Debug.Profiled)
+local AbilityConfig = require(ReplicatedStorage:WaitForChild("CyberpunkOnline").Config.AbilityConfig)
+
+-- CORREDOR's PULSO (AbilityConfig.adrenaline): from the contact until the
+-- server's AdrenalineUntil, faster on foot and stamina that never runs out.
+local ADRENALINE = AbilityConfig.Abilities.adrenaline
 
 local MovementController = {}
 MovementController.__index = MovementController
@@ -227,8 +234,20 @@ function MovementController:_step(deltaTime: number)
 		self:_endSlide()
 		self:_setCrouch(false)
 	end
+	-- Adrenaline (server times): from the contact to its end.
+	local character = humanoid.Parent
+	local castAt = character and character:GetAttribute(ADRENALINE.attribute .. "At")
+	local castUntil = character and character:GetAttribute(ADRENALINE.attribute .. "Until")
+	local serverNow = Workspace:GetServerTimeNow()
+	local adrenaline = type(castAt) == "number" and type(castUntil) == "number"
+		and serverNow >= castAt + AbilityConfig.contactDelay(ADRENALINE) and serverNow < castUntil
+	if adrenaline and ADRENALINE.staminaFree then
+		self._stamina = STAMINA.max
+	end
 	local sprinting = self._sprintHeld and moving and not self._crouching and not aiming and self._stamina > 0
-	if sprinting then
+	if sprinting and adrenaline and ADRENALINE.staminaFree then
+		self._lastSprint = now
+	elseif sprinting then
 		self._stamina = math.max(self._stamina - STAMINA.drain * deltaTime, 0)
 		self._lastSprint = now
 		if self._stamina <= 0 then
@@ -279,6 +298,9 @@ function MovementController:_step(deltaTime: number)
 		speed = SPEEDS.aim
 	elseif sprinting then
 		speed = SPEEDS.sprint
+	end
+	if adrenaline and not self._sliding then
+		speed *= ADRENALINE.speedMultiplier
 	end
 	humanoid.WalkSpeed = speed
 	-- Hips down / up. Only while crouched, sliding or on the way back up:
@@ -331,16 +353,16 @@ function MovementController:Enable()
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonB)
-	self._driveConnection = RunService.PreSimulation:Connect(function()
+	self._driveConnection = RunService.PreSimulation:Connect(Profiled("R2059 MoveDrive", function()
 		local humanoid = self._humanoid
 		if self._sliding and humanoid then
 			humanoid:Move(self._slideDirection, false)
 			humanoid.WalkSpeed = self._slideSpeed
 		end
-	end)
-	self._connection = RunService.Heartbeat:Connect(function(deltaTime: number)
+	end))
+	self._connection = RunService.Heartbeat:Connect(Profiled("R2059 Movement", function(deltaTime: number)
 		self:_step(deltaTime)
-	end)
+	end))
 end
 
 function MovementController:Disable()

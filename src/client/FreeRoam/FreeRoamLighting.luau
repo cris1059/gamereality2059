@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local DayCycle = require(ReplicatedStorage:WaitForChild("CyberpunkOnline").World.DayCycle)
+local Profiled = require(script.Parent.Parent.Debug.Profiled)
 
 local FreeRoamLighting = {}
 FreeRoamLighting.__index = FreeRoamLighting
@@ -150,13 +151,13 @@ function FreeRoamLighting:Start()
 	-- recompute lighting every frame for no visible change.
 	local UPDATE_INTERVAL = 0.25
 	local elapsed = 0
-	self._connection = RunService.Heartbeat:Connect(function(deltaTime: number)
+	self._connection = RunService.Heartbeat:Connect(Profiled("R2059 Lighting", function(deltaTime: number)
 		elapsed += deltaTime
 		if elapsed >= UPDATE_INTERVAL then
 			elapsed = 0
 			self:_update()
 		end
-	end)
+	end))
 end
 
 function FreeRoamLighting:_setWindows(night: boolean)

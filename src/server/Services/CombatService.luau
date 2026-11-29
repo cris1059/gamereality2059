@@ -27,6 +27,7 @@ local RemoteNames = require(root.Network.RemoteNames)
 local DevConfig = require(root.Config.DevConfig)
 local WeaponStats = require(root.Combat.WeaponStats)
 local LeanPose = require(root.Combat.LeanPose)
+local ShotPassThrough = require(root.Combat.ShotPassThrough)
 local ShotValidator = require(script.Parent.ShotValidator)
 local RateLimiter = require(script.Parent.RateLimiter)
 
@@ -269,6 +270,7 @@ function CombatService:_onFire(player: Player, origin: any, directions: any, sho
 	worldParams.FilterType = Enum.RaycastFilterType.Exclude
 	local exclude: { Instance } = targets()
 	worldParams.FilterDescendantsInstances = exclude
+	ShotPassThrough.apply(worldParams) -- the map's invisible lid does not stop shots
 	local hits = {}
 	local endpoints = {}
 	local damageByTarget: { [Model]: number } = {}

@@ -9,6 +9,7 @@
 -- Local only (parented to the camera): nobody else sees them.
 
 local RunService = game:GetService("RunService")
+local Profiled = require(script.Parent.Parent.Debug.Profiled)
 
 local FirstPersonArms = {}
 
@@ -125,12 +126,12 @@ function FirstPersonArms.update(camera: Camera, character: Model?, firstPerson: 
 		-- Copy the hands again once physics has run: the character turns with
 		-- the camera during the simulation, so copies made only at the camera
 		-- step were a frame behind the weapon and came off it on fast turns.
-		followConnection = RunService.PostSimulation:Connect(function()
+		followConnection = RunService.PostSimulation:Connect(Profiled("R2059 FirstPersonArms", function()
 			local current = drawing
 			if current and current.Parent then
 				place(current)
 			end
-		end)
+		end))
 	end
 end
 

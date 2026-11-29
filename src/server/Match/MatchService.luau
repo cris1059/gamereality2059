@@ -25,6 +25,8 @@ local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
 local MatchConfig = require(root.Config.MatchConfig)
 local MapsConfig = require(root.Config.MapsConfig)
 local RemoteNames = require(root.Network.RemoteNames)
+local ShotPassThrough = require(root.Combat.ShotPassThrough)
+local MapProps = require(script.Parent.Parent.Maps.MapProps)
 
 local MatchService = {}
 MatchService.__index = MatchService
@@ -127,6 +129,8 @@ function MatchService:_placeMap(template: Model, slot: number): Model?
 			extra:Destroy()
 		end
 	end
+	-- The invisible lid stops players, not shots (ShotPassThrough).
+	ShotPassThrough.markLids(copy)
 	copy.Name = string.format("%s_Partida%d", template.Name, slot)
 	copy.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	local target = MatchConfig.SlotOrigin + Vector3.new(slot * MatchConfig.SlotSpacing, 0, 0)
@@ -139,6 +143,8 @@ function MatchService:_placeMap(template: Model, slot: number): Model?
 			end
 		end
 	end
+	-- Map props (MapsConfig props: e.g. the hack console) on this copy.
+	MapProps.place(copy, template.Name, target)
 	local folder = Workspace:FindFirstChild("Matches")
 	if not folder then
 		folder = Instance.new("Folder")

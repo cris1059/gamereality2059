@@ -81,7 +81,43 @@ function Tests.run(): {passed: number, total: number}
 	check(leanedHead(1).X > 0.3 and leanedHead(1).Y < 4.8, "right lean did not move the head right and down")
 	check(leanedHead(-1).X < -0.3, "left lean did not move the head left")
 	check((leanedHead(0) - headAt.Position).Magnitude < 1e-6, "no lean moved the head")
-	return {passed=passed, total=27}
+	-- An invisible solid lid (Plaza Desvelo's Techo) stops players, not shots.
+	do
+		local ShotPassThrough = require(game:GetService("ReplicatedStorage"):WaitForChild("CyberpunkOnline").Combat.ShotPassThrough)
+		local lid = Instance.new("Part")
+		lid.Name = "Techo"
+		lid.Anchored = true
+		lid.CanCollide = true
+		lid.CanQuery = false -- ignored by Roblox on a solid part
+		lid.Transparency = 1
+		lid.Size = Vector3.new(20, 1, 20)
+		lid.CFrame = CFrame.new(0, -5000, 0)
+		lid.Parent = workspace
+		local origin, direction = Vector3.new(0, -5010, 0), Vector3.new(0, 20, 0)
+		local plain = RaycastParams.new()
+		plain.FilterType = Enum.RaycastFilterType.Include
+		plain.FilterDescendantsInstances = { lid }
+		local blockedBefore = workspace:Raycast(origin, direction, plain) ~= nil
+		local holder = Instance.new("Model")
+		lid.Parent = holder
+		local geometry = Instance.new("Folder")
+		geometry.Name = "Geometry"
+		geometry.Parent = holder
+		lid.Parent = geometry
+		holder.Parent = workspace
+		local marked = ShotPassThrough.markLids(holder)
+		local shot = ShotPassThrough.apply(RaycastParams.new())
+		shot.FilterType = Enum.RaycastFilterType.Include
+		shot.FilterDescendantsInstances = { lid }
+		local passes = workspace:Raycast(origin, direction, shot) == nil
+		local stillSolid = workspace:Raycast(origin, direction, plain) ~= nil
+		holder:Destroy()
+		check(blockedBefore, "a solid invisible lid must block plain raycasts (Roblox ignores CanQuery)")
+		check(marked == 1 and passes, "shots must pass through the marked lid")
+		check(stillSolid, "the marked lid must stay solid for everything else")
+	end
+
+	return {passed=passed, total=30}
 end
 
 return Tests

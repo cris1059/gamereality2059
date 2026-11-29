@@ -67,8 +67,9 @@ local function teamName(teamId: string?): string
 	return if info then info.name else ""
 end
 
--- onEnter(mapKey): enter the map in shooter mode; onExit(): back to the lobby.
-function MatchController.new(playerGui: PlayerGui, onEnter: (string) -> (), onExit: () -> ())
+-- onEnter(mapKey, view): enter the map in shooter mode (view: the MatchState
+-- that started it, for the countdown); onExit(): back to the lobby.
+function MatchController.new(playerGui: PlayerGui, onEnter: (string, any) -> (), onExit: () -> ())
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "MatchHUD"
 	screen.ResetOnSpawn = false
@@ -263,7 +264,7 @@ function MatchController:_onState(view)
 		self._inMatch = true
 		self._results.Visible = false
 		self:_bindLeave()
-		task.spawn(self._onEnter, view.map)
+		task.spawn(self._onEnter, view.map, view)
 	end
 	self._scoreA.Text = tostring(view.score.A)
 	self._scoreB.Text = tostring(view.score.B)

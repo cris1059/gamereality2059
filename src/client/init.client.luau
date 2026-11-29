@@ -24,6 +24,7 @@ local MatchOverlay = require(script.Party.MatchOverlay)
 local MatchController = require(script.Match.MatchController)
 local PerfOverlay = require(script.Debug.PerfOverlay)
 local InputTrace = require(script.Debug.InputTrace)
+local RunPose = require(script.Combat.RunPose)
 local UserInputService = game:GetService("UserInputService")
 local runtime = root:WaitForChild("Runtime")
 
@@ -40,6 +41,8 @@ local morphLab = MorphLabController.new(playerGui, morphLabConfig)
 local lobby = LobbyController.new(playerGui, morphLabConfig)
 local freeRoam = FreeRoamController.new(playerGui, morphLabConfig)
 CityDressingFX.Start()
+-- Running stride for every character (ShooterAnimation takes it over in the shooter mode).
+RunPose.start()
 PerfOverlay.Start(playerGui, morphLabConfig.Typography.Technical)
 -- Studio-only key / movement trace for input-lag reports (DevConfig.InputTrace).
 if RunService:IsStudio() and DevConfig.InputTrace then
@@ -665,7 +668,9 @@ end)
 -- Destinations. Each one comes back to the hub when it ends or fails.
 -- options.shooter: the third-person shooter setup (map tests, later matches).
 -- options.training: MODO ENTRENAMIENTO (its HUD with MENÚ to leave).
-local function enterFreeRoam(character, options: { shooter: boolean?, map: string?, training: boolean? }?)
+-- options.intro: the map flyover with the controls (shooter maps; a match
+-- passes its countdown's end so the flyover fits in it).
+local function enterFreeRoam(character, options: { shooter: boolean?, map: string?, training: boolean?, intro: { endsAt: number?, inMatch: boolean? }? }?)
 	if freeRoam:IsActive() then
 		if not (options and options.shooter) then return end
 		-- A private match can launch while a squad member explores the city.
@@ -677,6 +682,17 @@ local function enterFreeRoam(character, options: { shooter: boolean?, map: strin
 	moduleLoading:Show("ENTRANDO A NEO-EDEN")
 	moduleLoading:SetStage(if options and options.shooter then "CARGANDO MAPA" else "CARGANDO MODO LIBRE", 0.5)
 	local entered, roamError = freeRoam:Activate(character, options)
+	-- Shooter maps: the flyover starts under the loading screen, so it is the
+	-- first thing seen of the map (never the character standing on its spawn).
+	if entered and options and options.shooter then
+		moduleLoading:SetStage("PREPARANDO VISTA DEL MAPA", 0.85)
+		-- The loading screen stays until the map's lights are on (PlayIntro waits).
+		local intro = table.clone(options.intro or {}) :: any
+		intro.onStage = function(text: string, progress: number)
+			moduleLoading:SetStage(text, progress)
+		end
+		freeRoam:PlayIntro(options.map, intro)
+	end
 	moduleLoading:Finish()
 	if entered then
 		backdrop.Visible = false
@@ -769,14 +785,16 @@ party:SetChangedHandler(function(snapshot)
 end)
 -- Matches on this server (private rooms): the server says when to enter the
 -- map (shooter mode) and when it is over (back to the hub, results on top).
-local matchController = MatchController.new(playerGui, function(mapKey: string)
+local matchController = MatchController.new(playerGui, function(mapKey: string, view: any?)
 	if not currentCharacter then
 		warn("[REALITY 2059] Partida: no hay personaje guardado")
 		return
 	end
 	-- A private match can start while training: the practice spot is freed.
 	leaveTraining()
-	enterFreeRoam(currentCharacter, { shooter = true, map = mapKey })
+	-- The flyover fits in the countdown; joining a match already playing skips it.
+	local endsAt = if type(view) == "table" and view.phase == "countdown" and type(view.endsAt) == "number" then view.endsAt else 0
+	enterFreeRoam(currentCharacter, { shooter = true, map = mapKey, intro = { endsAt = endsAt, inMatch = true } })
 end, function()
 	if freeRoam:IsActive() then
 		freeRoam:Deactivate()

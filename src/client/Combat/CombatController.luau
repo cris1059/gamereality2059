@@ -22,9 +22,11 @@ local Workspace = game:GetService("Workspace")
 local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
 local RemoteNames = require(root.Network.RemoteNames)
 local WeaponStats = require(root.Combat.WeaponStats)
+local ShotPassThrough = require(root.Combat.ShotPassThrough)
 local CombatAudio = require(root.Config.CombatAudioConfig)
 local CombatHUD = require(script.Parent.Parent.HUD.CombatHUD)
 local ShotAnimation = require(script.Parent.ShotAnimation)
+local Profiled = require(script.Parent.Parent.Debug.Profiled)
 
 local CombatController = {}
 CombatController.__index = CombatController
@@ -672,6 +674,7 @@ function CombatController:_fire()
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character, self._effects }
+	ShotPassThrough.apply(params) -- the map's invisible lid does not stop shots
 	local viewport = camera.ViewportSize
 	local ray = camera:ViewportPointToRay(viewport.X / 2, viewport.Y / 2)
 	local aimHit = Workspace:Raycast(ray.Origin, ray.Direction * stats.range, params)
@@ -783,7 +786,7 @@ function CombatController:Enable()
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonY)
 	-- Holding the trigger, recoil on the camera, the ammo counter.
-	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Camera.Value + 3, function(deltaTime: number)
+	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Camera.Value + 3, Profiled("R2059 CombatStep", function(deltaTime: number)
 		if self._triggerHeld then
 			self:_fire()
 		end
@@ -805,7 +808,7 @@ function CombatController:Enable()
 		self:_updateDraw()
 		self:_updateReload()
 		self:_updateAmmo()
-	end)
+	end))
 	task.spawn(function()
 		while self._enabled and not self._remotes do
 			task.wait()

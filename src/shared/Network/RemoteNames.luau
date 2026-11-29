@@ -28,4 +28,5 @@ return table.freeze({
 	MatchLeave = "MatchLeave",
 	TrainingStart = "TrainingStart",
 	TrainingLeave = "TrainingLeave",
+	AbilityUse = "AbilityUse",
 })

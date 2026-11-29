@@ -32,6 +32,7 @@ local AbilityBar = require(script.Parent.AbilityBar)
 local Crosshair = require(script.Parent.Crosshair)
 local MatchBar = require(script.Parent.MatchBar)
 local KillFeed = require(script.Parent.KillFeed)
+local Profiled = require(script.Parent.Parent.Debug.Profiled)
 
 local CombatHUD = {}
 CombatHUD.__index = CombatHUD
@@ -67,6 +68,8 @@ function CombatHUD._new()
 		_match = MatchBar.new(screen),
 		_feed = KillFeed.new(screen),
 		_enabled = false,
+		-- Hidden by the map intro while it plays (state keeps updating).
+		_suppressed = false,
 		_connections = {} :: { RBXScriptConnection },
 		_characterConnections = {} :: { RBXScriptConnection },
 		_kills = {} :: { number },
@@ -237,6 +240,25 @@ function CombatHUD:Shot()
 	self._crosshair:Shot()
 end
 
+-- Class abilities (AbilityController); the HUD test mode keeps its samples.
+function CombatHUD:SetAbilities(abilities: { any }, ultimateKey: string?)
+	if not self._test then
+		self._abilities:SetAbilities(abilities, ultimateKey)
+	end
+end
+
+function CombatHUD:SetAbilityCooldown(index: number, remaining: number, total: number)
+	if not self._test then
+		self._abilities:SetCooldown(index, remaining, total)
+	end
+end
+
+function CombatHUD:AbilityUsed(index: number)
+	if not self._test then
+		self._abilities:Used(index)
+	end
+end
+
 function CombatHUD:Hit(killed: boolean)
 	self._crosshair:Hit(killed)
 	if killed then
@@ -300,7 +322,7 @@ function CombatHUD:Enable(options: { training: boolean? }?)
 		return
 	end
 	self._enabled = true
-	self._screen.Enabled = true
+	self._screen.Enabled = not self._suppressed
 	self:_identity()
 	self:_place()
 	local player = Players.LocalPlayer
@@ -315,12 +337,18 @@ function CombatHUD:Enable(options: { training: boolean? }?)
 	if options and options.training then
 		self:SetTraining()
 	end
-	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Last.Value, function(deltaTime: number)
+	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Last.Value, Profiled("R2059 CombatHUD", function(deltaTime: number)
 		self:_step(deltaTime)
-	end)
+	end))
 	if RunService:IsStudio() and (DevConfig :: any).HUDTest == true then
 		self:_startTest()
 	end
+end
+
+-- Hides the HUD without disabling it (the map intro plays over it).
+function CombatHUD:SetSuppressed(suppressed: boolean)
+	self._suppressed = suppressed
+	self._screen.Enabled = self._enabled and not suppressed
 end
 
 function CombatHUD:Disable()

@@ -18,6 +18,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Data = require(script.Parent.PlazaDesveloData)
+local ShotPassThrough = require(game:GetService("ReplicatedStorage"):WaitForChild("CyberpunkOnline").Combat.ShotPassThrough)
 
 local PlazaDesvelo = {}
 
@@ -254,7 +255,11 @@ function PlazaDesvelo.Build(overwrite: boolean?): Model?
 	boxes(Data.Props, "Mostrador", geometry, origin, "Muro")
 	-- Lid over the whole map so nobody climbs onto the facades.
 	local lid = invisible("Techo", Vector3.new(Data.Footprint.X, 1, Data.Footprint.Z), origin * CFrame.new(0, Data.WallHeight + 0.5, 0), geometry, true)
-	lid.CanQuery = false -- shots into the sky pass through
+	-- Shots into the sky pass through: CanQuery alone is ignored on a solid
+	-- part, so it goes in the shots' pass-through group too (MatchService
+	-- also marks it on every placed copy, for maps saved before this).
+	lid.CanQuery = false
+	ShotPassThrough.mark(lid)
 
 	-- Spawns (Blockout convention: Spawns/TeamA, Spawns/TeamB).
 	local spawns = folder(model, "Spawns")
