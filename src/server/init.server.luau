@@ -29,6 +29,7 @@ local PartyService = require(script.Party.PartyService)
 local AccessService = require(script.Services.AccessService)
 local WaistSealService = require(script.Services.WaistSealService)
 local AbilityService = require(script.Services.AbilityService)
+local AdminService = require(script.Services.AdminService)
 
 -- Runtime-only instances belong to the server and are intentionally not mapped
 -- by Rojo, so Studio-authored visual content remains untouched.
@@ -81,6 +82,7 @@ if RunService:IsStudio() then
 	runStudioTests("Run gait", script.Tests.RunGaitTests :: ModuleScript)
 	runStudioTests("Map intro", script.Tests.MapIntroTests :: ModuleScript)
 	runStudioTests("Abilities", script.Tests.AbilityTests :: ModuleScript)
+	runStudioTests("Admin", script.Tests.AdminTests :: ModuleScript)
 end
 
 -- "Auto": real DataStores when they answer. Only in Studio without API
@@ -135,7 +137,9 @@ weaponService:Start()
 local combatService = CombatService.new(runtime)
 combatService:Start()
 -- Class abilities (X / RB in the shooter mode): checked here, played by every client.
-AbilityService.new(runtime):Start()
+local abilityService = AbilityService.new(runtime)
+abilityService:Start()
+AdminService.new(runtime, abilityService):Start()
 -- Matches on this server (private rooms) use the free roam spawner and the
 -- weapon loadouts.
 local matchService = MatchService.new(runtime, freeRoamService, weaponService)

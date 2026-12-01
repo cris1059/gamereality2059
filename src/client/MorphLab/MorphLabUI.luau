@@ -963,6 +963,19 @@ function MorphLabUI.new(playerGui: PlayerGui, config)
 	box(resetIcon, "Gap", UDim2.fromScale(0.36, 0.36), UDim2.fromScale(0.8, 0.2), Color3.fromRGB(28, 18, 56))
 	box(resetIcon, "Tip", UDim2.fromScale(0.3, 0.3), UDim2.fromScale(0.72, 0.12), TEXT).Rotation = 45
 
+	-- VOLVER, bottom left under the column: back to the lobby without
+	-- saving. Only shown when MORPHLAB was opened from the hub (SetBackVisible).
+	local back = actionButton("Back", "VOLVER", UDim2.fromOffset(150, 40), UDim2.new(0, MARGIN, 1, -54), Vector2.new(0, 1), 15)
+	back.Visible = false
+	local backIcon = Instance.new("Frame")
+	backIcon.Size = UDim2.fromOffset(18, 18)
+	backIcon.Position = UDim2.fromOffset(13, 11)
+	backIcon.BackgroundTransparency = 1
+	backIcon.Parent = back
+	-- A chevron pointing left.
+	box(backIcon, "Upper", UDim2.fromOffset(11, 2), UDim2.fromScale(0.5, 0.33), TEXT).Rotation = -45
+	box(backIcon, "Lower", UDim2.fromOffset(11, 2), UDim2.fromScale(0.5, 0.67), TEXT).Rotation = 45
+
 	local confirm = button(canvas, "ConfirmIdentity", UDim2.fromOffset(290, 52), UDim2.new(0.5, 0, 1, -50), Vector2.new(0.5, 1))
 	corner(confirm, 6)
 	local confirmStroke = stroke(confirm, Color3.fromRGB(200, 150, 255), 0.2, 2)
@@ -1001,6 +1014,7 @@ function MorphLabUI.new(playerGui: PlayerGui, config)
 		_interaction = interaction,
 		_randomize = randomize,
 		_reset = reset,
+		_back = back,
 		_confirm = confirm,
 		_confirmStroke = confirmStroke,
 		_confirmLabel = confirmLabel,
@@ -1339,6 +1353,17 @@ function MorphLabUI:SetAvatarStatus(text: string, isError: boolean?)
 	self._status.TextColor3 = if isError then ERROR else self._palette.Cyan
 end
 
+-- The editor's ScreenGui (Transition/UIFade fades it in and out).
+function MorphLabUI:GetScreen(): ScreenGui
+	return self._screen
+end
+
+-- VOLVER (back to the lobby without saving) is only offered when MORPHLAB
+-- was opened from the hub; a new player has nowhere to go back to.
+function MorphLabUI:SetBackVisible(visible: boolean)
+	self._back.Visible = visible
+end
+
 function MorphLabUI:SetControlsEnabled(enabled: boolean)
 	self._controlsEnabled = enabled
 	self._interaction.Active = enabled
@@ -1452,6 +1477,11 @@ function MorphLabUI:BindControls(callbacks)
 	end))
 	on(self._randomize, callbacks.randomize)
 	on(self._reset, callbacks.resetDraft)
+	on(self._back, function()
+		if callbacks.back then
+			callbacks.back()
+		end
+	end)
 	on(self._confirm, function()
 		if self._ready then
 			callbacks.confirm()

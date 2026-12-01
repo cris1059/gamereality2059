@@ -1,7 +1,7 @@
 --!strict
 
 local MorphLabConfig = {
-	SceneVersion = 25,
+	SceneVersion = 26,
 	RuntimeFolderName = "Reality2059Runtime",
 	ModelName = "MorphLab",
 	-- A single environment: a night rooftop beside the lobby, facing City2059
@@ -66,13 +66,6 @@ local MorphLabConfig = {
 		BitmapCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?+-/%()[]<>_",
 		BitmapColumns = 8,
 		BitmapCellSize = 192,
-	}),
-	StartScreen = table.freeze({
-		UseNativeBackground = true,
-		BackgroundImageId = "",
-		BackgroundLeftImageId = "",
-		BackgroundRightImageId = "",
-		BlankaOverlayImageId = "",
 	}),
 	-- Full-body framing between the side columns from a low angle, so the
 	-- city rises behind the avatar and the vortex sits above it.

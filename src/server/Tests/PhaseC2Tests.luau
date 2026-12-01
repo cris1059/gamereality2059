@@ -17,8 +17,9 @@ function PhaseC2Tests.run(): { passed: number, total: number }
 	expect(spawn ~= nil and spawn:IsA("BasePart"), "C.2 requires a reusable CharacterSpawn anchor")
 	expect(spawn:GetAttribute("Purpose") == "UniversalR15Preview", "CharacterSpawn purpose must remain explicit")
 	local lighting = scene:FindFirstChild("Lighting")
-	expect(lighting ~= nil and lighting:FindFirstChild("AvatarFrontFill") ~= nil, "Avatar front fill light is required")
-	expect(lighting ~= nil and lighting:FindFirstChild("AvatarCyanRim") ~= nil, "Avatar cyan rim light is required")
+	-- Lit like the lobby's ring (two keys and a rim), so the light does not change between them.
+	expect(lighting ~= nil and lighting:FindFirstChild("AvatarKey1") ~= nil and lighting:FindFirstChild("AvatarKey2") ~= nil, "Avatar key lights (as in the lobby) are required")
+	expect(lighting ~= nil and lighting:FindFirstChild("AvatarRim") ~= nil, "Avatar rim light (as in the lobby) is required")
 	return { passed = 4, total = 4 }
 end
 

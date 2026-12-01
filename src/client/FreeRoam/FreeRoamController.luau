@@ -59,6 +59,8 @@ function FreeRoamController.new(playerGui: PlayerGui, morphLabConfig)
 		-- camera rig stands aside (_cinematic).
 		_intro = MapIntro.new(playerGui),
 		_cinematic = false,
+		-- Admin bar asked to skip the intro still loading (SkipIntro).
+		_skipIntro = false,
 		-- MODO ENTRENAMIENTO (its MENÚ button is this controller's HUD).
 		_training = false,
 		_animation = nil :: any,
@@ -498,10 +500,15 @@ end
 -- panel; options.onStage(text, progress) reports the wait to the loading
 -- screen. Returns once the flyover has started (streaming + waitForMap).
 function FreeRoamController:PlayIntro(mapKey: string?, options: { endsAt: number?, inMatch: boolean?, onStage: ((string, number) -> ())? }?)
-	if not self._active or not self._shooter or self._intro:IsPlaying() then
+	if not self._active or not self._shooter or self._intro:IsActive() then
 		return
 	end
 	local player = Players.LocalPlayer
+	-- Admin bar: SALTAR INTRO (attribute set by the server's AdminService).
+	if player:GetAttribute("AdminSkipIntro") == true then
+		return
+	end
+	self._skipIntro = false
 	local character = player.Character
 	local rootPart = character and character:FindFirstChild("HumanoidRootPart")
 	if not character or not rootPart or not rootPart:IsA("BasePart") then
@@ -519,7 +526,7 @@ function FreeRoamController:PlayIntro(mapKey: string?, options: { endsAt: number
 	pcall(function()
 		player:RequestStreamAroundAsync(rootPart.Position, 2)
 	end)
-	if not self._active then
+	if not self._active or self._skipIntro then
 		abort()
 		return
 	end
@@ -590,7 +597,7 @@ function FreeRoamController:PlayIntro(mapKey: string?, options: { endsAt: number
 	if shots[1] then
 		self._intro:Stage(shots[1])
 		waitForMap(model, options and options.onStage)
-		if not self._active then
+		if not self._active or self._skipIntro then
 			abort()
 			return
 		end
@@ -637,6 +644,24 @@ function FreeRoamController:PlayIntro(mapKey: string?, options: { endsAt: number
 		self._cinematic = false
 		showHud(true)
 	end
+end
+
+-- A map intro is up (behind the loading screen or playing).
+function FreeRoamController:IsIntroActive(): boolean
+	return self._intro:IsActive()
+end
+
+-- Admin bar: SALTAR AHORA. A playing flyover ends now; one still waiting for
+-- the map to load is called off before it plays.
+function FreeRoamController:SkipIntro(): boolean
+	if self._intro:Skip() then
+		return true
+	end
+	if self._intro:IsActive() then
+		self._skipIntro = true
+		return true
+	end
+	return false
 end
 
 function FreeRoamController:Deactivate()

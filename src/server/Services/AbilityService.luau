@@ -121,13 +121,15 @@ function AbilityService:_onUse(player: Player, abilityId: any)
 	end
 	local now = Workspace:GetServerTimeNow()
 	local readyAt = self._readyAt[player]
+	-- Admin bar: SIN COOLDOWNS (AdminService sets it, server-side only).
+	local noCooldown = player:GetAttribute("AdminNoCooldown") == true
 	local ability = AbilityService.check({
 		abilityId = abilityId,
 		classId = character:GetAttribute("ClassId"),
 		alive = humanoid.Health > 0,
 		inMap = inShooterMap(rootPart.Position),
 		reloading = reloading(character),
-		readyAt = if readyAt and type(abilityId) == "string" then readyAt[abilityId] else nil,
+		readyAt = if readyAt and not noCooldown and type(abilityId) == "string" then readyAt[abilityId] else nil,
 		now = now,
 	})
 	if not ability then
@@ -137,10 +139,21 @@ function AbilityService:_onUse(player: Player, abilityId: any)
 		readyAt = {}
 		self._readyAt[player] = readyAt
 	end
-	readyAt[ability.id] = now + ability.cooldown
-	player:SetAttribute("Ability" .. ability.slot .. "ReadyAt", now + ability.cooldown)
+	local ready = if noCooldown then now else now + ability.cooldown
+	readyAt[ability.id] = ready
+	player:SetAttribute("Ability" .. ability.slot .. "ReadyAt", ready)
 	character:SetAttribute(ability.attribute .. "At", now)
 	character:SetAttribute(ability.attribute .. "Until", now + AbilityConfig.contactDelay(ability) + ability.duration)
+end
+
+-- Every running cooldown of the player, finished now (admin bar).
+function AbilityService:ResetCooldowns(player: Player)
+	self._readyAt[player] = nil
+	for slot in AbilityConfig.Slots do
+		if player:GetAttribute("Ability" .. slot .. "ReadyAt") ~= nil then
+			player:SetAttribute("Ability" .. slot .. "ReadyAt", 0)
+		end
+	end
 end
 
 function AbilityService:Start()

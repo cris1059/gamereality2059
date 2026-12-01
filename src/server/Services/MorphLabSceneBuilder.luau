@@ -207,21 +207,33 @@ local function buildScanner(model: Model, o: Vector3)
 	neonRing(group, "FieldArc", o + Vector3.new(0, 0.53, 0), 11.5, 64, 0.08, Color3.fromRGB(255, 50, 110), 4)
 end
 
+-- Feet height on the platform (CharacterSpawn top) and in the lobby (its
+-- ring's spawn top), so the lobby's light offsets carry over.
+local FEET_HEIGHT = 1.64
+local LOBBY_FEET_HEIGHT = 0.65
+-- Soft cap on every light here (MorphLabVariantTests): plastic skin glares.
+local MAX_BRIGHTNESS = 2
+
 local function buildLighting(model: Model, o: Vector3)
 	local group = folder(model, "Lighting")
-	local chest = o + Vector3.new(0, 4.6, 0)
-	-- Key from the camera side, a warm fill from the left, two coloured rims.
-	local front = emitter(group, "AvatarFrontFill", Vector3.one, CFrame.lookAt(o + Vector3.new(2, 8.5, 12), chest))
-	front:SetAttribute("Role", "Key")
-	light(front, "SpotLight", Color3.fromRGB(232, 228, 255), 1.7, 26, 60, true)
-	local fill = emitter(group, "AvatarSoftFill", Vector3.one, CFrame.lookAt(o + Vector3.new(-7, 5, 8), chest))
-	light(fill, "SpotLight", Color3.fromRGB(255, 214, 190), 0.8, 20, 70)
-	local cyanRim = emitter(group, "AvatarCyanRim", Vector3.one, CFrame.lookAt(o + Vector3.new(5.5, 8, -6), chest))
-	light(cyanRim, "SpotLight", CYAN, 1.5, 16, 50)
-	local purpleRim = emitter(group, "AvatarMagentaRim", Vector3.one, CFrame.lookAt(o + Vector3.new(-5.5, 8, -6), chest))
-	light(purpleRim, "SpotLight", PURPLE, 1.6, 16, 50)
-	local pad = emitter(group, "PlatformGlow", Vector3.one, CFrame.new(o + Vector3.new(0, 1.8, 0)))
-	light(pad, "PointLight", PURPLE, 0.8, 9)
+	-- The avatar is lit exactly like the player's ring in the lobby
+	-- (LobbyConfig.Lighting): two cool keys from the camera side, a magenta
+	-- rim behind and a magenta glow at the feet, so going between the menu
+	-- and MORPHLAB keeps the same light on the character.
+	local settings = LobbyConfig.Lighting
+	local feet = o + Vector3.new(0, FEET_HEIGHT, 0)
+	local lobbyFeet = Vector3.new(0, LOBBY_FEET_HEIGHT, 0)
+	local keyTarget = feet + Vector3.new(0, 2.75, -0.8)
+	for index, offset in settings.Keys do
+		local key = emitter(group, "AvatarKey" .. index, Vector3.one, CFrame.lookAt(feet + offset - lobbyFeet, keyTarget))
+		key:SetAttribute("Role", "Key")
+		light(key, "SpotLight", settings.KeyColor, settings.KeyBrightness, settings.KeyRange, settings.KeyAngle, true)
+	end
+	local chest = feet + Vector3.new(0, 2.95, 0)
+	local rim = emitter(group, "AvatarRim", Vector3.one, CFrame.lookAt(feet + settings.RimOffset - lobbyFeet, chest))
+	light(rim, "SpotLight", LobbyConfig.PlayerColor, math.min(settings.RimBrightness, MAX_BRIGHTNESS), settings.RimRange, settings.RimAngle)
+	local pad = emitter(group, "PlatformGlow", Vector3.one, CFrame.new(feet + Vector3.new(0, 0.1, 0)))
+	light(pad, "PointLight", LobbyConfig.PlayerColor, settings.RingBrightness, settings.RingRange)
 	-- The roof itself: pools of light along the railings and from the pylons.
 	for _, side in { -1, 1 } do
 		for z = -22, 8, 10 do

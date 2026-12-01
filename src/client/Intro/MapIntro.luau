@@ -4,10 +4,13 @@
 -- when the player enters a shooter map, before they take control. Cinema
 -- bars, the map's name at the bottom left, the controls for the device in
 -- use at the right edge (ControlsPanel) and dips to black between shots.
--- It cannot be skipped. Prepare() puts it up (black, input locked) while
--- the loading screen is still on, so the flyover is the first thing the
--- player sees of the map; while it plays they cannot move, shoot or aim. At
--- the end the gameplay camera comes back from black.
+-- Only the admin bar can skip it (Skip). Prepare() puts it up (black, input
+-- locked) while the loading screen is still on, so the flyover is the first
+-- thing the player sees of the map; while it plays they cannot move, jump,
+-- shoot or aim: the movement controls are off, gameplay keys are sunk and
+-- the character is held still before every physics step (WalkSpeed 0, no
+-- jump), whatever another controller sets. At the end the gameplay camera
+-- comes back from black.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
@@ -40,7 +43,11 @@ local BLOCKED = {
 	Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.I, Enum.KeyCode.P,
 	Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonL2, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonY,
 	Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonL3, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight,
+	-- Movement too, in case the movement controls come back on mid-intro.
+	Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D,
+	Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.Thumbstick1,
 }
+MapIntro.Blocked = BLOCKED
 
 export type PlayParams = {
 	shots: { MapIntroShots.Shot },
@@ -173,12 +180,29 @@ function MapIntro.new(playerGui: PlayerGui)
 		_elapsed = 0,
 		_autoRotate = nil :: { humanoid: Humanoid, value: boolean }?,
 		_controls = nil :: any,
+		_hold = nil :: RBXScriptConnection?,
+		_jump = nil :: { humanoid: Humanoid, power: number, height: number, walk: number }?,
 		_connections = {} :: { RBXScriptConnection },
 	}, MapIntro)
 end
 
 function MapIntro:IsPlaying(): boolean
 	return self._playing
+end
+
+-- Up at all: prepared behind the loading screen, or playing.
+function MapIntro:IsActive(): boolean
+	return self._playing or self._prepared
+end
+
+-- Admin bar: ends a playing flyover now, back to gameplay as at its end
+-- (a prepared one is cancelled by FreeRoamController before it plays).
+function MapIntro:Skip(): boolean
+	if not self._playing then
+		return false
+	end
+	self:_finish()
+	return true
 end
 
 function MapIntro:_scale()
@@ -194,7 +218,8 @@ local function tween(item: Instance, seconds: number, goal: { [string]: any }, s
 end
 
 function MapIntro:_lockInput()
-	if self._controls then
+	-- Once per lock (_controls is false, not nil, when there are no controls).
+	if self._hold then
 		return
 	end
 	self._controls = playerControls() or false
@@ -215,10 +240,46 @@ function MapIntro:_lockInput()
 		self._autoRotate = { humanoid = humanoid, value = humanoid.AutoRotate }
 		humanoid.AutoRotate = false
 	end
+	-- Held still before every physics step: the shooter's MovementController
+	-- sets WalkSpeed each Heartbeat, and the controls can come back on by
+	-- themselves (device change, respawn). Jump power is kept to restore.
+	self._hold = RunService.PreSimulation:Connect(function()
+		local current = Players.LocalPlayer.Character
+		local held = current and current:FindFirstChildOfClass("Humanoid")
+		if not held then
+			return
+		end
+		local jump = self._jump
+		if not jump or jump.humanoid ~= held then
+			if jump and jump.humanoid.Parent then
+				jump.humanoid.JumpPower = jump.power
+				jump.humanoid.JumpHeight = jump.height
+				jump.humanoid.WalkSpeed = jump.walk
+			end
+			self._jump = { humanoid = held, power = held.JumpPower, height = held.JumpHeight, walk = held.WalkSpeed }
+		end
+		held.WalkSpeed = 0
+		held.JumpPower = 0
+		held.JumpHeight = 0
+		held.Jump = false
+		held:Move(Vector3.zero, false)
+	end)
 end
 
 function MapIntro:_unlockInput()
 	ContextActionService:UnbindAction(BLOCK_ACTION)
+	if self._hold then
+		self._hold:Disconnect()
+		self._hold = nil
+	end
+	local jump = self._jump
+	self._jump = nil
+	if jump and jump.humanoid.Parent then
+		jump.humanoid.JumpPower = jump.power
+		jump.humanoid.JumpHeight = jump.height
+		-- The speed it had (the shooter's controller then keeps setting its own).
+		jump.humanoid.WalkSpeed = jump.walk
+	end
 	local saved = self._autoRotate
 	self._autoRotate = nil
 	if saved and saved.humanoid.Parent then

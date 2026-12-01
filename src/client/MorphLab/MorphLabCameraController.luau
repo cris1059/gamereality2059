@@ -20,6 +20,8 @@ function MorphLabCameraController.new(config)
 		_locked = false,
 		_effects = nil,
 		_savedLighting = nil,
+		-- Paused: the camera is left alone (a flight to another scene drives it).
+		_paused = false,
 	}, MorphLabCameraController)
 end
 
@@ -90,7 +92,7 @@ function MorphLabCameraController:Enable(scene: Model, withEffects: boolean?): b
 	self._targetZoom = 0
 	local targetFov = self._config.Camera.FieldOfView
 	self._connection = RunService.RenderStepped:Connect(function(deltaTime)
-		if not self._active or Workspace.CurrentCamera ~= camera then
+		if not self._active or self._paused or Workspace.CurrentCamera ~= camera then
 			return
 		end
 		local alpha = 1 - math.exp(-self._config.Camera.BlendSpeed * deltaTime)
@@ -131,7 +133,13 @@ function MorphLabCameraController:Disable()
 	self._currentZoom = 0
 	self._targetZoom = 0
 	self._locked = false
+	self._paused = false
 	self._active = false
+end
+
+-- Stops (or resumes) driving the camera, e.g. while it flies to another scene.
+function MorphLabCameraController:SetPaused(paused: boolean)
+	self._paused = paused
 end
 
 function MorphLabCameraController:Zoom(delta: number)
@@ -152,6 +160,17 @@ function MorphLabCameraController:SetFocus(focus: CFrame?)
 	end
 	self._baseCFrame = focus or self._anchorCFrame
 	self._targetZoom = 0
+end
+
+-- Puts the camera on its current framing at once instead of blending to it
+-- (when an animation already brought it there, e.g. the title's swoop).
+function MorphLabCameraController:Snap()
+	local camera = Workspace.CurrentCamera
+	if not self._active or not camera or not self._baseCFrame then
+		return
+	end
+	camera.CFrame = self._baseCFrame * CFrame.new(0, 0, self._currentZoom)
+	camera.FieldOfView = self._config.Camera.FieldOfView
 end
 
 function MorphLabCameraController:GetAnchorCFrame(): CFrame?

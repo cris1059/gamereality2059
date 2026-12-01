@@ -29,4 +29,5 @@ return table.freeze({
 	TrainingStart = "TrainingStart",
 	TrainingLeave = "TrainingLeave",
 	AbilityUse = "AbilityUse",
+	AdminCommand = "AdminCommand",
 })

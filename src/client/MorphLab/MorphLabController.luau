@@ -6,7 +6,6 @@
 -- rest is painted on it instantly. The scene is a rooftop facing the city;
 -- the lobby's lit skyline and haze are borrowed while MORPHLAB is open.
 
-local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,6 +19,7 @@ local MorphLabUI = require(script.Parent.MorphLabUI)
 local AvatarPreview = require(script.Parent.AvatarPreview)
 local MorphLabVortex = require(script.Parent.MorphLabVortex)
 local CityPreload = require(script.Parent.CityPreload)
+local HubLook = require(script.Parent.Parent.Lobby.HubLook)
 
 local MorphLabController = {}
 MorphLabController.__index = MorphLabController
@@ -52,12 +52,11 @@ function MorphLabController.new(playerGui: PlayerGui, config)
 		_completed = {},
 		_suppressProgress = false,
 		_onConfirm = nil,
+		_onBack = nil :: (() -> ())?,
 		_active = false,
 		_scene = nil :: Model?,
 		_skyline = nil :: Model?,
-		_atmosphere = nil :: Atmosphere?,
-		_createdAtmosphere = nil :: Atmosphere?,
-		_savedAtmosphere = nil :: any?,
+		_look = nil :: any,
 		_platformColors = nil :: { [BasePart]: Color3 }?,
 		_portraitToken = 0,
 		_focusToken = 0,
@@ -167,6 +166,12 @@ function MorphLabController.new(playerGui: PlayerGui, config)
 				self._ui:SetAvatarStatus("PERFIL COMPLETO", false)
 			end
 		end,
+		-- VOLVER: leave without saving (only offered when opened from the hub).
+		back = function()
+			if self._onBack then
+				self._onBack()
+			end
+		end,
 		-- Back to the default look, in underwear again.
 		resetDraft = function()
 			self._draft = CharacterDraft.reset(self._draft)
@@ -233,6 +238,16 @@ end
 -- Receives the finished character when ENTRAR A LA REALIDAD is pressed.
 function MorphLabController:SetConfirmHandler(handler: (any) -> ())
 	self._onConfirm = handler
+end
+
+-- VOLVER: `handler` runs when it is pressed. The button only shows while
+-- SetBackAvailable(true) (MORPHLAB opened from the hub).
+function MorphLabController:SetBackHandler(handler: () -> ())
+	self._onBack = handler
+end
+
+function MorphLabController:SetBackAvailable(available: boolean)
+	self._ui:SetBackVisible(available)
 end
 
 -- Close-up on the new face for a few seconds, then back to the full body.
@@ -423,41 +438,18 @@ function MorphLabController:_detachSkyline()
 	end
 end
 
--- The lobby's violet haze over the city (client-only, restored on exit).
-function MorphLabController:_applyAtmosphere()
-	local settings = LobbyConfig.Atmosphere
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	if atmosphere then
-		local saved = {}
-		for property in settings do
-			saved[property] = (atmosphere :: any)[property]
-		end
-		self._savedAtmosphere = { instance = atmosphere, values = saved }
-	else
-		atmosphere = Instance.new("Atmosphere")
-		atmosphere.Name = "MorphLabAtmosphere"
-		atmosphere.Parent = Lighting
-		self._createdAtmosphere = atmosphere
-	end
-	for property, value in settings do
-		(atmosphere :: any)[property] = value
-	end
-	self._atmosphere = atmosphere
+-- The hub's look (HubLook: lighting, bloom, grade, depth of field, violet
+-- haze), so going between the menu and MORPHLAB never changes the light.
+-- Client-only, restored on exit.
+function MorphLabController:_applyLook()
+	self._look = HubLook.apply()
 end
 
-function MorphLabController:_restoreAtmosphere()
-	if self._createdAtmosphere then
-		self._createdAtmosphere:Destroy()
-		self._createdAtmosphere = nil
+function MorphLabController:_restoreLook()
+	if self._look then
+		self._look:Restore()
+		self._look = nil
 	end
-	local saved = self._savedAtmosphere
-	if saved and saved.instance.Parent then
-		for property, value in saved.values do
-			(saved.instance :: any)[property] = value
-		end
-	end
-	self._savedAtmosphere = nil
-	self._atmosphere = nil
 end
 
 function MorphLabController:Activate(reportProgress: ((string, number) -> ())?): (boolean, string?)
@@ -477,13 +469,14 @@ function MorphLabController:Activate(reportProgress: ((string, number) -> ())?):
 		report(string.format("CARGANDO CIUDAD  %d%%", math.floor(progress * 100)), 0.44 + 0.12 * progress)
 	end, 15)
 	report("CALIBRANDO CÁMARA E ILUMINACIÓN", 0.58)
-	if not self._camera:Enable(scene) then
+	-- No camera post effects: the hub look (_applyLook) brings its own.
+	if not self._camera:Enable(scene, false) then
 		return false, "MORPHLAB_CAMERA_UNAVAILABLE"
 	end
 	self._scene = scene
 	self._active = true
 	self:_attachSkyline(scene)
-	self:_applyAtmosphere()
+	self:_applyLook()
 	local view = self._camera:GetAnchorCFrame()
 	if view then
 		self._vortex:Attach(scene, view)
@@ -513,16 +506,54 @@ function MorphLabController:Activate(reportProgress: ((string, number) -> ())?):
 	return true, nil
 end
 
+-- MORPHLAB's camera view (its cinematic anchor) for a camera flight landing
+-- on it. nil if the scene is not there.
+function MorphLabController:GetViewCFrame(): CFrame?
+	local runtime = Workspace:FindFirstChild(self._config.RuntimeFolderName)
+	local scene = runtime and runtime:FindFirstChild(self._config.ModelName)
+	local cameras = scene and scene:FindFirstChild("Cameras")
+	local anchor = cameras and cameras:FindFirstChild("CinematicCamera")
+	return if anchor and anchor:IsA("BasePart") then anchor.CFrame else nil
+end
+
+-- Camera straight on its framing (a flight already brought it there).
+function MorphLabController:SnapCamera()
+	if self._active then
+		self._camera:Snap()
+	end
+end
+
+-- While a transition drives the camera (push-in / pull-back), MORPHLAB's
+-- camera lets go and the editor takes no input; unpausing hands both back.
+function MorphLabController:SetCameraPaused(paused: boolean)
+	if self._active then
+		self._camera:SetPaused(paused)
+		self._ui:SetControlsEnabled(not paused)
+	end
+end
+
+-- The editor's ScreenGui and the avatar, for the hub <-> MORPHLAB
+-- transition (fade the editor, close-up on the character).
+function MorphLabController:GetScreen(): ScreenGui
+	return self._ui:GetScreen()
+end
+
+function MorphLabController:GetCharacterModel(): Model?
+	return if self._active then self._preview:GetModel() else nil
+end
+
 function MorphLabController:Deactivate()
 	self:_restorePlatformColors()
 	self._ui:Hide()
 	self._ui:SetControlsEnabled(false)
+	self._ui:SetBackVisible(false)
 	self._ui:SetPortrait(nil)
 	self._preview:Destroy()
 	self._vortex:Detach()
 	self:_detachSkyline()
+	-- The look is undone before the camera restores its own saved lighting.
+	self:_restoreLook()
 	self._camera:Disable()
-	self:_restoreAtmosphere()
 	self:_restoreChat()
 	self._classStatsOpen = false
 	self._ui:HideClassStats()

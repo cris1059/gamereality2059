@@ -19,6 +19,7 @@ local FirstPersonArms = require(script.Parent.FirstPersonArms)
 local AdrenalineFX = require(script.Parent.AdrenalineFX)
 local CombatHUD = require(script.Parent.Parent.HUD.CombatHUD)
 local Profiled = require(script.Parent.Parent.Debug.Profiled)
+local FreeCursor = require(script.Parent.Parent.UI.FreeCursor)
 
 local ShooterCamera = {}
 ShooterCamera.__index = ShooterCamera
@@ -179,7 +180,7 @@ function ShooterCamera:Enable()
 	end, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
 	-- After the camera scripts, which reset the mouse behaviour every frame.
 	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Camera.Value + 2, Profiled("R2059 ShooterCamera", function(deltaTime: number)
-		local freeCursor = UserInputService:IsKeyDown(FREE_CURSOR_KEY)
+		local freeCursor = UserInputService:IsKeyDown(FREE_CURSOR_KEY) or FreeCursor.active()
 		UserInputService.MouseBehavior = if freeCursor then Enum.MouseBehavior.Default else Enum.MouseBehavior.LockCenter
 		UserInputService.MouseIconEnabled = freeCursor
 		self._screen.Enabled = not freeCursor

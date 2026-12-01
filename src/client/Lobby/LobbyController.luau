@@ -29,6 +29,7 @@ local AvatarPreview = require(MorphLab.AvatarPreview)
 local MorphLabVortex = require(MorphLab.MorphLabVortex)
 local CityPreload = require(MorphLab.CityPreload)
 local HubUI = require(script.Parent.HubUI)
+local HubLook = require(script.Parent.HubLook)
 local PartyController = require(script.Parent.Parent.Party.PartyController)
 local GraphicsSettings = require(script.Parent.Parent.Settings.GraphicsSettings)
 local DevConfig = require(root.Config.DevConfig)
@@ -85,14 +86,10 @@ function LobbyController.new(playerGui: PlayerGui, config)
 		_onPlay = nil :: ((string) -> ())?,
 		_character = nil :: any,
 		_playerData = nil :: any,
-		_savedAtmosphere = nil :: any,
-		_createdAtmosphere = nil :: Atmosphere?,
-		_atmosphere = nil :: Atmosphere?,
+		_look = nil :: any,
 		_squad = {} :: { any },
 		_squadModels = {} :: { any },
 		_baseFrame = nil :: CFrame?,
-		_savedLook = nil :: any,
-		_lookEffects = {} :: { Instance },
 		_rosterKey = "",
 		_buildingSquad = false,
 		_squadDirty = false,
@@ -552,53 +549,67 @@ end
 
 -- --------------------------------------------------------- scene / look --
 
--- Camera framing per tab (LobbyConfig.CameraPresets), blended by the camera.
+-- The camera framing of a tab (LobbyConfig.CameraPresets; JUGAR is the
+-- scene's cinematic anchor). Works with the hub closed too.
+local function tabView(scene: Instance, tabId: string): CFrame?
+	local platform = scene:FindFirstChild("Platform")
+	local spawn = platform and platform:FindFirstChild("CharacterSpawn")
+	local preset = LobbyConfig.CameraPresets[tabId]
+	if preset and tabId ~= "play" and spawn and spawn:IsA("BasePart") then
+		local origin = spawn.Position - Vector3.new(0, 0.55, 0)
+		return CFrame.lookAt(origin + preset.position, origin + preset.look)
+	end
+	local cameras = scene:FindFirstChild("Cameras")
+	local anchor = cameras and cameras:FindFirstChild("CinematicCamera")
+	return if anchor and anchor:IsA("BasePart") then anchor.CFrame else nil
+end
+
+-- Camera framing per tab, blended by the camera.
 function LobbyController:_frame(tabId: string)
 	local scene = self._scene
 	if not scene then
 		return
 	end
-	local platform = scene:FindFirstChild("Platform")
-	local spawn = platform and platform:FindFirstChild("CharacterSpawn")
-	if not spawn or not spawn:IsA("BasePart") then
+	-- A still camera: each tab blends to its framing and stays there.
+	local view = tabView(scene, tabId)
+	if not view then
 		return
 	end
-	-- A still camera: each tab blends to its framing and stays there.
-	local preset = LobbyConfig.CameraPresets[tabId]
-	if not preset or tabId == "play" then
-		self._baseFrame = self._camera:GetAnchorCFrame()
-	else
-		local origin = spawn.Position - Vector3.new(0, 0.55, 0)
-		self._baseFrame = CFrame.lookAt(origin + preset.position, origin + preset.look)
-	end
-	self._camera:SetFocus(self._baseFrame)
+	self._baseFrame = view
+	self._camera:SetFocus(view)
 end
 
--- Night-rooftop look: scene lighting plus bloom, colour grade and a soft
--- depth of field on the distant city. Saved and restored on exit.
+-- Where the hub's camera will be when it opens (its selected tab), for a
+-- camera flight landing on it. nil if the lobby scene is not there.
+function LobbyController:GetViewCFrame(): CFrame?
+	local runtime = Workspace:FindFirstChild(self._config.RuntimeFolderName)
+	local scene = runtime and runtime:FindFirstChild(LobbyConfig.ModelName)
+	return if scene then tabView(scene, self._ui:GetTab()) else nil
+end
+
+-- While a transition drives the camera (push-in / pull-back), the hub's
+-- camera lets go; unpausing hands it back.
+function LobbyController:SetCameraPaused(paused: boolean)
+	if self._active then
+		self._camera:SetPaused(paused)
+	end
+end
+
+-- The menu's ScreenGui and the player's avatar, for the hub <-> MORPHLAB
+-- transition (fade the menu, close-up on the character).
+function LobbyController:GetScreen(): ScreenGui
+	return self._ui:GetScreen()
+end
+
+function LobbyController:GetCharacterModel(): Model?
+	return if self._active then self._preview:GetModel() else nil
+end
+
+-- Night-rooftop look (HubLook, shared with the title and MORPHLAB): scene
+-- lighting, bloom, colour grade, a soft depth of field on the distant city
+-- and the violet haze. Saved and restored on exit.
 function LobbyController:_applyLook()
-	local look = LobbyConfig.Look
-	local saved = {}
-	for property in look.Lighting do
-		saved[property] = (Lighting :: any)[property]
-	end
-	self._savedLook = saved
-	for property, value in look.Lighting do
-		(Lighting :: any)[property] = value
-	end
-	local bloom = Instance.new("BloomEffect")
-	bloom.Name = "HubBloom"
-	bloom.Intensity, bloom.Size, bloom.Threshold = look.Bloom.Intensity, look.Bloom.Size, look.Bloom.Threshold
-	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Name = "HubGrade"
-	grade.Contrast, grade.Saturation, grade.Brightness, grade.TintColor = look.Grade.Contrast, look.Grade.Saturation, look.Grade.Brightness, look.Grade.Tint
-	local depth = Instance.new("DepthOfFieldEffect")
-	depth.Name = "HubDepth"
-	depth.FarIntensity, depth.FocusDistance, depth.InFocusRadius, depth.NearIntensity = look.Depth.FarIntensity, look.Depth.FocusDistance, look.Depth.InFocusRadius, look.Depth.NearIntensity
-	for _, effect in { bloom, grade, depth } do
-		effect.Parent = Lighting
-		table.insert(self._lookEffects, effect)
-	end
+	self._look = HubLook.apply()
 	local technologyOk, technology = pcall(function()
 		return Lighting.Technology
 	end)
@@ -608,14 +619,10 @@ function LobbyController:_applyLook()
 end
 
 function LobbyController:_restoreLook()
-	for _, effect in self._lookEffects do
-		effect:Destroy()
+	if self._look then
+		self._look:Restore()
+		self._look = nil
 	end
-	table.clear(self._lookEffects)
-	for property, value in self._savedLook or {} do
-		(Lighting :: any)[property] = value
-	end
-	self._savedLook = nil
 end
 
 -- The lobby's city dressing (lit windows, signs, the sky rift) exists only on
@@ -643,51 +650,14 @@ function LobbyController:_detachSkyline()
 	end
 end
 
--- Client-only atmosphere while the lobby is open.
-function LobbyController:_applyAtmosphere()
-	local settings = LobbyConfig.Atmosphere
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	if atmosphere then
-		local saved = {}
-		for property in settings do
-			saved[property] = (atmosphere :: any)[property]
-		end
-		self._savedAtmosphere = { instance = atmosphere, values = saved }
-	else
-		atmosphere = Instance.new("Atmosphere")
-		atmosphere.Name = "LobbyAtmosphere"
-		atmosphere.Parent = Lighting
-		self._createdAtmosphere = atmosphere
-	end
-	for property, value in settings do
-		(atmosphere :: any)[property] = value
-	end
-	self._atmosphere = atmosphere
-end
-
 -- The haze takes the selected mode's colour.
 function LobbyController:_tint()
-	local atmosphere = self._atmosphere
+	local atmosphere = self._look and self._look:GetAtmosphere()
 	if not atmosphere or not self._active then
 		return
 	end
 	local info = modeInfo(self._mode)
 	TweenService:Create(atmosphere, HAZE, { Color = info.haze, Decay = info.decay }):Play()
-end
-
-function LobbyController:_restoreAtmosphere()
-	if self._createdAtmosphere then
-		self._createdAtmosphere:Destroy()
-		self._createdAtmosphere = nil
-	end
-	local saved = self._savedAtmosphere
-	if saved and saved.instance.Parent then
-		for property, value in saved.values do
-			(saved.instance :: any)[property] = value
-		end
-	end
-	self._savedAtmosphere = nil
-	self._atmosphere = nil
 end
 
 -- ------------------------------------------------------------ lifecycle --
@@ -730,7 +700,6 @@ function LobbyController:Activate(character, playerData): (boolean, string?)
 	if view then
 		self._vortex:Attach(scene, view)
 	end
-	self:_applyAtmosphere()
 	self:_applyLook()
 	step("iluminación aplicada")
 
@@ -810,8 +779,15 @@ function LobbyController:Deactivate()
 	-- The look is undone before the camera restores its own saved lighting.
 	self:_restoreLook()
 	self._camera:Disable()
-	self:_restoreAtmosphere()
 	self._scene = nil
+end
+
+-- Camera straight on the current tab's framing (the title's swoop already
+-- flew it there), instead of blending in from wherever it was.
+function LobbyController:SnapCamera()
+	if self._active then
+		self._camera:Snap()
+	end
 end
 
 function LobbyController:IsActive(): boolean

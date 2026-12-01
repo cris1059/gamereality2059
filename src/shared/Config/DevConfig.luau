@@ -7,12 +7,13 @@ local DevConfig = {
 	-- Where Play starts in Studio, skipping the INICIAR menu:
 	--   false       normal flow (menu -> MORPHLAB / lobby)
 	--   "MorphLab"  straight into the character creator
+	--   "Title"     the INICIAR screen with Character on it (INICIAR -> lobby)
 	--   "Lobby"     straight into the lobby with Character
 	--   "FreeRoam"  straight into the city with Character
 	--   "MapTest"   walk the map MapTest (Workspace.MapWorkshop) with Character,
 	--               starting on its team A spawns
 	-- QuickStart = "MapTest",
-	QuickStart = "Lobby",
+	QuickStart = "Title",
 	-- Studio only: the combat HUD loops through its states (damage, healing,
 	-- CRÍTICO, GLOAT, eliminated, ammo, sample abilities and ultimate) on top
 	-- of the real one, visual only, to judge them without a real fight.

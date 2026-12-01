@@ -970,6 +970,11 @@ function HubUI:GetTab(): string
 	return self._tab
 end
 
+-- The menu's ScreenGui (Transition/UIFade fades it in and out).
+function HubUI:GetScreen(): ScreenGui
+	return self._screen
+end
+
 -- state: { selected, locked (only the leader picks), note?, availability = { [id] = { ok, reason } } }
 function HubUI:SetModes(state)
 	self._freeSelected = state.selected == "free"
