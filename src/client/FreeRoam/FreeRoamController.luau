@@ -503,6 +503,11 @@ function FreeRoamController:PlayIntro(mapKey: string?, options: { endsAt: number
 	if not self._active or not self._shooter or self._intro:IsActive() then
 		return
 	end
+	-- Match countdown: nobody moves before the match starts, whether the
+	-- flyover plays whole, is cut to fit or is skipped.
+	if options and options.endsAt then
+		self._intro:HoldUntil(options.endsAt)
+	end
 	local player = Players.LocalPlayer
 	-- Admin bar: SALTAR INTRO (attribute set by the server's AdminService).
 	if player:GetAttribute("AdminSkipIntro") == true then

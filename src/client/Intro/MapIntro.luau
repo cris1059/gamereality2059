@@ -181,6 +181,10 @@ function MapIntro.new(playerGui: PlayerGui)
 		_autoRotate = nil :: { humanoid: Humanoid, value: boolean }?,
 		_controls = nil :: any,
 		_hold = nil :: RBXScriptConnection?,
+		-- Server time until which the input stays locked even with no intro
+		-- up (a match countdown: nobody moves before it starts).
+		_holdUntil = 0,
+		_holdToken = 0,
 		_jump = nil :: { humanoid: Humanoid, power: number, height: number, walk: number }?,
 		_connections = {} :: { RBXScriptConnection },
 	}, MapIntro)
@@ -293,6 +297,41 @@ function MapIntro:_unlockInput()
 	self._controls = nil
 end
 
+-- Unlocks unless the intro is still up or a hold (HoldUntil) has time left.
+function MapIntro:_release()
+	if self._playing or self._prepared or not self._hold then
+		return
+	end
+	if Workspace:GetServerTimeNow() < self._holdUntil then
+		return
+	end
+	self:_unlockInput()
+end
+
+-- Match countdown: the input stays locked until `serverTime` (the match
+-- start), however long the intro turns out (cut to fit, or none at all).
+function MapIntro:HoldUntil(serverTime: number)
+	local left = serverTime - Workspace:GetServerTimeNow()
+	if left <= 0 then
+		return
+	end
+	self._holdUntil = math.max(self._holdUntil, serverTime)
+	self._holdToken += 1
+	local token = self._holdToken
+	self:_lockInput()
+	task.spawn(function()
+		-- Waits again for whatever is left (the local clock can run ahead).
+		while self._holdToken == token do
+			local remaining = self._holdUntil - Workspace:GetServerTimeNow()
+			if remaining <= 0 then
+				self:_release()
+				return
+			end
+			task.wait(remaining)
+		end
+	end)
+end
+
 -- Behind the loading screen (after Prepare): the camera already where the
 -- first shot starts, so the engine loads and lights what that shot shows
 -- (meshes, textures, the map's lights) before the player sees it.
@@ -340,7 +379,7 @@ function MapIntro:Cancel()
 	if camera and camera.CameraType == Enum.CameraType.Scriptable then
 		camera.CameraType = Enum.CameraType.Custom
 	end
-	self:_unlockInput()
+	self:_release()
 	self._screen.Enabled = false
 end
 
@@ -422,7 +461,7 @@ function MapIntro:_finish()
 	end
 	self._playing = false
 	pcall(RunService.UnbindFromRenderStep, RunService, STEP_NAME)
-	self:_unlockInput()
+	self:_release()
 	for _, connection in self._connections do
 		connection:Disconnect()
 	end
@@ -457,13 +496,16 @@ function MapIntro:_finish()
 end
 
 -- Ends it now (leaving the map mid-intro): same clean-up, no fade.
+-- Any countdown hold goes too.
 function MapIntro:Stop()
+	self._holdUntil = 0
+	self._holdToken += 1
 	self:Cancel()
-	if not self._playing then
-		return
+	if self._playing then
+		self:_finish()
+		self._screen.Enabled = false
 	end
-	self:_finish()
-	self._screen.Enabled = false
+	self:_release()
 end
 
 function MapIntro:Destroy()
