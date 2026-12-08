@@ -366,7 +366,7 @@ function MapPicker:_card(index: number, key: string)
 	}, art)
 	local draw = ART[key] or genericArt
 	draw(plan, accent)
-	local tag = label(art, if info.timeOfDay == "night" then "NIGHT" else "DAY", Enum.Font.Code, 12, TEXT,
+	local tag = label(art, if info.timeOfDay == "night" then "NIGHT" elseif info.timeOfDay == "dusk" then "DUSK" else "DAY", Enum.Font.Code, 12, TEXT,
 		UDim2.new(1, -74, 0, 10), UDim2.fromOffset(64, 20), { TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, BackgroundTransparency = 0.3, BackgroundColor3 = INK })
 	corner(tag, 4)
 

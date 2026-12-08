@@ -132,15 +132,24 @@ function FrostZeroTests.run(): { passed: number, total: number }
 		expect(FrostZero.TeamColors.A ~= FrostZero.TeamColors.B, "team trims differ")
 	end)
 
-	case("offered in matches and training, with its slot, light and snow", function()
+	case("offered in matches and training, with its slot, dusk light and blizzard", function()
 		local info = (MapsConfig.Maps :: any).FrostZero
 		expect(info ~= nil and info.name == "FROST//ZERO" and info.id == "frost_zero", "MapsConfig entry")
 		expect(info.size == "192 × 120" and info.mode == "ZONE CONTROL", "same size and mode as El Aliviadero")
 		local preset = (MapsConfig.Lighting :: any)[info.lighting]
 		expect(preset ~= nil and preset.lighting.GeographicLatitude ~= nil and preset.lighting.GeographicLatitude > 60, "polar light")
-		expect(preset.lighting.ClockTime > 6 and preset.lighting.ClockTime < 18, "by day")
+		-- late afternoon before nightfall: at 78° N the sun sets at 18:00 and
+		-- stands ~6° up at 17:18 (measured in Studio, 2026-12-08)
+		local clock = preset.lighting.ClockTime
+		expect(clock >= 16.8 and clock <= 17.7, "late afternoon, sun low but up (" .. clock .. ")")
+		expect(info.timeOfDay == "dusk", "the picker says DUSK")
+		local density = preset.atmosphere.Density
+		expect(density >= 0.32 and density <= 0.45, "haze that softens the distance, not the yards (" .. density .. ")")
 		local weather = (WeatherConfig.Presets :: any)[info.weather]
-		expect(weather ~= nil and weather.snow ~= nil and weather.rain == nil and weather.lightning == nil, "light snow, no storm")
+		expect(weather ~= nil and weather.snow ~= nil and weather.rain == nil and weather.lightning == nil, "snow, no storm")
+		local snow = weather.snow
+		expect(snow.drift ~= nil and snow.veils ~= nil and weather.wind.globalWind > 0, "a blizzard: wind, blown snow and veils")
+		expect(snow.flakesPerCell <= 30 and snow.drift.transparency >= 0.8 and snow.veils.transparency >= 0.85, "light: never a white screen")
 		expect(table.find(MapsConfig.Order, "FrostZero") ~= nil, "in the picker's order")
 		expect(table.find(MatchConfig.Maps, "FrostZero") ~= nil, "in the match rotation")
 		local mine = nil

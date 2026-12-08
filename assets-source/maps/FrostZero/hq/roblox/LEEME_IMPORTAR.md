@@ -37,10 +37,16 @@ Desde la v3 cada sector contiene las dos mitades completas. `Build()` ya no clon
 
 ## En el juego
 - Rotación: `MatchConfig.Maps`. Entrenamiento: slot −4. Selector: `MapsConfig.Order` y `MapPicker` (`ART.FrostZero`).
-- Iluminación: preset `polar` (mañana clara a 78° N, sol bajo). Clima: `nevada`, que tiene estas partes:
-  - copos dispersos que siguen el viento y no caen bajo techo (`client/Weather/SnowField`);
-  - nubes altas finas;
-  - balizas rojas que parpadean.
+- **Iluminación:** preset `tarde_polar`.
+  - Es la tarde antes de anochecer, a las 17:18 y a 78° N: el sol está a unos 6° y se pone a las 18:00.
+  - Luz cálida en el sol y bruma gris lila que suaviza la distancia.
+  - En el selector sale `DUSK`.
+- **Clima:** `ventisca`, una ventisca leve (`client/Weather/SnowField`). Tiene estas partes:
+  - **Copos:** más densos, inclinados por el viento y con ráfagas. Mueren en la superficie más alta que cruzan a favor del viento, así no entran bajo techo.
+  - **Nieve levantada:** ráfagas bajas que solo salen sobre celdas abiertas y viven poco, para no llegar a una pared.
+  - **Velos:** velos tenues a media distancia.
+  - **Cielo:** nubes rotas.
+  - **Balizas:** rojas, parpadean.
 - Intro: `MapIntroConfig.FrostZero`. Es especular: el equipo B ve las mismas tomas reflejadas oeste-este.
 - Consola de hackeo: en la plataforma de perforación, al sur del taladro.
 

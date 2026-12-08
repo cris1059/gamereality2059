@@ -131,30 +131,57 @@ return table.freeze({
 				thunderVolume = 1.6,
 			}),
 		}),
-		-- FROST//ZERO: light snow on a clear polar morning. No rain, lightning or
-		-- storm audio: sparse flakes drifting on a steady breeze off the ice cap,
-		-- a thin high veil of cloud and the red beacons pulsing.
-		nevada = table.freeze({
+		-- FROST//ZERO: a light blizzard late in the afternoon. Denser flakes
+		-- driven slantwise by the wind off the ice cap, in gusts; low wisps of
+		-- blown snow over the open ground; faint veils of snow drifting past
+		-- at mid distance, which with the haze (MapsConfig tarde_polar) soften
+		-- the far end of the map without hiding the yards. No rain, lightning
+		-- or storm audio. Light on purpose: never a white screen in front of
+		-- a sight.
+		ventisca = table.freeze({
 			textures = table.freeze({
-				flake = image(97465275359781), -- AL_Niebla: a soft round blob, tiny here
+				flake = image(97465275359781), -- AL_Niebla: a soft round blob, tiny for flakes
+				wisp = image(97465275359781), -- the same blob, wide and faint for blown snow
 			}),
 			snow = table.freeze({
 				cellSize = 20,
 				grids = table.freeze({ high = 9, medium = 7, low = 5 }),
-				flakesPerCell = 6, -- per second, at quality 1
-				speed = 5.5, -- studs/s (~1.5 m/s: big slow flakes)
-				aboveCamera = 26,
-				size = NumberRange.new(0.1, 0.22),
-				spin = 90, -- degrees/s
-				color = Color3.fromRGB(242, 248, 255),
-				transparency = 0.2,
+				flakesPerCell = 22, -- per second, at quality 1
+				speed = 9, -- fall speed, studs/s (~2.5 m/s)
+				aboveCamera = 16,
+				size = NumberRange.new(0.08, 0.18),
+				spin = 160, -- degrees/s
+				color = Color3.fromRGB(240, 244, 252),
+				transparency = 0.25,
+				-- Low wisps of blown snow: only over open cells, a few studs over
+				-- the ground, short-lived so they never reach a wall.
+				drift = table.freeze({
+					perCell = 0.9, -- per second, at quality 1
+					height = NumberRange.new(0.5, 4),
+					size = NumberRange.new(5, 9),
+					lifetime = NumberRange.new(1.1, 1.6),
+					transparency = 0.86,
+					color = Color3.fromRGB(232, 236, 248),
+				}),
+				-- Veils of snow drifting past around the camera, past the near
+				-- yards: they soften the distance.
+				veils = table.freeze({
+					count = 8,
+					radius = 95,
+					height = 14, -- over the floor
+					rate = 2.2,
+					size = NumberRange.new(34, 52),
+					lifetime = NumberRange.new(5, 8),
+					transparency = 0.9,
+					color = Color3.fromRGB(222, 226, 238),
+				}),
 			}),
 			wind = table.freeze({
 				direction = Vector3.new(-0.8, 0, 0.6), -- off the glacier, toward the crevasse
-				base = 0,
-				gust = 0,
-				gustPeriod = 9,
-				globalWind = 4, -- Workspace.GlobalWind: the flakes drift with it
+				base = 1.5, -- extra sideways push on the flakes, studs/s
+				gust = 4.5, -- more at the peak of a gust
+				gustPeriod = 6,
+				globalWind = 6, -- Workspace.GlobalWind: flakes, wisps and veils drift with it
 			}),
 			beacons = table.freeze({
 				pattern = "^FZ__Neon_Rojo__",
@@ -163,12 +190,12 @@ return table.freeze({
 				color = Color3.fromHex("FF3B30"),
 				dark = Color3.fromRGB(46, 10, 10),
 			}),
-			-- the low sun stays; a thin high veil of cloud
+			-- the low sun shows through broken cloud
 			sky = table.freeze({
 				celestialBodies = true,
 				stars = 0,
 				sunRays = true,
-				clouds = table.freeze({ Cover = 0.42, Density = 0.22, Color = Color3.fromRGB(236, 242, 250) }),
+				clouds = table.freeze({ Cover = 0.58, Density = 0.36, Color = Color3.fromRGB(214, 206, 214) }),
 			}),
 		}),
 	}),

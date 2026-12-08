@@ -1,7 +1,8 @@
 --!strict
 
 -- Multiplayer maps (models built from src/server/Maps) and their lighting.
--- Each map is lit as day or night; the preset applies while it is played.
+-- Each map's `timeOfDay` (day, dusk or night) is the picker's tag; its
+-- `lighting` preset (or the timeOfDay one) applies while it is played.
 -- The rest (mode, size, description, accent) is what the map picker of
 -- MODO ENTRENAMIENTO shows (Lobby/MapPicker); Order is the picker's order.
 
@@ -60,11 +61,13 @@ local MapsConfig = {
 		FrostZero = table.freeze({
 			id = "frost_zero",
 			name = "FROST//ZERO",
-			timeOfDay = "day",
-			-- a clear polar morning: low sun, long shadows, cold haze
-			-- (Blender renders in assets-source/maps/FrostZero/planos)
-			lighting = "polar",
-			weather = "nevada",
+			timeOfDay = "dusk",
+			-- late afternoon before nightfall at 78° N, the sun a few degrees
+			-- over the horizon, in a light blizzard that veils the distance
+			-- (WeatherConfig.Presets.ventisca). The Blender renders in
+			-- assets-source/maps/FrostZero/planos show the earlier clear morning.
+			lighting = "tarde_polar",
+			weather = "ventisca",
 			mode = "ZONE CONTROL",
 			size = "192 × 120",
 			district = "GLACIUS STATION · POLAR DRILL SITE",
@@ -170,39 +173,42 @@ local MapsConfig = {
 				TintColor = Color3.fromRGB(238, 241, 246),
 			}),
 		}),
-		-- FROST//ZERO: a clear morning at 78° N. The sun stays low (long blue
-		-- shadows across the snow), the cold haze swallows the wind farm and
-		-- the far towers, and exposure is pulled down so the snow does not
-		-- burn out. Cool tint, a little bloom for the neon trims.
-		polar = table.freeze({
+		-- FROST//ZERO: late afternoon at 78° N, before nightfall. The sun sits
+		-- about 6° over the horizon (17:18): warm light and long shadows, a
+		-- blue-to-rose sky. A light blizzard: the cold grey-lilac haze keeps
+		-- the yards clear and softens the far towers, the wind farm and the
+		-- hills (with SnowField's gusts and veils, WeatherConfig.ventisca).
+		-- The warmth is in the sun only: a warm haze turned the whole map pink
+		-- (tuned in Studio, 2026-12-08).
+		tarde_polar = table.freeze({
 			lighting = table.freeze({
-				ClockTime = 10.4,
+				ClockTime = 17.3,
 				GeographicLatitude = 78,
-				Brightness = 2.6,
-				Ambient = Color3.fromRGB(112, 124, 142),
-				OutdoorAmbient = Color3.fromRGB(150, 166, 188),
-				ColorShift_Top = Color3.fromRGB(255, 236, 214),
-				ExposureCompensation = -0.3,
-				EnvironmentDiffuseScale = 0.75,
-				EnvironmentSpecularScale = 0.55,
+				Brightness = 1.8,
+				Ambient = Color3.fromRGB(96, 98, 118),
+				OutdoorAmbient = Color3.fromRGB(126, 128, 150),
+				ColorShift_Top = Color3.fromRGB(255, 176, 120),
+				ExposureCompensation = -0.05,
+				EnvironmentDiffuseScale = 0.45,
+				EnvironmentSpecularScale = 0.45,
 				GlobalShadows = true,
 				FogStart = 0,
 				FogEnd = 100000,
 			}),
 			atmosphere = table.freeze({
-				Density = 0.3,
+				Density = 0.4,
 				Offset = 0.12,
-				Color = Color3.fromRGB(206, 222, 238),
-				Decay = Color3.fromRGB(146, 172, 204),
-				Glare = 0.3,
-				Haze = 1.4,
+				Color = Color3.fromRGB(186, 190, 204),
+				Decay = Color3.fromRGB(150, 140, 158),
+				Glare = 0.35,
+				Haze = 2.1,
 			}),
 			bloom = table.freeze({ Intensity = 0.45, Size = 22, Threshold = 1.9 }),
 			colorCorrection = table.freeze({
-				Saturation = -0.06,
-				Contrast = 0.06,
-				Brightness = 0,
-				TintColor = Color3.fromRGB(236, 244, 255),
+				Saturation = -0.18,
+				Contrast = 0.08,
+				Brightness = -0.01,
+				TintColor = Color3.fromRGB(255, 240, 230),
 			}),
 		}),
 		day = table.freeze({

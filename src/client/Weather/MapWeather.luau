@@ -3,10 +3,11 @@
 -- Weather of a multiplayer map (client-only): the preset its MapsConfig entry
 -- names in `weather` (WeatherConfig.Presets), from Start to Stop. Maps
 -- without one get nothing. El Aliviadero: a thunderstorm in thick fog (the
--- fog itself is its lighting preset in MapsConfig); FROST//ZERO: light snow.
+-- fog itself is its lighting preset in MapsConfig); FROST//ZERO: a light
+-- blizzard.
 -- Each part plays only if its preset has it:
 -- * RainField (`rain`): rain, splashes, curtains and mist around the camera;
---   or SnowField (`snow`): sparse flakes drifting with the wind;
+--   or SnowField (`snow`): flakes, blown snow and veils in the wind;
 -- * Lightning (`lightning`): bolts and flashes, the same on every client;
 -- * StormAudio (`sounds`): rain beds and thunder.
 -- It also darkens the sky (no sun, no stars, low clouds, no sun rays) and
