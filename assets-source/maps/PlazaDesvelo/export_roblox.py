@@ -12,9 +12,9 @@ import bpy, bmesh, json, math, os
 import numpy as np
 from mathutils import Vector, Matrix
 
-ROOT = r"C:\Users\Willis\Documents\Juego C\Modelos\Plaza Desvelo"
+ROOT = os.path.dirname(os.path.abspath(__file__))   # assets-source/maps/PlazaDesvelo
 OUT = os.path.join(ROOT, "roblox")
-DATA_OUT = r"C:\Users\Willis\Documents\Juego C\gamereality2059\src\server\Maps\PlazaDesveloData.luau"
+DATA_OUT = os.path.normpath(os.path.join(ROOT, "..", "..", "..", "src", "server", "Maps", "PlazaDesveloData.luau"))
 os.makedirs(OUT, exist_ok=True)
 G = json.load(open(os.path.join(ROOT, "Bocetos", "04_Geometria_metrica.json"), encoding="utf-8"))
 S = 3.0                      # studs per metre

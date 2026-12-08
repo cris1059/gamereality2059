@@ -80,4 +80,4 @@ Antes de rehacer una versión, respalda la anterior en `_vN/`.
 |---|---|---|
 | FROST//ZERO v3 | Cumple (es la referencia) | `FrostZero/hq/roblox/LEEME_IMPORTAR.md` |
 | El Aliviadero v8 | Cumple | Revisado y corregido: barandales con colisión desde el suelo, marcas pegadas a su pared, bomba de B reflejada y equipo B en magenta. Su flujo es `work/arena_layout.py`, `make_arena_*`, `hq_build.py` y `make_collision_*`. Ver `ElAliviadero/hq/roblox/LEEME_IMPORTAR.md`. |
-| PLAZA DESVELO | Cumple en coherencia y pruebas, no en formato ni diseño | Le faltan la escala estándar, varias cotas, la simetría especular y el flujo de trazado y comprobación. Necesita una v2. Ver `PlazaDesvelo/README.md`. |
+| PLAZA DESVELO | Cumple (salvo el formato, por decisión) | Es para otro modo de juego, más rápido y frenético. Por eso es más pequeña (96 × 64 m, 3 studs/m, una cota), y su tamaño y escala no se tocan. Todo lo demás cumple:<br>• simetría especular, salvo los muebles de los vestíbulos de spawn<br>• comprobador `plaza_check.py`<br>• coherencia<br>• colores de equipo<br>• suite de pruebas.<br>Ver `PlazaDesvelo/README.md`. |

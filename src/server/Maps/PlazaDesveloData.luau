@@ -211,7 +211,7 @@ Data.Props = {
 	{28.50, 0.72, 26.19, 7.92, 1.44, 1.02},
 	{28.50, 0.72, -17.31, 7.92, 1.44, 1.02},
 	{61.50, 0.72, -53.31, 7.92, 1.44, 1.02},
-	{62.31, 0.72, -2.25, 1.02, 1.44, 6.42},
+	{69.69, 0.72, -2.25, 1.02, 1.44, 6.42},
 	{54.75, 0.72, 70.89, 9.42, 1.44, 1.02},
 }
 Data.Spawns = {
@@ -365,8 +365,8 @@ Data.Materials = {
 	["Cortina_Ambar"] = { color = Color3.fromRGB(189, 127, 62), material = Enum.Material.SmoothPlastic, transparency = 0, reflectance = 0 },
 	["Cortina_Roja"] = { color = Color3.fromRGB(169, 46, 61), material = Enum.Material.SmoothPlastic, transparency = 0, reflectance = 0 },
 	["Cortina_Verde"] = { color = Color3.fromRGB(49, 119, 83), material = Enum.Material.SmoothPlastic, transparency = 0, reflectance = 0 },
-	["Equipo_E"] = { color = Color3.fromRGB(69, 147, 157), material = Enum.Material.SmoothPlastic, transparency = 0, reflectance = 0 },
-	["Equipo_O"] = { color = Color3.fromRGB(151, 108, 70), material = Enum.Material.SmoothPlastic, transparency = 0, reflectance = 0 },
+	["Equipo_E"] = { color = Color3.fromRGB(152, 72, 116), material = Enum.Material.SmoothPlastic, transparency = 0, reflectance = 0 },
+	["Equipo_O"] = { color = Color3.fromRGB(42, 126, 149), material = Enum.Material.SmoothPlastic, transparency = 0, reflectance = 0 },
 	["Farol_Rojo"] = { color = Color3.fromRGB(140, 55, 49), material = Enum.Material.Neon, transparency = 0, reflectance = 0 },
 	["Fondo_Base"] = { color = Color3.fromRGB(62, 67, 81), material = Enum.Material.SmoothPlastic, transparency = 0, reflectance = 0 },
 	["Franja"] = { color = Color3.fromRGB(215, 215, 208), material = Enum.Material.SmoothPlastic, transparency = 0, reflectance = 0 },

@@ -6,7 +6,7 @@
 import bpy, json, math, random, os
 from mathutils import Vector
 
-ROOT = r"C:\Users\Willis\Documents\Juego C\Modelos\Plaza Desvelo"
+ROOT = os.path.dirname(os.path.abspath(__file__))   # assets-source/maps/PlazaDesvelo
 G = json.load(open(os.path.join(ROOT, "Bocetos", "04_Geometria_metrica.json"), encoding="utf-8"))
 RNG = random.Random(2059)
 W, H = G["footprint_m"]
@@ -1808,12 +1808,12 @@ for yy in (29.0, 32.0, 35.0):
     signs.abox(x + 0.04, yy - 0.08, htop, x + 0.2, yy + 0.08, zb, "Acero")           # legs
     signs.abox(x - 1.0, yy - 0.06, htop, x - 0.86, yy + 0.06, zb + 2.0, "Acero")     # back strut
     signs.abox(x - 1.0, yy - 0.05, zb + 1.9, x, yy + 0.05, zb + 2.0, "Acero")        # tie
-text("HOTEL", Vector((x + 0.3, 32, zb + 3.3)), east, 1.1, "Neon_Ambar", COLL["Anuncios"])
-text("INSOMNIO", Vector((x + 0.3, 32, zb + 1.7)), east, 1.25, "Neon_Ambar", COLL["Anuncios"], maxw=6.6)
+text("HOTEL", Vector((x + 0.27, 32, zb + 3.3)), east, 1.1, "Neon_Ambar", COLL["Anuncios"])
+text("INSOMNIO", Vector((x + 0.27, 32, zb + 1.7)), east, 1.25, "Neon_Ambar", COLL["Anuncios"], maxw=6.6)
 for k in range(14):
     u0 = math.radians(60 + k * 17)
     u1 = math.radians(60 + (k + 1) * 17)
-    mc = Vector((x + 0.35, 34.6, zb + 0.6))
+    mc = Vector((x + 0.27, 34.6, zb + 0.6))   # 2 cm off the board's face (x + 0.25): on it, not floating
     def mp(u, r):
         return mc + Vector((0, math.cos(u) * r, math.sin(u) * r))
     signs.poly([mp(u0, 0.5), mp(u1, 0.5), mp(u1, 0.65), mp(u0, 0.65)][::-1], "Neon_Ambar")
@@ -1825,10 +1825,10 @@ for yy in (28.5, 32.0, 35.5):
     signs.abox(x - 0.2, yy - 0.08, ctop, x - 0.04, yy + 0.08, zb, "Acero")
     signs.abox(x + 0.86, yy - 0.06, ctop, x + 1.0, yy + 0.06, zb + 1.8, "Acero")
     signs.abox(x, yy - 0.05, zb + 1.7, x + 1.0, yy + 0.05, zb + 1.8, "Acero")
-text("CINE", Vector((x - 0.3, 32, zb + 2.8)), west, 1.0, "Neon_Cian", COLL["Anuncios"], maxw=7.4)  # board spans y 28-36
-text("LUMEN", Vector((x - 0.3, 32, zb + 1.2)), west, 1.5, "Neon_Cian", COLL["Anuncios"])
+text("CINE", Vector((x - 0.27, 32, zb + 2.8)), west, 1.0, "Neon_Cian", COLL["Anuncios"], maxw=7.4)  # board spans y 28-36
+text("LUMEN", Vector((x - 0.27, 32, zb + 1.2)), west, 1.5, "Neon_Cian", COLL["Anuncios"])
 signs.abox(x - 0.4, 28.0, zb - 0.1, x - 0.25, 36.0, zb, "Neon_Cian")
-star(signs, Vector((x - 0.31, 32, zb + 4.4)), Vector((0, -1, 0)), Z, 0.9, 0.18, "Neon_Cian")
+star(signs, Vector((x - 0.27, 32, zb + 4.4)), Vector((0, -1, 0)), Z, 0.9, 0.18, "Neon_Cian")  # on the board (face x - 0.25)
 
 # ------------------------------------------------------------------ refuge interiors
 props = Acc()
@@ -1975,11 +1975,14 @@ for r in G["low_1m"]:
             py = y0 + (b_ + 0.5) * (y1 - y0) / ny_
             dress.sphere(Vector((px, py, 0.95)), RNG.uniform(0.22, 0.3), RNG.choice(("Hoja", "Hoja_B")), seg=8, rings=5,
                          sz=0.8)
-    # bench seat on the long side
+    # bench seat on the long side; on an upright planter, on its outer side (west half: x0,
+    # east half: x1), so the two halves stay mirror images (ESTANDARES_MAPAS: B = A reflected)
     if (x1 - x0) > (y1 - y0):
         bench = (x0 + 0.2, y0 - 0.38, x1 - 0.2, y0 - 0.04)
-    else:
+    elif (x0 + x1) / 2 < W / 2:
         bench = (x0 - 0.38, y0 + 0.2, x0 - 0.04, y1 - 0.2)
+    else:
+        bench = (x1 + 0.04, y0 + 0.2, x1 + 0.38, y1 - 0.2)
     bx0, by0, bx1, by1 = bench
     dress.abox(bx0, by0, 0.42, bx1, by1, 0.48, "Madera")
     # two legs (it used to float)

@@ -63,6 +63,39 @@ function PlazaDesveloTests.run(): { passed: number, total: number }
 		end
 	end)
 
+	case("mirror-symmetric collision outside the spawn lobbies (what it covers, not how it is cut)", function()
+		-- 1-stud cells: the highest obstacle on each; the hotel and cinema lobbies
+		-- (|x| > 105 studs, 35 m) keep their own furniture
+		local heights: { [number]: number } = {}
+		local half = Data.Footprint / 2
+		local columns = math.floor(Data.Footprint.X)
+		for _, list in { Data.Walls, Data.LowCover, Data.HighCover, Data.Props } :: { any } do
+			for _, b in list do
+				local topY = b[2] + b[5] / 2
+				for i = math.floor(b[1] - b[4] / 2 + half.X + 0.5), math.ceil(b[1] + b[4] / 2 + half.X - 0.5) - 1 do
+					for j = math.floor(b[3] - b[6] / 2 + half.Z + 0.5), math.ceil(b[3] + b[6] / 2 + half.Z - 0.5) - 1 do
+						local k = j * columns + i
+						heights[k] = math.max(heights[k] or 0, topY)
+					end
+				end
+			end
+		end
+		local different = 0
+		for j = 0, math.floor(Data.Footprint.Z) - 1 do
+			for i = 0, columns - 1 do
+				local x = i + 0.5 - half.X
+				if math.abs(x) <= 105 then
+					local a = heights[j * columns + i] or 0
+					local b = heights[j * columns + (columns - 1 - i)] or 0
+					if math.abs(a - b) > 0.1 then
+						different += 1
+					end
+				end
+			end
+		end
+		expect(different == 0, different .. " cells differ from their x -> -x twin")
+	end)
+
 	case("five spawns a side, A west and B east, facing the centre", function()
 		for team, sign in { A = -1, B = 1 } do
 			local info = (Data.Spawns :: any)[team]
