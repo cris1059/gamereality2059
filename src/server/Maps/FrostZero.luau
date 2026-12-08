@@ -1,0 +1,358 @@
+--!strict
+
+-- FROST//ZERO · ESTACIÓN GLACIUS (5 vs 5, zone control, 192 x 120 m), an open-air
+-- drilling station at the pole, modelled in Blender (assets-source/maps/FrostZero).
+-- Mirror-symmetric collision (team B's half is team A's reflected west-east),
+-- with the halves joined like El Aliviadero: one glacier shelf across the north,
+-- one crevasse across the south, the yards and the drill platform between.
+--   * the look: the seven FZ_<Sector> models (untextured HQ meshes; Roblox
+--     materials give the surface detail), inserted from their assets or imported
+--     from hq/roblox/FZ_*.glb and found loose in Workspace by their
+--     FZ_Ancla_0/X/N markers. Every sector holds both halves, each with its own
+--     look (B is not a copy); the trims Neon_Equipo / Neon_EquipoB take the team
+--     colours (cyan A, magenta B).
+--   * everything else from FrostZeroData (generated from the same layout):
+--     invisible collision, the capture ring and zone, spawns, lights, training.
+-- After inserting the models, run once in Studio's Command Bar (edit mode):
+--   require(game.ServerScriptService.CyberpunkOnlineServer.Maps.FrostZero).Build()
+-- It moves the meshes into ServerStorage.Maps.FrostZero (where MatchService and
+-- TrainingService pick it up), adds the gameplay pieces and removes the loose
+-- copies from Workspace. Save the place afterwards.
+
+local ServerStorage = game:GetService("ServerStorage")
+local Workspace = game:GetService("Workspace")
+
+local Data = require(script.Parent.FrostZeroData)
+local ShotPassThrough = require(game:GetService("ReplicatedStorage"):WaitForChild("CyberpunkOnline").Combat.ShotPassThrough)
+
+local FrostZero = {}
+
+local NAME = "FrostZero"
+-- Where the template sits (inside ServerStorage it is never drawn; matches
+-- and training move their copy to their own slot).
+local ORIGIN = Vector3.new(0, 40, 4000)
+-- Anchor markers exported with every GLB: origin, 30 studs east, 30 north.
+local ANCHOR_SPAN = 30
+local SECTORS = { "Terreno", "Hangar", "Patios", "Glaciar", "Grieta", "Centro", "Fondo" }
+-- Sectors exported as one half and cloned turned for team B (none since v3:
+-- every sector is exported whole).
+local MIRRORED: { [string]: boolean } = {}
+-- Suffix of the folder holding team B's turned copy of a mirrored sector.
+local B_SUFFIX = "_B"
+local TURN = CFrame.Angles(0, math.pi, 0)
+FrostZero.TeamColors = { A = Color3.fromHex("00C8FF"), B = Color3.fromHex("FF3CAA") }
+-- The backdrop past the fences (snowfield, towers, wind farm, ice crystals): no shadows.
+local BACKDROP = "Fondo"
+-- How far it reaches from the map's centre (560 m): match slots must be at
+-- least twice this apart (MatchConfig.SlotSpacing).
+FrostZero.BackdropExtent = 560 / 0.28
+
+local function folder(parent: Instance, name: string): Folder
+	local existing = parent:FindFirstChild(name)
+	if existing and existing:IsA("Folder") then
+		return existing
+	end
+	local created = Instance.new("Folder")
+	created.Name = name
+	created.Parent = parent
+	return created
+end
+
+local function invisible(name: string, size: Vector3, cframe: CFrame, parent: Instance, collide: boolean, class: string?): BasePart
+	local part = Instance.new((class or "Part") :: any) :: BasePart
+	part.Name = name
+	part.Anchored = true
+	part.Size = size
+	part.CFrame = cframe
+	part.Transparency = 1
+	part.CanCollide = collide
+	part.CanQuery = collide
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Material = Enum.Material.Concrete
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = parent
+	return part
+end
+
+-- Anchor marker `tag` (0, X, N) of sector `key`: FZ_Ancla_<tag>_<key> (object),
+-- FZ_Ancla_<tag> (mesh) or a Model of that name holding the MeshPart.
+local function anchor(model: Instance, tag: string, key: string): BasePart?
+	for _, name in { "FZ_Ancla_" .. tag .. "_" .. key, "FZ_Ancla_" .. tag } do
+		local found = model:FindFirstChild(name, true)
+		if found and found:IsA("BasePart") then
+			return found
+		elseif found then
+			local inner = found:FindFirstChildWhichIsA("BasePart", true)
+			if inner then
+				return inner
+			end
+		end
+	end
+	return nil
+end
+
+-- The frame the sector's meshes were exported in (X = east, Z = south) and the
+-- importer's scale, from its anchors.
+local function frameOf(model: Instance, key: string): (CFrame?, number, string?)
+	local a0, ax, an = anchor(model, "0", key), anchor(model, "X", key), anchor(model, "N", key)
+	if not (a0 and ax and an) then
+		return nil, 1, key .. ": faltan las anclas FZ_Ancla_*"
+	end
+	local east = ax.Position - a0.Position
+	local north = an.Position - a0.Position
+	local scale = east.Magnitude / ANCHOR_SPAN
+	if scale < 1e-3 then
+		return nil, 1, key .. ": anclas superpuestas"
+	end
+	local xAxis = east.Unit
+	local zAxis = -north.Unit
+	return CFrame.fromMatrix(a0.Position, xAxis, zAxis:Cross(xAxis), zAxis), scale, nil
+end
+
+local function findImports(): { { key: string, model: Instance } }
+	local found = {}
+	for _, key in SECTORS do
+		local model = Workspace:FindFirstChild("FZ_" .. key)
+		if model then
+			table.insert(found, { key = key, model = model })
+		end
+	end
+	return found
+end
+
+-- Material and colour of a mesh from its name; team B's copies get the magenta trim.
+local function paint(part: BasePart, teamB: boolean, backdrop: boolean)
+	local key = string.match(part.Name, "^FZ__(.-)__")
+	local info = key and (Data.Materials :: any)[key]
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	if part:IsA("MeshPart") then
+		pcall(function()
+			part.CollisionFidelity = Enum.CollisionFidelity.Box
+			part.RenderFidelity = Enum.RenderFidelity.Precise
+		end)
+	end
+	-- no textures were exported: an importer-made SurfaceAppearance would only flatten the material
+	local appearance = part:FindFirstChildOfClass("SurfaceAppearance")
+	if appearance then
+		appearance:Destroy()
+	end
+	if info then
+		part.Material = info.material
+		part.Color = if key == "Neon_EquipoB" then FrostZero.TeamColors.B
+			elseif key == "Neon_Equipo" then (if teamB then FrostZero.TeamColors.B else FrostZero.TeamColors.A)
+			else info.color
+	end
+	part.CastShadow = not backdrop and not (info and info.neon)
+end
+
+-- Moves the meshes of one sector into `target` (and, if mirrored, a turned copy
+-- into `targetB`), undoing the importer's offset, rotation and scale.
+local function adopt(entry: { key: string, model: Instance }, target: Folder, targetB: Folder?, origin: CFrame): (number, string?)
+	local frame, scale, problem = frameOf(entry.model, entry.key)
+	if not frame then
+		return 0, problem
+	end
+	local moved = 0
+	local backdrop = entry.key == BACKDROP
+	for _, item in entry.model:GetDescendants() do
+		if not item:IsA("BasePart") or string.match(item.Name, "^FZ_Ancla") then
+			continue
+		end
+		local relative = frame:ToObjectSpace(item.CFrame)
+		if math.abs(scale - 1) > 1e-3 then
+			item.Size /= scale
+		end
+		local local_ = CFrame.new(relative.Position / scale) * relative.Rotation
+		item.CFrame = origin * local_
+		paint(item, false, backdrop)
+		if targetB then
+			local copy = item:Clone()
+			copy.CFrame = origin * TURN * local_
+			paint(copy, true, backdrop)
+			copy.Parent = targetB
+			moved += 1
+		end
+		item.Parent = target
+		moved += 1
+	end
+	entry.model:Destroy()
+	return moved, nil
+end
+
+-- Builds ServerStorage.Maps.FrostZero. With `overwrite` an existing map is
+-- rebuilt: the sectors found again replace their old meshes, the rest are kept.
+function FrostZero.Build(overwrite: boolean?): Model?
+	local maps = folder(ServerStorage, "Maps")
+	local existing = maps:FindFirstChild(NAME)
+	local imports = findImports()
+	local oldVisual: Instance? = nil
+	if existing then
+		if not overwrite then
+			warn("[REALITY 2059] ServerStorage.Maps.FrostZero ya existe; usa Build(true) para rehacerlo.")
+			return nil
+		end
+		oldVisual = existing:FindFirstChild("Visual")
+		if oldVisual then
+			oldVisual.Parent = nil
+		end
+		existing:Destroy()
+	end
+	if #imports == 0 and not oldVisual then
+		warn("[REALITY 2059] No encuentro los modelos FZ_* de FROST//ZERO: insértalos (ids en assets-source/maps/FrostZero/hq/roblox/LEEME_IMPORTAR.md).")
+	end
+
+	local model = Instance.new("Model")
+	model.Name = NAME
+	model:SetAttribute("MapId", "frost_zero")
+	model:SetAttribute("DisplayName", "FROST//ZERO")
+	model:SetAttribute("Mode", "control")
+	model:SetAttribute("TeamSize", 5)
+	model:SetAttribute("TimeOfDay", "day")
+	local origin = CFrame.new(ORIGIN)
+
+	local visual: Folder
+	if oldVisual and oldVisual:IsA("Folder") then
+		visual = oldVisual
+		visual.Parent = model
+	else
+		visual = folder(model, "Visual")
+	end
+	local total = 0
+	for _, entry in imports do
+		for _, name in { entry.key, entry.key .. B_SUFFIX } do
+			local old = visual:FindFirstChild(name)
+			if old then
+				old:Destroy()
+			end
+		end
+		local targetB = if MIRRORED[entry.key] then folder(visual, entry.key .. B_SUFFIX) else nil
+		local moved, problem = adopt(entry, folder(visual, entry.key), targetB, origin)
+		if problem then
+			warn("[REALITY 2059] FROST//ZERO " .. problem)
+		end
+		total += moved
+	end
+	for _, sector in visual:GetChildren() do
+		local teamB = string.sub(sector.Name, -#B_SUFFIX) == B_SUFFIX
+		for _, part in sector:GetDescendants() do
+			if part:IsA("BasePart") then
+				paint(part, teamB, sector.Name == BACKDROP)
+			end
+		end
+	end
+
+	-- Collision: the meshes draw the map; these parts are what players and bullets hit.
+	local geometry = folder(model, "Geometry")
+	for _, solid in Data.Solids :: { any } do
+		local class = if solid.wedge then "WedgePart" else "Part"
+		local part = invisible("Solido", solid.size, origin * solid.cframe:Orthonormalize(), geometry, true, class)
+		part.Material = solid.material
+		if solid.cylinder then
+			(part :: Part).Shape = Enum.PartType.Cylinder
+		elseif solid.ball then
+			(part :: Part).Shape = Enum.PartType.Ball
+		end
+	end
+	-- Lid over the whole map so nobody climbs onto the roofs past the walls; shots pass.
+	local footprint = Data.Footprint
+	local lid = invisible("Techo", Vector3.new(footprint.X, 1, footprint.Z), origin * CFrame.new(0, Data.LidHeight + 0.5, 0), geometry, true)
+	lid.CanQuery = false
+	ShotPassThrough.mark(lid)
+
+	-- Spawns (Blockout convention: Spawns/TeamA, Spawns/TeamB), in each hangar.
+	local spawns = folder(model, "Spawns")
+	for team, info in Data.Spawns :: any do
+		local teamFolder = folder(spawns, "Team" .. team)
+		for index, p in info.points do
+			local at = origin.Position + Vector3.new(p[1], p[2] + 0.2, p[3])
+			local pad = invisible("Spawn" .. index, Vector3.new(4, 0.4, 4), CFrame.lookAt(at, at + info.facing), teamFolder, false)
+			pad.Transparency = 0.5
+			pad.Color = (FrostZero.TeamColors :: any)[team]
+		end
+	end
+
+	-- Capture zone (MatchService reads its attributes) and its neon ring on the platform.
+	local objectives = folder(model, "Objectives")
+	local capture = Data.Capture
+	local zone = invisible("CaptureZone", Vector3.new(capture.height, capture.radius * 2, capture.radius * 2),
+		origin * CFrame.new(capture.center + Vector3.new(0, capture.height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), objectives, false)
+	;(zone :: Part).Shape = Enum.PartType.Cylinder
+	zone:SetAttribute("Radius", capture.radius)
+	zone:SetAttribute("Height", capture.height)
+	local ring = folder(objectives, "CaptureRing")
+	for _, segment in Data.Ring :: { any } do
+		local part = Instance.new("Part")
+		part.Name = "Segmento"
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Material = Enum.Material.Neon
+		part.Color = Color3.fromHex("56DEFF")
+		part.Size = segment.size
+		part.CFrame = origin * segment.cframe:Orthonormalize()
+		part.Parent = ring
+	end
+
+	-- MODO ENTRENAMIENTO spots (invisible; WeaponService / CombatService /
+	-- TrainingService read them), in team A's west yard, out of the routes.
+	local spm = Data.StudsPerMetre
+	local function plan(p: { number }): Vector3
+		return origin.Position + Vector3.new(p[1] * spm, 0, -p[2] * spm)
+	end
+	local function spot(parent: Instance, name: string, at: Vector3, facing: Vector3)
+		local part = invisible(name, Vector3.new(2, 0.2, 2), CFrame.lookAt(at + Vector3.new(0, 0.1, 0), at + Vector3.new(0, 0.1, 0) + facing), parent, false)
+		part.CanQuery = false
+	end
+	local training = Data.Training
+	local weaponSpots = folder(model, "WeaponSpawns")
+	for n, p in training.weapons do
+		spot(weaponSpots, string.format("Arma%02d", n), plan(p), Vector3.new(1, 0, 0))
+	end
+	local dummySpots = folder(model, "DummySpawns")
+	for k, p in training.dummies do
+		spot(dummySpots, "Maniqui" .. k, plan(p), Vector3.new(-1, 0, 0))
+	end
+	local zoneSpots = folder(model, "PracticeZoneSpots")
+	spot(zoneSpots, "ZonaDano", plan(training.damage), Vector3.new(1, 0, 0))
+	spot(zoneSpots, "EstacionMedica", plan(training.medic), Vector3.new(1, 0, 0))
+
+	-- Work lights (SpotLights on the holder's front face).
+	local lights = folder(model, "Lights")
+	for _, l in Data.Lights :: { any } do
+		local holder = invisible("Luz", Vector3.new(0.2, 0.2, 0.2), origin * l.cframe:Orthonormalize(), lights, false)
+		local light = Instance.new("SpotLight")
+		light.Face = Enum.NormalId.Front
+		light.Angle = l.angle
+		light.Brightness = l.brightness
+		light.Range = math.min(60, l.range)
+		light.Color = l.color
+		light.Shadows = false
+		light.Parent = holder
+	end
+
+	-- Play area (MatchService measures the floor from it: ground level, y = 0).
+	local bounds = folder(model, "Bounds")
+	invisible("PlayArea", footprint, origin * CFrame.new(0, footprint.Y / 2, 0), bounds, false)
+
+	model.PrimaryPart = nil
+	model.WorldPivot = origin
+	model.Parent = maps
+	local meshes = 0
+	for _, part in visual:GetDescendants() do
+		if part:IsA("MeshPart") then
+			meshes += 1
+		end
+	end
+	print(string.format("[REALITY 2059] FROST//ZERO lista en ServerStorage.Maps: %d mallas (%d nuevas), %d sólidos, %d luces. Guarda el place (Ctrl+S).",
+		meshes, total, #Data.Solids, #Data.Lights))
+	return model
+end
+
+return FrostZero

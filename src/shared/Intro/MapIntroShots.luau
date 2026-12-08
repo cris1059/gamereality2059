@@ -180,11 +180,14 @@ end
 
 -- A hand-placed intro (Config/MapIntroConfig) in world space: its shots are
 -- map-local (from the play area's floor centre) and written for a player on
--- the west side; `mirror` flips them for the east side. The reveal round the
--- player closes it when there is a player.
+-- the west side; `mirror` flips them for the east side (X -> -X, or X and Z
+-- on a point-symmetric map, spec.pointSymmetric: its east half is the west
+-- one turned 180 degrees). The reveal round the player closes it when there
+-- is a player.
 function MapIntroShots.authored(spec: any, floor: Vector3, mirror: boolean, player: CFrame?): { Shot }
+	local turn = mirror and spec.pointSymmetric == true
 	local function world(v: Vector3): Vector3
-		return floor + Vector3.new(if mirror then -v.X else v.X, v.Y, v.Z)
+		return floor + Vector3.new(if mirror then -v.X else v.X, v.Y, if turn then -v.Z else v.Z)
 	end
 	local shots: { Shot } = {}
 	for _, item in spec.shots do

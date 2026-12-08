@@ -163,6 +163,42 @@ ART.ElAliviadero = function(box: Frame, accent: Color3)
 	end
 end
 
+-- FROST//ZERO: mirror-symmetric (B is A reflected west-east), halves joined
+-- like El Aliviadero: one glacier shelf across the north with a meltwater
+-- tongue down to the point on each side, the yards with HAB-3 / HAB-7, one
+-- crevasse across the south with an arm up to the point on each side, the
+-- hangars at the west (cyan A) and east (magenta B) ends and the drill
+-- platform's ring in the middle. Plan metres (x east -96..96, y north -60..60).
+ART.FrostZero = function(box: Frame, accent: Color3)
+	local function rect(x0: number, y0: number, x1: number, y1: number, color: Color3, transparency: number, both: boolean?)
+		for _, sign in if both == false then { 1 } else { 1, -1 } do
+			local cx, cy = sign * (x0 + x1) / 2, (y0 + y1) / 2
+			bar(box, (cx + 96) / 192, (60 - cy) / 120, math.abs(x1 - x0) / 192, math.abs(y1 - y0) / 120, color, transparency)
+		end
+	end
+	rect(-96, -60, 96, 60, Color3.fromRGB(58, 70, 88), 0.2, false) -- the snowfield
+	rect(-95, 23, 95, 59, Color3.fromRGB(150, 178, 204), 0.35, false) -- glacier shelf (+3.5 m)
+	rect(-25.5, 14, -10.5, 27, Color3.fromRGB(112, 136, 160), 0.35) -- meltwater tongues (+1.75 m)
+	rect(-95, 42, -74, 59, Color3.fromRGB(196, 150, 110), 0.3, false) -- refinery (A)
+	rect(74, 42, 95, 59, Color3.fromRGB(150, 120, 170), 0.3, false) -- comms tower (B)
+	rect(-44, -8, -30, 4, Color3.fromRGB(120, 130, 150), 0.25) -- HAB-3 / HAB-7
+	rect(-88, -51, 88, -40, Color3.fromRGB(40, 92, 150), 0.1, false) -- the crevasse (-3 m)
+	rect(-92, -40, -85, -19, Color3.fromRGB(40, 92, 150), 0.1) -- service ramps down to it
+	rect(-17, -40, -10, -16, Color3.fromRGB(40, 92, 150), 0.1) -- arms up to the point
+	rect(-95, -9.6, -79, 9.6, Color3.fromRGB(0, 200, 255), 0.25, false) -- hangar A
+	rect(79, -9.6, 95, 9.6, Color3.fromRGB(255, 60, 170), 0.25, false) -- hangar B
+	local ring = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.13, 0.13),
+		BackgroundColor3 = Color3.fromRGB(70, 82, 100),
+		BackgroundTransparency = 0.2,
+	}, box)
+	make("UIAspectRatioConstraint", { AspectRatio = 1 }, ring)
+	corner(ring, 999)
+	make("UIStroke", { Color = accent, Thickness = 2 }, ring)
+end
+
 local function genericArt(box: Frame, accent: Color3)
 	for k = 1, 7 do
 		bar(box, k / 8, 0.5, 0.004, 1, LINE, 0.3)

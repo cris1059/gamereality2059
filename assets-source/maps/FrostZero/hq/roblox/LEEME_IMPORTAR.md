@@ -1,0 +1,63 @@
+# FROST//ZERO → Roblox Studio
+
+Mapa 5v5 de control de zona, 192 × 120 m. Tiene la misma escala que El Aliviadero (1 stud = 0,28 m) y techo invisible a 64 studs. Es una estación de perforación al aire libre en el polo.
+Desde la v3 (2026-12-08) tiene simetría especular, como El Aliviadero: la colisión de B es la de A reflejada oeste-este. Las mitades están conectadas por una meseta glaciar continua al norte y una grieta continua al sur. Cada mitad tiene su propio aspecto: HAB-3 frente a HAB-7, SKADI frente a HEIMDALL, refinería frente a torre de comunicaciones y oruga frente a quitanieves.
+
+## Archivos
+| Archivo | Para qué |
+|---|---|
+| `FZ_*.glb` (7) | Mallas HQ en studs, sin texturas. El aspecto lo ponen los materiales de Roblox: Snow, Glacier, Ice, Metal, DiamondPlate y Neon. |
+| `FZ_manifest.json` | Referencia: mallas, materiales y triángulos. |
+| `MontarFrostZero.luau` | Montaje en un paso desde la barra de comandos. |
+| `../frost_hq.py` | Escena Blender, render y exportación: `blender -b --factory-startup --python frost_hq.py -- --render` |
+| `../make_frost_data.py` | Genera `src/server/Maps/FrostZeroData.luau` a partir de `../../planos/frost_layout.py`. |
+
+## Assets subidos v3 (Model, 2026-12-08)
+| Sector | Asset id |
+|---|---|
+| FZ_Terreno | 84144983511226 |
+| FZ_Hangar | 86494471827379 |
+| FZ_Patios | 124997337488706 |
+| FZ_Glaciar | 116731994733400 |
+| FZ_Grieta | 123523331735161 |
+| FZ_Centro | 131891872584701 |
+| FZ_Fondo | 112519757010772 |
+
+Desde la v3 cada sector contiene las dos mitades completas. `Build()` ya no clona nada y pinta los neones `Neon_Equipo` en cian (A) y `Neon_EquipoB` en magenta (B).
+
+## Pasos
+1. Abre REALIDAD 2059 en Studio, en modo Edit, con Rojo conectado.
+2. Pega `MontarFrostZero.luau` en View > Command Bar y pulsa Enter. El script:
+   - carga los modelos que falten;
+   - crea `ServerStorage.Maps.FrostZero`;
+   - quita las copias de Workspace.
+3. En Output debe aparecer `FROST//ZERO lista en ServerStorage.Maps: ... mallas`.
+4. Pulsa Play. La suite `FROST//ZERO tests passed: N/N` también revisa el mapa construido.
+5. Guarda el place.
+
+## En el juego
+- Rotación: `MatchConfig.Maps`. Entrenamiento: slot −4. Selector: `MapsConfig.Order` y `MapPicker` (`ART.FrostZero`).
+- Iluminación: preset `polar` (mañana clara a 78° N, sol bajo). Clima: `nevada`, que tiene estas partes:
+  - copos dispersos que siguen el viento y no caen bajo techo (`client/Weather/SnowField`);
+  - nubes altas finas;
+  - balizas rojas que parpadean.
+- Intro: `MapIntroConfig.FrostZero`. Es especular: el equipo B ve las mismas tomas reflejadas oeste-este.
+- Consola de hackeo: en la plataforma de perforación, al sur del taladro.
+
+## Estado v3 (2026-12-08)
+- **Subido, construido y guardado:** los 7 GLB están subidos (ids arriba). `ServerStorage.Maps.FrostZero` está reconstruido con sectores completos, sin copias `_B`, y tiene 879 sólidos. El place está guardado como versión 198. No está publicado.
+- **Pruebas en Play:**
+  - 19 suites; FROST//ZERO pasa 11/11.
+  - Con rayos comprobé que los barandales de las escaleras y de los puentes, las vallas y las bajantes de la refinería chocan en los dos lados.
+  - Los 10 spawns tienen suelo y espacio libre encima.
+- **Ojo:** `execute_luau` en Edit guarda en caché los `require`. Para reconstruir, requiere copias de `FrostZero` y `FrostZeroData`, o reinicia Studio. Si no, `Build` usa los datos viejos.
+- **Pendiente:** los planos 01–04 (`frost_planos.py`) todavía muestran la v2. Respaldo de la v2 en `hq/_v2` y `planos/_v2`.
+
+## Estado v2 (2026-12-08)
+- **Construido y guardado:** el mapa está construido en `ServerStorage.Maps.FrostZero` (180 mallas y 311 sólidos). El place está guardado como versión 194. No está publicado.
+- **Pruebas en Play:**
+  - 19 suites, 323/323. FROST//ZERO pasa 10/10, también la parte que revisa el mapa construido.
+  - Las 18 rampas tienen el lado alto donde corresponde.
+  - Los 10 spawns tienen suelo bajo los pies y espacio libre encima.
+  - El pathfinding llega a todas las rutas: el punto está a 98 m del spawn A y el spawn B a 203 m.
+  - La nieve se activa con la luz polar.

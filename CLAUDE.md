@@ -5,6 +5,7 @@ Juego Roblox (shooter cyberpunk con ciudad de modo libre, lobby, MorphLab, parti
 ## Fuentes de contexto (no las copies aquí; léelas por secciones)
 - `CONTEXTO.md` — qué es el juego, arquitectura, fase actual, reglas del proyecto. Busca el encabezado con Grep (`^## `) y lee solo esa sección.
 - `.hermes.md` — reglas compartidas con Hermes (seguridad de Studio, calidad Luau, tokens). Aplican igual aquí.
+- `assets-source/maps/ESTANDARES_MAPAS.md` — **obligatorio para cualquier mapa** (nuevo o revisión): flujo trazado → comprobación → Blender → datos → Build, diseño, reglas de coherencia (nada flota, barandales con colisión, nada se ve a través) y entrega. Referencia: FROST//ZERO v3.
 - `VALIDACION.md` — última validación manual y límites conocidos. `README.md` es largo (45 KB): no lo leas completo.
 
 ## Fuente de verdad del código

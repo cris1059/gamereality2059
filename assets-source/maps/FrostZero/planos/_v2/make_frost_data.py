@@ -1,0 +1,209 @@
+"""FROST//ZERO · genera src/server/Maps/FrostZeroData.luau desde planos/frost_layout.py.
+
+python -I make_frost_data.py
+  - colisión invisible: cada elemento con colisión del trazado (las dos mitades, ya giradas 180°);
+    rampas y escaleras como WedgePart (lado alto en +Z local), cilindros de pie, cajas giradas;
+  - anillo del punto (48 segmentos cian sobre el estrado), volumen de captura, spawns, luces y entrenamiento;
+  - Data.Materials: aspecto de cada material de las mallas FZ__<Material>__<código><n>.
+Marco Roblox: X = este, Y = arriba, Z = sur; 1 stud = 0,28 m; origen en el centro del punto, suelo a y = 0.
+"""
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "planos"))
+import frost_layout as L  # noqa: E402
+
+ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
+OUT = os.path.join(ROOT, "src", "server", "Maps", "FrostZeroData.luau")
+S = 1 / 0.28
+
+
+def f(v):
+    r = round(v, 3)
+    return "0" if r == 0 else ("%g" % r)
+
+
+def v3(x, y, z):
+    return "Vector3.new(%s, %s, %s)" % (f(x), f(y), f(z))
+
+
+def rb(x, y, z):
+    """Plano (m: x este, y norte, z arriba) -> studs Roblox."""
+    return (x * S, z * S, -y * S)
+
+
+def cf(p, X=(1, 0, 0), Y=(0, 1, 0), Z=(0, 0, 1)):
+    if X == (1, 0, 0) and Y == (0, 1, 0) and Z == (0, 0, 1):
+        return "CFrame.new(%s, %s, %s)" % tuple(f(c) for c in p)
+    m = [X[0], Y[0], Z[0], X[1], Y[1], Z[1], X[2], Y[2], Z[2]]
+    return "CFrame.new(%s)" % ", ".join(f(c) for c in list(p) + m)
+
+
+def cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def unit(a):
+    n = math.sqrt(sum(c * c for c in a))
+    return tuple(c / n for c in a)
+
+
+MAT = {  # rol del trazado -> material de la colisión (sonido de pasos / impactos)
+    "suelo": "Snow", "glaciar": "Snow", "terraza": "Snow", "grieta": "Glacier", "puente": "Ice", "estrado": "DiamondPlate",
+    "rampa": "Snow", "escalera": "Ice", "hielo": "Ice", "serac": "Ice", "muro": "Metal", "edificio": "Metal",
+    "techo": "Metal", "estructura": "Metal", "contenedor": "Metal", "tanque": "Metal", "tuberia": "Metal",
+    "cob_alta": "Metal", "cob_baja": "Metal", "vehiculo": "Metal", "nucleo": "Metal", "radomo": "Metal",
+    "cortavientos": "Metal", "holo": "Glass", "limite": "Concrete",
+}
+
+solids = []
+
+
+def solid(p, size, mat, X=(1, 0, 0), Y=(0, 1, 0), Z=(0, 0, 1), shape=None):
+    extra = ""
+    if shape == "cylinder":
+        extra = ", cylinder = true"
+    elif shape == "wedge":
+        extra = ", wedge = true"
+    elif shape == "ball":
+        extra = ", ball = true"
+    solids.append("\t{ cframe = %s, size = %s, material = Enum.Material.%s%s }," % (cf(p, X, Y, Z), v3(*size), mat, extra))
+
+
+def cylinder(cx, cy, r, z0, z1, mat):
+    # Cilindro de pie: el eje del Part (X) apunta arriba.
+    solid(rb(cx, cy, (z0 + z1) / 2), ((z1 - z0) * S, 2 * r * S, 2 * r * S), mat, X=(0, 1, 0), Y=(-1, 0, 0), Z=(0, 0, 1),
+          shape="cylinder")
+
+
+for e in L.EL:
+    if not e["collide"]:
+        continue
+    k, g, role, z0, z1 = e["kind"], e["geo"], e["role"], e["z0"], e["z1"]
+    mat = MAT.get(role, "Metal")
+    if k in ("box", "floor"):
+        x0, y0, x1, y1 = g
+        solid(rb((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), ((x1 - x0) * S, (z1 - z0) * S, (y1 - y0) * S), mat)
+    elif k == "obox":
+        cx, cy, w, d, a = g
+        c, s = math.cos(a), math.sin(a)
+        solid(rb(cx, cy, (z0 + z1) / 2), (w * S, (z1 - z0) * S, d * S), mat, X=(c, 0, -s), Y=(0, 1, 0), Z=(s, 0, c))
+    elif k == "cyl":
+        cx, cy, r = g
+        if role == "radomo":   # tambor de 4 m y cúpula semiesférica encima
+            cylinder(cx, cy, r, z0, z0 + 4, mat)
+            solid(rb(cx, cy, z0 + 4), (2 * r * S,) * 3, mat, shape="ball")
+        elif role in ("serac", "hielo"):   # cristales que se afilan: dos tramos cada vez más finos
+            h = z1 - z0
+            cylinder(cx, cy, r * .8, z0, z0 + h * .5, mat)
+            cylinder(cx, cy, r * .42, z0 + h * .5, z0 + h * .85, mat)
+        else:
+            cylinder(cx, cy, r, z0, z1, mat)
+    elif k in ("ramp", "stairs"):
+        x0, y0, x1, y1, d = g
+        up = {"N": (0, 1), "S": (0, -1), "E": (1, 0), "W": (-1, 0)}[d]
+        Z = (up[0], 0, -up[1])                     # lado alto de la cuña (+Z local) hacia arriba de la rampa
+        X = cross((0, 1, 0), Z)
+        length = (y1 - y0) if d in "NS" else (x1 - x0)
+        width = (x1 - x0) if d in "NS" else (y1 - y0)
+        solid(rb((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (width * S, (z1 - z0) * S, length * S), mat,
+              X=X, Y=(0, 1, 0), Z=Z, shape="wedge")
+    else:
+        raise SystemExit("tipo sin colisión conocida: %s" % k)
+
+# Anillo del punto: 48 segmentos sobre el estrado (+0,5 m), radio 9 m.
+R = L.CAPTURE["radius"] * S
+ring = []
+top = L.LEVELS["estrado"] * S
+for i in range(48):
+    a = (i + .5) / 48 * math.tau
+    p = (R * math.cos(a), top + .1, R * math.sin(a))
+    Z = (math.cos(a), 0, math.sin(a))      # hacia fuera
+    X = cross((0, 1, 0), Z)
+    ring.append("\t{ cframe = %s, size = %s }," % (cf(p, X, (0, 1, 0), Z), v3(3.741, .304, 1.286)))
+
+spawn_lines = []
+for team in "AB":
+    fx, fy = L.SPAWN_FACING[team]
+    pts = ", ".join("{%s, 0, %s}" % (f(x * S), f(-y * S)) for x, y in L.SPAWNS[team])
+    spawn_lines.append("\t%s = { facing = %s, points = { %s } }," % (team, v3(fx, 0, -fy), pts))
+
+lights = []
+for x, y, z, (dx, dy, dz), ang, bri, rng, hexc in L.LIGHTS:
+    look = unit((dx, dz, -dy))
+    Z = tuple(-c for c in look)
+    ref = (0, 0, 1) if abs(look[1]) > .99 else (0, 1, 0)
+    X = unit(cross(ref, Z))
+    Y = cross(Z, X)
+    lights.append("\t{ cframe = %s, angle = %d, brightness = %s, range = %s, color = Color3.fromHex(\"%s\") }," % (
+        cf(rb(x, y, z), X, Y, Z), ang, f(bri), f(rng * S), hexc))
+
+T = L.TRAINING
+
+
+def plan_list(pts):
+    return ", ".join("{%s, %s}" % (f(x), f(y)) for x, y in pts)
+
+
+MATERIALS = [  # (malla, material Roblox, color, neón)
+    ("Nieve", "Snow", "E8EFF5", False), ("Hielo", "Glacier", "8FC9E4", False), ("HieloOscuro", "Ice", "5E8FAE", False),
+    ("HieloMarino", "Glacier", "B9DDEB", False), ("Roca", "Slate", "4E5664", False),
+    ("Panel", "Metal", "C9CED4", False), ("Acero", "Metal", "2C333B", False), ("Placa", "DiamondPlate", "5A6068", False),
+    ("Peligro", "SmoothPlastic", "E2862A", False), ("Tanque", "Metal", "D7DEE4", False), ("Vidrio", "Glass", "1C2A34", False),
+    ("Contenedor0", "Metal", "A84A35", False), ("Contenedor1", "Metal", "3A6688", False),
+    ("Contenedor2", "Metal", "B98530", False), ("Contenedor3", "Metal", "D4D9DD", False),
+    ("Ventana", "Neon", "FFD9A8", True), ("Neon_Cian", "Neon", "56DEFF", True), ("Neon_Rojo", "Neon", "FF3B30", True),
+    ("Neon_Naranja", "Neon", "FF963C", True), ("Neon_Equipo", "Neon", "00C8FF", True),
+]
+
+out = []
+w = out.append
+w("--!strict")
+w("")
+w("-- GENERATED by assets-source/maps/FrostZero/hq/make_frost_data.py from planos/frost_layout.py (do not edit by hand: re-run it).")
+w("-- FROST//ZERO, Estación Glacius · 5 vs 5 zone control (192 x 120 m), open air at the pole. Studs, relative to the")
+w("-- centre of the drill platform at ground level (y = 0; the crevasse floor sits at -10.7, the glacier shelf at +12.5);")
+w("-- X = east, Y = up, Z = south. Point-symmetric: team B's half is team A's turned 180 degrees about Y.")
+w("")
+w("local Data = {}")
+w("")
+w("Data.StudsPerMetre = 1 / 0.28 -- 1 stud = 0.28 m")
+w("Data.Footprint = Vector3.new(685.714, 64, 428.571)")
+w("Data.LidHeight = 64")
+w("-- Invisible collision (players and shots). wedge = WedgePart with its high side at local +Z.")
+w("Data.Solids = {")
+out += solids
+w("}")
+w("-- Neon ring on the drill platform (radius 9 m).")
+w("Data.Ring = {")
+out += ring
+w("}")
+w("Data.Capture = { center = Vector3.new(0, 0, 0), radius = %s, height = %s }" % (f(L.CAPTURE["radius"] * S), f(L.CAPTURE["height"] * S)))
+w("Data.Spawns = {")
+out += spawn_lines
+w("}")
+w("-- Work lights: SpotLights on the Front face (the beam goes along the frame's LookVector).")
+w("Data.Lights = {")
+out += lights
+w("}")
+w("-- MODO ENTRENAMIENTO spots in team A's west yard, in plan metres (x east, y north).")
+w("Data.Training = {")
+w("\tweapons = { %s }," % plan_list(T["weapons"]))
+w("\tdummies = { %s }," % plan_list(T["dummies"]))
+w("\tdamage = {%s, %s}," % (f(T["damage"][0]), f(T["damage"][1])))
+w("\tmedic = {%s, %s}," % (f(T["medic"][0]), f(T["medic"][1])))
+w("}")
+w("-- Look of every HQ material (mesh name FZ__<Stem>__<code><n>): the meshes carry no textures, Roblox's")
+w("-- materials give the surface detail. Neon_Equipo is repainted per team by the builder.")
+w("Data.Materials = {")
+for stem, m, hx, neon in MATERIALS:
+    w("\t%s = { material = Enum.Material.%s, color = Color3.fromHex(\"%s\")%s }," % (stem, m, hx, ", neon = true" if neon else ""))
+w("}")
+w("")
+w("return Data")
+
+with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
+    fh.write("\n".join(out) + "\n")
+print("FrostZeroData.luau: %d sólidos, %d segmentos, %d luces, %d bytes" % (len(solids), len(ring), len(lights), os.path.getsize(OUT)))

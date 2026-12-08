@@ -55,10 +55,12 @@ function WeatherTests.run(): { passed: number, total: number }
 		return list
 	end
 
-	case("only El Aliviadero plays a storm, with its own dark, foggy light", function()
+	case("only El Aliviadero plays a storm (FROST//ZERO snow), with its own dark, foggy light", function()
 		for name, info in MapsConfig.Maps :: any do
 			if name == "ElAliviadero" then
 				expect(info.weather == "tormenta", "El Aliviadero plays the storm")
+			elseif name == "FrostZero" then
+				expect(info.weather == "nevada", "FROST//ZERO plays light snow")
 			else
 				expect(info.weather == nil, name .. " has no weather")
 			end

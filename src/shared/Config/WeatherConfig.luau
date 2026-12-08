@@ -131,5 +131,45 @@ return table.freeze({
 				thunderVolume = 1.6,
 			}),
 		}),
+		-- FROST//ZERO: light snow on a clear polar morning. No rain, lightning or
+		-- storm audio: sparse flakes drifting on a steady breeze off the ice cap,
+		-- a thin high veil of cloud and the red beacons pulsing.
+		nevada = table.freeze({
+			textures = table.freeze({
+				flake = image(97465275359781), -- AL_Niebla: a soft round blob, tiny here
+			}),
+			snow = table.freeze({
+				cellSize = 20,
+				grids = table.freeze({ high = 9, medium = 7, low = 5 }),
+				flakesPerCell = 6, -- per second, at quality 1
+				speed = 5.5, -- studs/s (~1.5 m/s: big slow flakes)
+				aboveCamera = 26,
+				size = NumberRange.new(0.1, 0.22),
+				spin = 90, -- degrees/s
+				color = Color3.fromRGB(242, 248, 255),
+				transparency = 0.2,
+			}),
+			wind = table.freeze({
+				direction = Vector3.new(-0.8, 0, 0.6), -- off the glacier, toward the crevasse
+				base = 0,
+				gust = 0,
+				gustPeriod = 9,
+				globalWind = 4, -- Workspace.GlobalWind: the flakes drift with it
+			}),
+			beacons = table.freeze({
+				pattern = "^FZ__Neon_Rojo__",
+				period = 2.4,
+				on = 0.8,
+				color = Color3.fromHex("FF3B30"),
+				dark = Color3.fromRGB(46, 10, 10),
+			}),
+			-- the low sun stays; a thin high veil of cloud
+			sky = table.freeze({
+				celestialBodies = true,
+				stars = 0,
+				sunRays = true,
+				clouds = table.freeze({ Cover = 0.42, Density = 0.22, Color = Color3.fromRGB(236, 242, 250) }),
+			}),
+		}),
 	}),
 })

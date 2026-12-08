@@ -34,6 +34,9 @@ export type RevealSpec = {
 export type MapIntro = {
 	shots: { ShotSpec },
 	reveal: RevealSpec,
+	-- the east half is the west one turned 180 degrees: the east team's
+	-- shots flip X and Z (MapIntroShots.authored)
+	pointSymmetric: boolean?,
 }
 
 local V = Vector3.new
@@ -90,6 +93,33 @@ local MapIntroConfig: { [string]: MapIntro } = {
 			shot("punto", 2.5, 66, V(-70, 4, 52), V(-48, 6, 38), V(0, 8, -15), V(0, 16, -70)),
 			-- Low over the point, rising: the dam lifts over the gate houses.
 			shot("presa", 3.2, 62, V(-30, 10, 120), V(10, 38, 50), V(0, 330, -1600), V(0, 260, -1600)),
+		}),
+		reveal = table.freeze({
+			duration = 3.0,
+			fov = 60,
+			radius = 7,
+			height = 1,
+			fromDegrees = 30,
+			toDegrees = 180,
+		}),
+	}),
+	-- FROST//ZERO, open air at the pole: over the shared glacier shelf towards
+	-- the derrick, skimming the crevasse that crosses the map towards its ice
+	-- bridge, back from in front of the rival hangar, then up the derrick from
+	-- the platform. Mirror-symmetric like El Aliviadero: team B sees the same
+	-- shots reflected X -> -X (MapIntroShots.authored). Map-local studs (floor =
+	-- the ground, 0; the shelf is at +12.5, the crevasse floor at -10.7).
+	FrostZero = table.freeze({
+		shots = table.freeze({
+			-- Over the west end of the glacier shelf, past the pipe rack, gliding
+			-- east with the derrick ahead.
+			shot("glaciar", 2.6, 68, V(-286, 34, -132), V(-221, 36, -129), V(0, 20, 0), V(0, 26, 0)),
+			-- Skimming the crevasse eastwards towards its stairs and ice bridge.
+			shot("grieta", 2.6, 72, V(-271, 5, 155), V(-236, 5, 155), V(-143, -5.4, 157), V(-114, -3.6, 161)),
+			-- Reverse angle from in front of the rival hangar, back to the point.
+			shot("rival", 2.5, 64, V(257, 29, -29), V(207, 30, -18), V(0, 10, 0), V(-30, 8, 10)),
+			-- Low by the platform, rising up the derrick.
+			shot("torre", 3.0, 62, V(-50, 6, 50), V(-30, 20, 30), V(0, 8, 0), V(0, 50, 0)),
 		}),
 		reveal = table.freeze({
 			duration = 3.0,

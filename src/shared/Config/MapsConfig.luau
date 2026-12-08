@@ -57,8 +57,27 @@ local MapsConfig = {
 				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0.4, 0), facing = Vector3.new(0, 0, 1) }),
 			}),
 		}),
+		FrostZero = table.freeze({
+			id = "frost_zero",
+			name = "FROST//ZERO",
+			timeOfDay = "day",
+			-- a clear polar morning: low sun, long shadows, cold haze
+			-- (Blender renders in assets-source/maps/FrostZero/planos)
+			lighting = "polar",
+			weather = "nevada",
+			mode = "ZONE CONTROL",
+			size = "192 × 120",
+			district = "GLACIUS STATION · POLAR DRILL SITE",
+			description = "An open-air drilling station on the ice cap. Take the derrick in the middle: over the glacier shelf and its refinery, through the yards past HAB-3, or low along the crevasse.",
+			accent = Color3.fromRGB(86, 222, 255),
+			-- The hack console stands on the drill platform (0.5 m up), south
+			-- of the drill, facing the crevasse exit.
+			props = table.freeze({
+				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 1.786, 23.2), facing = Vector3.new(0, 0, 1) }),
+			}),
+		}),
 	}),
-	Order = table.freeze({ "PlazaDesvelo", "ElAliviadero", "DistritoNexus" }),
+	Order = table.freeze({ "PlazaDesvelo", "ElAliviadero", "FrostZero", "DistritoNexus" }),
 	-- Presets: lighting (Lighting properties), atmosphere, and optionally
 	-- bloom (the existing BloomEffect, restored afterwards) and colorCorrection
 	-- (a ColorCorrectionEffect added while the map is played).
@@ -149,6 +168,41 @@ local MapsConfig = {
 				Contrast = 0.1,
 				Brightness = -0.02,
 				TintColor = Color3.fromRGB(238, 241, 246),
+			}),
+		}),
+		-- FROST//ZERO: a clear morning at 78° N. The sun stays low (long blue
+		-- shadows across the snow), the cold haze swallows the wind farm and
+		-- the far towers, and exposure is pulled down so the snow does not
+		-- burn out. Cool tint, a little bloom for the neon trims.
+		polar = table.freeze({
+			lighting = table.freeze({
+				ClockTime = 10.4,
+				GeographicLatitude = 78,
+				Brightness = 2.6,
+				Ambient = Color3.fromRGB(112, 124, 142),
+				OutdoorAmbient = Color3.fromRGB(150, 166, 188),
+				ColorShift_Top = Color3.fromRGB(255, 236, 214),
+				ExposureCompensation = -0.3,
+				EnvironmentDiffuseScale = 0.75,
+				EnvironmentSpecularScale = 0.55,
+				GlobalShadows = true,
+				FogStart = 0,
+				FogEnd = 100000,
+			}),
+			atmosphere = table.freeze({
+				Density = 0.3,
+				Offset = 0.12,
+				Color = Color3.fromRGB(206, 222, 238),
+				Decay = Color3.fromRGB(146, 172, 204),
+				Glare = 0.3,
+				Haze = 1.4,
+			}),
+			bloom = table.freeze({ Intensity = 0.45, Size = 22, Threshold = 1.9 }),
+			colorCorrection = table.freeze({
+				Saturation = -0.06,
+				Contrast = 0.06,
+				Brightness = 0,
+				TintColor = Color3.fromRGB(236, 244, 255),
 			}),
 		}),
 		day = table.freeze({

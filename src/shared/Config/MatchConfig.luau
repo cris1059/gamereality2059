@@ -27,7 +27,7 @@ local MatchConfig = {
 	-- Maps in rotation (models in ServerStorage.Maps or Workspace.MapWorkshop).
 	-- Missing maps are skipped (Plaza Desvelo exists once its GLBs are imported
 	-- and Maps/PlazaDesvelo.Build() has run).
-	Maps = table.freeze({ "PlazaDesvelo", "ElAliviadero", "DistritoNexus" }),
+	Maps = table.freeze({ "PlazaDesvelo", "ElAliviadero", "FrostZero", "DistritoNexus" }),
 	-- Where match copies of a map are placed (one slot per running match),
 	-- far past the city and the map workshop (z 2500). Slots are 7000 studs
 	-- apart so each map's backdrop (El Aliviadero's hills reach 3036 studs
@@ -54,6 +54,7 @@ local MatchConfig = {
 		Maps = table.freeze({
 			table.freeze({ map = "PlazaDesvelo", slot = -2 }),
 			table.freeze({ map = "ElAliviadero", slot = -3 }),
+			table.freeze({ map = "FrostZero", slot = -4 }),
 			table.freeze({ map = "DistritoNexus", slot = -1 }),
 		}),
 		Team = "A",

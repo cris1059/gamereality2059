@@ -2,11 +2,13 @@
 
 -- Weather of a multiplayer map (client-only): the preset its MapsConfig entry
 -- names in `weather` (WeatherConfig.Presets), from Start to Stop. Maps
--- without one get nothing. Today only El Aliviadero: a thunderstorm in thick
--- fog (the fog itself is its lighting preset in MapsConfig).
--- * RainField: rain, splashes, curtains and mist around the camera;
--- * Lightning: bolts and flashes, the same on every client;
--- * StormAudio: rain beds and thunder.
+-- without one get nothing. El Aliviadero: a thunderstorm in thick fog (the
+-- fog itself is its lighting preset in MapsConfig); FROST//ZERO: light snow.
+-- Each part plays only if its preset has it:
+-- * RainField (`rain`): rain, splashes, curtains and mist around the camera;
+--   or SnowField (`snow`): sparse flakes drifting with the wind;
+-- * Lightning (`lightning`): bolts and flashes, the same on every client;
+-- * StormAudio (`sounds`): rain beds and thunder.
 -- It also darkens the sky (no sun, no stars, low clouds, no sun rays) and
 -- sets the wind, all restored by Stop. FreeRoamController starts it after
 -- the map's lighting and stops it before restoring that lighting.
@@ -23,6 +25,7 @@ local StormSchedule = require(root.Weather.StormSchedule)
 local RainField = require(script.Parent.RainField)
 local Lightning = require(script.Parent.Lightning)
 local StormAudio = require(script.Parent.StormAudio)
+local SnowField = require(script.Parent.SnowField)
 local Beacons = require(script.Parent.Beacons)
 
 local RENDER_STEP = "Reality2059Weather"
@@ -97,7 +100,9 @@ function MapWeather:Start(mapName: string, quality: number?)
 	folder.Parent = Workspace
 	self._folder = folder
 	self:_sky(preset)
-	self._audio = StormAudio.new(preset, folder)
+	if preset.sounds then
+		self._audio = StormAudio.new(preset, folder)
+	end
 	self._nextFind = 0
 	-- after every camera writer (the rig, the shooter camera, the map intro at
 	-- Last + 10): the rain must follow the camera of this very frame
@@ -189,18 +194,22 @@ function MapWeather:_attach(camera: Vector3): boolean
 	-- the copy's name: every client of this match or training room shares it
 	self._seed = StormSchedule.seed(model.Name)
 	local folder = self._folder :: Folder
-	self._rain = RainField.new(self._preset, self._quality, folder, geometry, floorY)
+	self._rain = if self._preset.snow
+		then SnowField.new(self._preset, self._quality, folder, geometry, floorY)
+		else RainField.new(self._preset, self._quality, folder, geometry, floorY)
 	if self._preset.beacons then
 		self._beacons = Beacons.new(self._preset.beacons, model)
 	end
-	local audio = self._audio
-	local crack = self._preset.lightning.crackDistance
-	self._lightning = Lightning.new(self._preset, folder, self._center, self._seed, self._quality, function(strike, distance, at)
-		local camera = Workspace.CurrentCamera
-		if audio and camera then
-			audio:Thunder(strike, distance, at, camera.CFrame.Position, crack)
-		end
-	end)
+	if self._preset.lightning then
+		local audio = self._audio
+		local crack = self._preset.lightning.crackDistance
+		self._lightning = Lightning.new(self._preset, folder, self._center, self._seed, self._quality, function(strike, distance, at)
+			local camera = Workspace.CurrentCamera
+			if audio and camera then
+				audio:Thunder(strike, distance, at, camera.CFrame.Position, crack)
+			end
+		end)
+	end
 	return true
 end
 
@@ -234,7 +243,9 @@ function MapWeather:_step(dt: number)
 	end
 	local push, gust = self:_wind(now)
 	self._rain:Update(cframe, 1, push)
-	self._lightning:Update(now, cframe.Position)
+	if self._lightning then
+		self._lightning:Update(now, cframe.Position)
+	end
 	if self._beacons then
 		self._beacons:Update(now)
 	end
