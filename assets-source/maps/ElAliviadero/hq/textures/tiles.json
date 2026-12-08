@@ -1,0 +1,62 @@
+{
+ "hormigón": {
+  "stem": "Hormigon",
+  "tile_m": 4.0
+ },
+ "plataforma": {
+  "stem": "Plataforma",
+  "tile_m": 2.0
+ },
+ "basamento": {
+  "stem": "Basamento",
+  "tile_m": 4.0
+ },
+ "mineral": {
+  "stem": "Mineral",
+  "tile_m": 2.0
+ },
+ "limo": {
+  "stem": "Limo",
+  "tile_m": 6.0
+ },
+ "vial": {
+  "stem": "Vial",
+  "tile_m": 4.0
+ },
+ "acero": {
+  "stem": "Acero",
+  "tile_m": 2.0
+ },
+ "galva": {
+  "stem": "Galva",
+  "tile_m": 1.0
+ },
+ "chapa": {
+  "stem": "Chapa",
+  "tile_m": 2.0
+ },
+ "óxido": {
+  "stem": "Oxido",
+  "tile_m": 2.0
+ },
+ "ocre": {
+  "stem": "Ocre",
+  "tile_m": 2.0
+ },
+ "vidrio": {
+  "stem": "Vidrio",
+  "tile_m": 2.0
+ },
+ "marfil": {
+  "stem": "Marfil",
+  "tile_m": 1.0
+ },
+ "petróleo": {
+  "stem": "Petroleo",
+  "tile_m": 2.0
+ },
+ "punto": {
+  "stem": "Valvula",
+  "tile_m": 18.36
+ }
+}
