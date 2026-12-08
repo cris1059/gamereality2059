@@ -46,7 +46,7 @@ local FreeRoamConfig = {
 	}),
 	-- Only two camera modes: fixed-distance third person and optional first
 	-- person (V / D-pad up). Min = Max zoom, so the mouse wheel does nothing;
-	-- the default camera's occlusion keeps it from going through walls.
+	-- the camera rig's sphere (Combat/CameraCollision) keeps it out of walls.
 	Camera = table.freeze({
 		ThirdPersonDistance = 7,
 		FirstPersonDistance = 0.5,

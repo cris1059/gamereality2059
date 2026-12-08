@@ -17,6 +17,7 @@ local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
 local FreeRoamConfig = require(root.Config.FreeRoamConfig)
 local LeanConfig = require(root.Config.LeanConfig)
 local LeanPose = require(root.Combat.LeanPose)
+local CameraCollision = require(root.Combat.CameraCollision)
 local RemoteNames = require(root.Network.RemoteNames)
 local FreeRoamLighting = require(script.Parent.FreeRoamLighting)
 local FreeRoamHUD = require(script.Parent.FreeRoamHUD)
@@ -146,14 +147,13 @@ end
 -- 1. shift the orbit pivot sideways in camera space, over the right shoulder
 --    (character on the left of the screen), plus the lean (shooter mode,
 --    Q / E, LeanConfig) with a slight roll;
--- 2. collide both the shoulder shift and the orbit arm against
---    City2059/Colisiones, because Roblox's own occlusion only stops at
---    visible solid parts and the city's colliders are invisible.
+-- 2. collide both the shoulder shift and the orbit arm against everything
+--    solid (CameraCollision): Roblox's own occlusion only stops at visible
+--    solid parts, and the city's and the match maps' colliders are invisible.
 -- In first person a lean shifts and rolls the view the same way (no orbit).
 local CAMERA_RIG = "Reality2059CameraRig"
 local LEAN_LEFT_ACTION = "Reality2059LeanLeft"
 local LEAN_RIGHT_ACTION = "Reality2059LeanRight"
-local OCCLUSION_MARGIN = 0.6
 
 -- Shooter mode: the body turns with the view at once. Roblox turns the
 -- character towards the camera at a limited rate, so on fast turns the body,
@@ -179,16 +179,7 @@ local function faceDirection(direction: Vector3)
 	root.CFrame = CFrame.lookAt(position, position + flat.Unit)
 end
 
-local function clampRay(origin: Vector3, offset: Vector3, params: RaycastParams?): Vector3
-	if not params or offset.Magnitude < 1e-3 then
-		return offset
-	end
-	local hit = Workspace:Raycast(origin, offset, params)
-	if not hit then
-		return offset
-	end
-	return offset.Unit * math.max(hit.Distance - OCCLUSION_MARGIN, 0)
-end
+local clampRay = CameraCollision.clamp
 
 -- Camera shake (CameraShake: the stride, hard landings), last thing each
 -- frame: a move in the view plane, never through a wall, and a roll about the
@@ -205,24 +196,12 @@ end
 
 function FreeRoamController:_bindCameraRig()
 	local settings = FreeRoamConfig.Camera
-	local city = Workspace:FindFirstChild(FreeRoamConfig.CityModelName, true)
-	-- Streamed colliders live in their own model (FreeRoamConfig.StreamCollisions);
-	-- the Include filter covers the parts that stream in later.
-	local colliders = Workspace:FindFirstChild(FreeRoamConfig.StreamedCollisionModelName)
-		or (city and city:FindFirstChild(FreeRoamConfig.CollisionFolderName))
-	local params: RaycastParams? = nil
-	if colliders then
-		params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Include
-		params.FilterDescendantsInstances = { colliders }
-	else
-		warn("[REALITY 2059] Camera collision off: City2059/Colisiones not found")
-	end
 	RunService:BindToRenderStep(CAMERA_RIG, Enum.RenderPriority.Camera.Value + 1, Profiled("R2059 CameraRig", function(deltaTime: number)
 		local camera = Workspace.CurrentCamera
 		if not camera or self._cinematic then
 			return
 		end
+		local params = CameraCollision.params()
 		local shakeOffset, shakeRoll = CameraShake.step(deltaTime, self._firstPerson, self._shooterCamera:GetAimProgress())
 		local lean = if self._shooter then self._animation:GetLean() else 0
 		-- Sliding, the view leans into a turn a little (about the view axis).
