@@ -26,6 +26,7 @@ local GraphicsSettings = require(script.Parent.Parent.Settings.GraphicsSettings)
 local ShooterCamera = require(script.Parent.Parent.Combat.ShooterCamera)
 local WeaponController = require(script.Parent.Parent.Combat.WeaponController)
 local MapLighting = require(script.Parent.Parent.Combat.MapLighting)
+local MapWeather = require(script.Parent.Parent.Weather.MapWeather)
 local ShooterAnimation = require(script.Parent.Parent.Combat.ShooterAnimation)
 local MovementController = require(script.Parent.Parent.Combat.MovementController)
 local CombatController = require(script.Parent.Parent.Combat.CombatController)
@@ -55,6 +56,8 @@ function FreeRoamController.new(playerGui: PlayerGui, morphLabConfig)
 		_shooterCamera = ShooterCamera.new(playerGui),
 		_weapons = WeaponController.new(playerGui),
 		_mapLighting = MapLighting.new(),
+		-- the map's weather (El Aliviadero's storm), on top of its lighting
+		_weather = MapWeather.new(),
 		-- Flyover of the map on entering it (shooter mode); while it plays the
 		-- camera rig stands aside (_cinematic).
 		_intro = MapIntro.new(playerGui),
@@ -323,6 +326,7 @@ function FreeRoamController:Activate(character, options: { shooter: boolean?, ma
 	local mapName = options and options.map
 	if mapName then
 		self._mapLighting:Apply(mapName)
+		self._weather:Start(mapName, quality.weather)
 	else
 		self._lighting:SetQuality(quality)
 		self._lighting:Start()
@@ -334,6 +338,8 @@ function FreeRoamController:Activate(character, options: { shooter: boolean?, ma
 	table.insert(self._connections, GraphicsSettings.Changed:Connect(function(profile)
 		if not mapName then
 			self._lighting:SetQuality(profile)
+		else
+			self._weather:SetQuality(profile.weather)
 		end
 		if not self._shooter then
 			self._cityLife:Stop()
@@ -706,6 +712,8 @@ function FreeRoamController:Deactivate()
 	self._animation:Disable()
 	self._shooter = false
 	self._lighting:Stop()
+	-- the storm's flashes and sky first: they sit on the map's lighting
+	self._weather:Stop()
 	self._mapLighting:Restore()
 	self._cityLife:Stop()
 	local remotes = self._runtime:FindFirstChild(RemoteNames.Folder)

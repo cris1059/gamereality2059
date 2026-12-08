@@ -13,6 +13,7 @@ local FreeRoamConfig = require(root.Config.FreeRoamConfig)
 local MapIntroConfig = require(root.Config.MapIntroConfig)
 local MapsConfig = require(root.Config.MapsConfig)
 local PlazaDesveloData = require(script.Parent.Parent.Maps.PlazaDesveloData)
+local ElAliviaderoData = require(script.Parent.Parent.Maps.ElAliviaderoData)
 
 local MapIntroTests = {}
 
@@ -159,7 +160,10 @@ function MapIntroTests.run(): { passed: number, total: number }
 	for key, spec in MapIntroConfig do
 		local info = MapsConfig.Maps[key]
 		expect(info ~= nil, key .. " is not a map in MapsConfig")
-		local footprint = if key == "PlazaDesvelo" then PlazaDesveloData.Footprint else Vector3.new(1e4, 1e4, 1e4)
+		local footprint = if key == "PlazaDesvelo"
+			then PlazaDesveloData.Footprint
+			elseif key == "ElAliviadero" then ElAliviaderoData.Footprint
+			else Vector3.new(1e4, 1e4, 1e4)
 		for _, item in spec.shots do
 			for _, v in { item.from, item.to } do
 				expect(math.abs(v.X) <= footprint.X / 2 and math.abs(v.Z) <= footprint.Z / 2, key .. "/" .. item.name .. " leaves the play area")
@@ -183,6 +187,29 @@ function MapIntroTests.run(): { passed: number, total: number }
 	expect((revealEnd.Position - westPlayer.Position):Dot(facing) < 0 and revealEnd.LookVector:Dot(facing) > 0.8, "the reveal ends behind the player, looking ahead")
 	expect(near((revealEnd.Position - (westPlayer.Position + Vector3.new(0, 1.5, 0))).Magnitude, math.sqrt(plaza.reveal.radius ^ 2 + plaza.reveal.height ^ 2), 1e-3), "reveal radius / height")
 	expect((plaza :: any).grade == nil, "the intro keeps the map's own lighting")
+	-- El Aliviadero: close shots of the map from different angles, then the
+	-- dam, then the reveal; a 5 s countdown keeps the dam and the reveal.
+	local aliviadero = MapIntroConfig.ElAliviadero
+	local alFloor = Vector3.new(0, 40, 14000)
+	local alPlayer = CFrame.lookAt(alFloor + Vector3.new(-300, 3, 0), alFloor + Vector3.new(-280, 3, 0))
+	local alShots = MapIntroShots.authored(aliviadero, alFloor, false, alPlayer)
+	local order = {}
+	local looks = {}
+	for _, item in alShots do
+		table.insert(order, item.name)
+		if item.name ~= "reveal" then
+			table.insert(looks, MapIntroShots.sample(item, 0.5).LookVector)
+		end
+	end
+	expect(order[#order] == "reveal" and order[#order - 1] == "presa", "the dam, then the reveal: " .. table.concat(order, ","))
+	expect(#alShots >= 5, "several shots of the map before the dam")
+	for i = 2, #looks do
+		expect(looks[i]:Dot(looks[i - 1]) < 0.9, order[i] .. " looks the same way as " .. order[i - 1])
+	end
+	local dam = alShots[#alShots - 1]
+	expect(MapIntroShots.sample(dam, 1).LookVector.Z < -0.8, "the dam shot looks north (-Z) at the dam")
+	local fitted = MapIntroShots.fit(alShots, 5)
+	expect(fitted[#fitted].name == "reveal" and fitted[#fitted - 1].name == "presa", "a 5 s countdown keeps the dam and the reveal")
 	expect(MapIntroShots.Timing.warmup > 0 and MapIntroShots.Timing.maxLoad >= MapIntroShots.Timing.warmup, "the loading screen waits for the map's lights")
 	passed += 1
 

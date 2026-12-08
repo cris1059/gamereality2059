@@ -81,6 +81,8 @@ if RunService:IsStudio() then
 	runStudioTests("Combat validation", script.Tests.CombatValidationTests :: ModuleScript)
 	runStudioTests("Run gait", script.Tests.RunGaitTests :: ModuleScript)
 	runStudioTests("Map intro", script.Tests.MapIntroTests :: ModuleScript)
+	runStudioTests("El Aliviadero", script.Tests.ElAliviaderoTests :: ModuleScript)
+	runStudioTests("Weather", script.Tests.WeatherTests :: ModuleScript)
 	runStudioTests("Abilities", script.Tests.AbilityTests :: ModuleScript)
 	runStudioTests("Admin", script.Tests.AdminTests :: ModuleScript)
 end
@@ -140,6 +142,9 @@ combatService:Start()
 local abilityService = AbilityService.new(runtime)
 abilityService:Start()
 AdminService.new(runtime, abilityService):Start()
+-- El Aliviadero's backdrop colours (its hills) come from code, not the saved
+-- place: repaint the template before any match or training copies it.
+require(script.Maps.ElAliviadero).RepaintBackdrop()
 -- Matches on this server (private rooms) use the free roam spawner and the
 -- weapon loadouts.
 local matchService = MatchService.new(runtime, freeRoamService, weaponService)

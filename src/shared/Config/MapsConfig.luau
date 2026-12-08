@@ -36,8 +36,29 @@ local MapsConfig = {
 				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0, 0), facing = Vector3.new(0, 0, 1) }),
 			}),
 		}),
+		ElAliviadero = table.freeze({
+			id = "el_aliviadero",
+			name = "EL ALIVIADERO",
+			timeOfDay = "day",
+			-- a heavy thunderstorm at the end of the day: thick fog that still
+			-- lets you see across the yard (this preset), with rain, lightning
+			-- and thunder (WeatherConfig.Presets.tormenta, client/Weather).
+			-- "crepusculo" is the Blender scene's dry dusk (no storm).
+			lighting = "tormenta",
+			weather = "tormenta",
+			mode = "ZONE CONTROL",
+			size = "192 × 120",
+			district = "COTA MUERTA · DRAINAGE WORKS",
+			description = "A storm spillway under a thunderstorm. Take the valve in the middle: straight through the yard, over the north gallery or low along the drain.",
+			accent = Color3.fromRGB(86, 222, 216),
+			-- The hack console stands on the valve, in the middle of the capture
+			-- ring (0.4: on top of its bolted plates), its front to the drain.
+			props = table.freeze({
+				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0.4, 0), facing = Vector3.new(0, 0, 1) }),
+			}),
+		}),
 	}),
-	Order = table.freeze({ "PlazaDesvelo", "DistritoNexus" }),
+	Order = table.freeze({ "PlazaDesvelo", "ElAliviadero", "DistritoNexus" }),
 	-- Presets: lighting (Lighting properties), atmosphere, and optionally
 	-- bloom (the existing BloomEffect, restored afterwards) and colorCorrection
 	-- (a ColorCorrectionEffect added while the map is played).
@@ -65,6 +86,70 @@ local MapsConfig = {
 			}),
 			bloom = table.freeze({ Intensity = 0.35, Size = 18, Threshold = 2.6 }),
 			colorCorrection = table.freeze({ Saturation = -0.22, Contrast = 0.04, Brightness = -0.02 }),
+		}),
+		crepusculo = table.freeze({
+			lighting = table.freeze({
+				ClockTime = 17.85,
+				Brightness = 2.05,
+				Ambient = Color3.fromRGB(98, 100, 121),
+				OutdoorAmbient = Color3.fromRGB(132, 132, 154),
+				ExposureCompensation = 0,
+				EnvironmentDiffuseScale = 0.42,
+				EnvironmentSpecularScale = 0.4,
+				GlobalShadows = true,
+				FogStart = 0,
+				FogEnd = 100000,
+			}),
+			atmosphere = table.freeze({
+				Density = 0.26,
+				Offset = 0.15,
+				Color = Color3.fromRGB(199, 182, 170),
+				Decay = Color3.fromRGB(96, 86, 104),
+				Glare = 0.1,
+				Haze = 0.8,
+			}),
+			bloom = table.freeze({ Intensity = 0.4, Size = 20, Threshold = 2.2 }),
+		}),
+		-- Thunderstorm at night: dense fog (Atmosphere Density 0.36, Haze 1.7)
+		-- keeps the backdrop past the walls (dam, plants, hills within 600 m) as
+		-- dark misty silhouettes with their lamps. By day (15.6) the sky lit
+		-- that fog and the backdrop glowed bright blue; thinner fog showed the
+		-- hills' bare low-poly shapes. Ambient and exposure keep the yard
+		-- readable without a sun. Wet sheen (EnvironmentSpecularScale), cold
+		-- and desaturated. The lightning lifts exposure, ambient and fog
+		-- colour from these values.
+		tormenta = table.freeze({
+			lighting = table.freeze({
+				ClockTime = 0,
+				Brightness = 0.9,
+				Ambient = Color3.fromRGB(110, 114, 126),
+				OutdoorAmbient = Color3.fromRGB(160, 166, 180),
+				ExposureCompensation = 0.85,
+				-- low: the skybox (purple city night) must not tint the storm
+				EnvironmentDiffuseScale = 0.3,
+				EnvironmentSpecularScale = 0.75,
+				GlobalShadows = true,
+				FogStart = 0,
+				FogEnd = 100000,
+			}),
+			atmosphere = table.freeze({
+				Density = 0.36,
+				Offset = 0,
+				-- lighter fog (was 128,132,140 / 88,92,102): at this distance the
+				-- hills are almost all fog, and the darker one cut them out as
+				-- black shapes against the sky (2026-12-08)
+				Color = Color3.fromRGB(176, 182, 194),
+				Decay = Color3.fromRGB(140, 146, 160),
+				Glare = 0,
+				Haze = 1.7,
+			}),
+			bloom = table.freeze({ Intensity = 0.55, Size = 26, Threshold = 1.7 }),
+			colorCorrection = table.freeze({
+				Saturation = -0.32,
+				Contrast = 0.1,
+				Brightness = -0.02,
+				TintColor = Color3.fromRGB(238, 241, 246),
+			}),
 		}),
 		day = table.freeze({
 			lighting = table.freeze({

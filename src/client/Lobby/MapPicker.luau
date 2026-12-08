@@ -131,6 +131,38 @@ ART.DistritoNexus = function(box: Frame, accent: Color3)
 	end
 end
 
+-- El Aliviadero: the yard with its valve ring, the raised north gallery and
+-- its two ramps, the sunken drain to the south, spawn A (teal) and B (copper).
+ART.ElAliviadero = function(box: Frame, accent: Color3)
+	local teal = Color3.fromRGB(56, 110, 112)
+	local copper = Color3.fromRGB(176, 112, 84)
+	local violet = Color3.fromRGB(96, 82, 140)
+	bar(box, 0.5, 0.5, 0.98, 0.96, Color3.fromRGB(46, 54, 68), 0.2) -- the yard
+	bar(box, 0.5, 0.07, 0.62, 0.06, Color3.fromRGB(170, 160, 140), 0.35) -- north gates
+	bar(box, 0.5, 0.2, 0.86, 0.1, teal, 0.15) -- the gallery
+	bar(box, 0.405, 0.34, 0.035, 0.18, teal, 0.15)
+	bar(box, 0.595, 0.34, 0.035, 0.18, teal, 0.15)
+	bar(box, 0.5, 0.81, 0.72, 0.29, violet, 0.2) -- the drain
+	bar(box, 0.255, 0.5, 0.07, 0.085, Color3.fromRGB(100, 150, 150), 0.1)
+	bar(box, 0.745, 0.5, 0.07, 0.085, copper, 0.1)
+	bar(box, 0.05, 0.5, 0.09, 0.22, Color3.fromRGB(40, 200, 190), 0.25) -- spawn A
+	bar(box, 0.95, 0.5, 0.09, 0.22, Color3.fromRGB(230, 140, 90), 0.25) -- spawn B
+	local ring = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.15, 0.15),
+		BackgroundColor3 = Color3.fromRGB(70, 80, 92),
+		BackgroundTransparency = 0.2,
+	}, box)
+	make("UIAspectRatioConstraint", { AspectRatio = 1 }, ring)
+	corner(ring, 999)
+	make("UIStroke", { Color = Color3.fromRGB(255, 241, 201), Thickness = 2 }, ring)
+	for _, rotation in { 0, 60, 120 } do
+		local spoke = bar(box, 0.5, 0.5, 0.006, 0.12, accent, 0.3, rotation)
+		make("UIAspectRatioConstraint", { AspectRatio = 0.05 }, spoke)
+	end
+end
+
 local function genericArt(box: Frame, accent: Color3)
 	for k = 1, 7 do
 		bar(box, k / 8, 0.5, 0.004, 1, LINE, 0.3)
@@ -164,6 +196,9 @@ local function trainingMaps(): { string }
 end
 
 function MapPicker.new(playerGui: PlayerGui)
+	-- wide enough for one card per training map (28 px apart, 20 px margins)
+	local count = #trainingMaps()
+	local holderWidth = math.max(980, count * CARD_W + (count - 1) * 28 + 40)
 	local screen = make("ScreenGui", {
 		Name = "MapPicker",
 		ResetOnSpawn = false,
@@ -185,7 +220,7 @@ function MapPicker.new(playerGui: PlayerGui)
 		Name = "Holder",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(980, 640),
+		Size = UDim2.fromOffset(holderWidth, 640),
 		BackgroundTransparency = 1,
 	}, screen)
 	local scale = make("UIScale", { Scale = 1 }, holder)
@@ -246,7 +281,7 @@ function MapPicker.new(playerGui: PlayerGui)
 		local camera = Workspace.CurrentCamera
 		local height = if camera then camera.ViewportSize.Y else DESIGN_HEIGHT
 		local width = if camera then camera.ViewportSize.X else 1600
-		scale.Scale = math.clamp(math.min(height / DESIGN_HEIGHT, width / 1080), 0.5, 1.5)
+		scale.Scale = math.clamp(math.min(height / DESIGN_HEIGHT, width / (holderWidth + 100)), 0.5, 1.5)
 	end
 	fit()
 	if Workspace.CurrentCamera then

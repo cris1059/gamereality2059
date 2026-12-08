@@ -69,6 +69,37 @@ local MapIntroConfig: { [string]: MapIntro } = {
 			toDegrees = 180,
 		}),
 	}),
+	-- Storm over the spillway: close shots inside the walls and under the lid,
+	-- each from another angle (the north gallery, the dry canal, back from the
+	-- rival's side, low by the point), then the arch dam of the backdrop
+	-- (assets-source/.../hq/fondo_build.py: north, -Z, crest ~330 studs up)
+	-- rising behind the gate houses. Map-local studs (floor = the yard, 0;
+	-- the canal floor is ~-14..-23). A match countdown drops shots from the
+	-- front: the point, the dam and the reveal stay.
+	ElAliviadero = table.freeze({
+		shots = table.freeze({
+			-- Over the gallery's west arm (deck at 21, its cabinets up to 32),
+			-- gliding towards the ramp that drops to the point.
+			shot("galeria", 2.5, 70, V(-175, 39, -134), V(-85, 37, -126), V(0, 6, -10), V(0, 2, 10)),
+			-- Skimming the dry canal eastwards, just over the yard's edge.
+			shot("canal", 2.5, 72, V(-250, 6, 125), V(-150, 5, 122), V(40, -10, 120), V(140, -12, 124)),
+			-- Reverse angle from in front of the rival spawn, back over the yard
+			-- towards the point and the gallery.
+			shot("rival", 2.5, 65, V(250, 30, 80), V(200, 34, 40), V(0, 6, 0), V(-40, 6, -20)),
+			-- Low by the point, looking up past the capture disc at the gallery.
+			shot("punto", 2.5, 66, V(-70, 4, 52), V(-48, 6, 38), V(0, 8, -15), V(0, 16, -70)),
+			-- Low over the point, rising: the dam lifts over the gate houses.
+			shot("presa", 3.2, 62, V(-30, 10, 120), V(10, 38, 50), V(0, 330, -1600), V(0, 260, -1600)),
+		}),
+		reveal = table.freeze({
+			duration = 3.0,
+			fov = 60,
+			radius = 7,
+			height = 1,
+			fromDegrees = 30,
+			toDegrees = 180,
+		}),
+	}),
 }
 
 return table.freeze(MapIntroConfig)

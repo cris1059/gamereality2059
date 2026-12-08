@@ -27,11 +27,13 @@ local MatchConfig = {
 	-- Maps in rotation (models in ServerStorage.Maps or Workspace.MapWorkshop).
 	-- Missing maps are skipped (Plaza Desvelo exists once its GLBs are imported
 	-- and Maps/PlazaDesvelo.Build() has run).
-	Maps = table.freeze({ "PlazaDesvelo", "DistritoNexus" }),
+	Maps = table.freeze({ "PlazaDesvelo", "ElAliviadero", "DistritoNexus" }),
 	-- Where match copies of a map are placed (one slot per running match),
-	-- beyond the city's ground like the map workshop.
-	SlotOrigin = Vector3.new(1600, 40, 2500),
-	SlotSpacing = 1200,
+	-- far past the city and the map workshop (z 2500). Slots are 7000 studs
+	-- apart so each map's backdrop (El Aliviadero's hills reach 3036 studs
+	-- from its centre) never shows another match.
+	SlotOrigin = Vector3.new(0, 40, 14000),
+	SlotSpacing = 7000,
 	Teams = table.freeze({
 		A = table.freeze({ name = "CYAN TEAM", color = Color3.fromRGB(0, 200, 255), brick = BrickColor.new("Cyan") }),
 		B = table.freeze({ name = "MAGENTA TEAM", color = Color3.fromRGB(255, 60, 170), brick = BrickColor.new("Hot pink") }),
@@ -42,15 +44,16 @@ local MatchConfig = {
 	StartingWeapons = table.freeze({ "R2059 Rifle VK-7", "R2059 Pistola Pm-8" }),
 	-- MODO ENTRENAMIENTO (TrainingService): one shared practice copy of this
 	-- map per server, with every weapon on pedestals and practice dummies.
-	-- Slot -1 sits between the map workshop and the match slots (0, 1, ...).
+	-- Its slots are negative, clear of the match slots (0, 1, ...).
 	Training = table.freeze({
 		-- Default map, and every map the training picker offers with the slot
-		-- its shared practice copy uses (slot -1 sits between the workshop and
-		-- the match slots; Plaza Desvelo's skyline needs the room at -2).
+		-- its shared practice copy uses (negative slots, west of the match
+		-- slots and just as far apart).
 		Map = "DistritoNexus",
 		Slot = -1,
 		Maps = table.freeze({
 			table.freeze({ map = "PlazaDesvelo", slot = -2 }),
+			table.freeze({ map = "ElAliviadero", slot = -3 }),
 			table.freeze({ map = "DistritoNexus", slot = -1 }),
 		}),
 		Team = "A",
