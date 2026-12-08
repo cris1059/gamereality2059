@@ -25,7 +25,7 @@ SECTORS = [  # collection, code, export key (same keys as the .rbxlx models)
     ("05 · Spawn A — Oeste", "SA", "SpawnA"), ("06 · Spawn B — Este", "SB", "SpawnB"),
     ("07 · Control central", "PC", "PuntoCentral"), ("08 · Compuertas y servicios", "CS", "Compuertas"),
 ]
-NEON = {"cian": ("Neon_Cian", "56DED8"), "ámbar": ("Neon_Ambar", "FFAC62"),
+NEON = {"cian": ("Neon_Cian", "56DED8"), "ámbar": ("Neon_Ambar", "FFAC62"), "magenta": ("Neon_Magenta", "FF3CAA"),
         "blanco": ("Neon_Blanco", "FFF1C9"), "violeta": ("Neon_Violeta", "B39AC8"),
         "lámpara": ("Neon_Lampara", "E3C49B"), "led": ("Neon_LED", "A9C6D2")}
 ROBLOX_MAT = {"hormigón": "Concrete", "basamento": "Concrete", "mineral": "Concrete", "limo": "Concrete",

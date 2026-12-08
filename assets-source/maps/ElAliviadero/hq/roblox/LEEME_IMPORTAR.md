@@ -71,14 +71,24 @@ El mapa es `ServerStorage.Maps.ElAliviadero` y se juega en **MODO ENTRENAMIENTO*
 
 | Sector | Asset id (Model, paquete) |
 |---|---|
-| AL_ObraCivil | 75624634761981 |
-| AL_Patio | 129635824222511 |
+| AL_ObraCivil | 99882720690561 (v8; antes 75624634761981) |
+| AL_Patio | 132329811121165 (v8; antes 129635824222511) |
 | AL_GaleriaNorte | 98187716605951 |
-| AL_CanalDePurga | 125464627550767 |
+| AL_CanalDePurga | 87907667733964 (v8; antes 125464627550767) |
 | AL_SpawnA | 107394272168876 |
-| AL_SpawnB | 105610577775326 |
+| AL_SpawnB | 116551069018141 (v8; antes 105610577775326) |
 | AL_PuntoCentral | 110270683226046 |
-| AL_Compuertas | 107052416596963 |
+| AL_Compuertas | 126674112931166 (v8; antes 107052416596963) |
 
 Open Cloud no acepta `.rbxmx` como Model, por eso `AL_Colision.rbxmx` no se sube y la capa de juego se reconstruye desde los datos Luau.
 `MontarAliviadero.luau` acepta los dos nombres de ancla (`AL_Ancla_0_<sector>` o `AL_Ancla_0` dentro de `AL_<sector>`). Para montarlo en otro sitio, cambia `ORIGIN`.
+
+## Revisión con los estándares (v8, 2026-12-08)
+Revisado contra `assets-source/maps/ESTANDARES_MAPAS.md`. Cambios en `../../work/arena_layout.py`, regenerado todo (`make_arena_place.py`, `make_arena_blend.py`, `hq_build.py`, `make_collision_rbxmx.py`, `make_collision_luau.py`):
+- **Barandales con colisión desde el suelo:** antes solo chocaba el pasamanos (0,96–1,12 m) y con el deslizamiento (la cadera baja 0,39 m) se podía pasar por debajo. Ahora cada barandal abierto tiene una losa invisible de 0,15 × 1,12 m (pieza con `tag="solo_colision"`: está en la colisión, no en las mallas). Son 20, y siguen siendo 200 sólidos.
+- **Nada flota:** las marcas de nivel (muro norte), las de avenida (canal) y las placas de las compuertas estaban a 8–9 cm de su pared; ahora apoyan en ella.
+- **Simetría especular:** la bomba interior de B era la de A girada, no reflejada (4 sólidos sin gemelo). Ahora `pump(..., flip=-s)` y los 200 sólidos tienen gemelo.
+- **Equipo B en magenta** (`Neon_Magenta`, FF3CAA, el de `MatchConfig.Teams.B`). Antes era ámbar, aunque sus placas de spawn ya eran magenta. El ámbar queda para las lámparas.
+- GLB nuevos: ObraCivil, Patio, CanalDePurga, Compuertas y SpawnB (tabla de arriba). Build con módulos recién copiados.
+- QA en Play: 20 suites, El Aliviadero 13/13 (casos nuevos: gemelo especular, losas de barandal, equipo B magenta, intro reflejada, mapa construido). Rayos a 0,11, 0,31, 0,56 y 0,81 m contra los 20 barandales: 240/240 detenidos. Revisión de piezas aisladas en el `.blend`: 0. Place guardado (versión 202).
+

@@ -74,3 +74,10 @@ Antes de rehacer una versión, respalda la anterior en `_vN/`.
    - lanzar rayos contra barandales, vallas y bajantes, en los dos lados
    - los spawns tienen suelo y espacio libre encima.
 6. Guardar el place, actualizar `LEEME_IMPORTAR.md` (ids, versión y pruebas) y hacer commit.
+
+## 8. Estado de los mapas (2026-12-08)
+| Mapa | Estado | Detalle |
+|---|---|---|
+| FROST//ZERO v3 | Cumple (es la referencia) | `FrostZero/hq/roblox/LEEME_IMPORTAR.md` |
+| El Aliviadero v8 | Cumple | Revisado y corregido: barandales con colisión desde el suelo, marcas pegadas a su pared, bomba de B reflejada y equipo B en magenta. Su flujo es `work/arena_layout.py`, `make_arena_*`, `hq_build.py` y `make_collision_*`. Ver `ElAliviadero/hq/roblox/LEEME_IMPORTAR.md`. |
+| PLAZA DESVELO | Cumple en coherencia y pruebas, no en formato ni diseño | Le faltan la escala estándar, varias cotas, la simetría especular y el flujo de trazado y comprobación. Necesita una v2. Ver `PlazaDesvelo/README.md`. |

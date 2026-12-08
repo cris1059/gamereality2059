@@ -20,6 +20,8 @@ MATS={
     "óxido":("915D50",.44,.76,0,1088),"ocre":("B88F66",.25,.75,0,272),
     "vidrio":("263743",.43,.31,0,272),"marfil":("ECE1C5",.11,.49,0,272),
     "cian":("56DED8",.13,.36,2.0,288),"ámbar":("FFAC62",.16,.39,2.0,288),
+    # team B = MatchConfig.Teams.B (MAGENTA TEAM), as in FROST//ZERO
+    "magenta":("FF3CAA",.13,.36,2.0,288),
     "blanco":("FFF1C9",.1,.38,2.8,288),"violeta":("B39AC8",.10,.45,1.4,288),
     "plataforma":("737782",.35,.73,0,1056),"petróleo":("476A71",.4,.66,0,1088),
     "punto":("4F5964",.55,.55,0,1088),
@@ -66,8 +68,10 @@ def rail(g,name,a,b,*,solid=False,light=None):
         for i in range(n+1):
             p=add(a,scale(d,i/n));box(g,name,add(p,(0,0,.55)),(.13,.13,1.1),"galva",collide=False)
         spar(g,name,add(a,(0,0,.52)),add(b,(0,0,.52)),.075,.09,"acero")
-        # One continuous rail has a simple collision profile.
-        spar(g,name,add(a,(0,0,1.04)),add(b,(0,0,1.04)),.15,.16,"galva",True)
+        spar(g,name,add(a,(0,0,1.04)),add(b,(0,0,1.04)),.15,.16,"galva")
+        # Collision: one invisible slab from the deck to the top rail, so nobody slides or shoots
+        # under it (ESTANDARES_MAPAS: railings collide). No mesh: the HQ rails are the look.
+        spar(g,name,add(a,(0,0,.56)),add(b,(0,0,.56)),.15,1.12,"galva",True)["tag"]="solo_colision"
     if light:
         line(add(a,(0,0,1.04)),add(b,(0,0,1.04)),g,name,light,.085,.06)
 def txt(g,asset,text,pos,normal,size,color="marfil",heading=False):
@@ -110,7 +114,7 @@ for s in (-1,1):
         for yy,z in ((-19.25,-2.0),(-51.8,-2.0)):
             box(LOW,"Ménsulas del canal "+str(s),(s*x,yy,z),(.78,.52,3.95),"hormigón")
     for x in (8,26,44):
-        box(LOW,"Marcas de avenida "+str(s),(s*x,-19.13,-1.40),(7.3,.07,.20),"mineral",collide=False)
+        box(LOW,"Marcas de avenida "+str(s),(s*x,-19.035,-1.40),(7.3,.07,.20),"mineral",collide=False)  # on the wall (y -19)
 for side_y in (-52.15,-19.10):
     ranges=[(-72,-58),(-52,-39),(-34,-19.1),(-9.7,9.7),(19.1,34),(39,52),(58,72)]
     if side_y<-50:ranges=[(-75,75)]
@@ -158,9 +162,10 @@ for x in range(-50,51,5):
     box(HIGH,"Guía luminosa superior",(x,40.8,6.023),(2.6,.10,.035),"violeta" if x%15==0 else "ocre",collide=False)
 
 
-def pump(g,name,x,y,z,angle=0,small=1):
+def pump(g,name,x,y,z,angle=0,small=1,flip=1):
+    """flip=-1 mirrors the pump along its own axis: with angle -θ it is the x -> -x twin of the one at θ."""
     c,s=math.cos(angle),math.sin(angle)
-    def p(a,b,h):return (x+small*(a*c-b*s),y+small*(a*s+b*c),z+small*h)
+    def p(a,b,h):a*=flip;return (x+small*(a*c-b*s),y+small*(a*s+b*c),z+small*h)
     def b(label,a,d,h,ds,mat,coll=True,detail=False):
         box(g,name,p(a,d,h),scale(ds,small),mat,angle,collide=coll,detail=detail)
     b("pedestal",0,0,.24,(5.5,3.25,.48),"hormigón")
@@ -232,7 +237,7 @@ def shed(g,name,x,y,w,d,h,skin,side=1):
 
 
 for s in (-1,1):
-    side="A" if s<0 else "B";gg=WEST if s<0 else EAST; team="cian" if s<0 else "ámbar"
+    side="A" if s<0 else "B";gg=WEST if s<0 else EAST; team="cian" if s<0 else "magenta"
     skin="petróleo" if s<0 else "óxido"; ex=s*86
     # Split the spawn side walls at x=86, with tall interior baffles offset from each exit.
     box(gg,"Muro de fondo "+side,(s*94.4,0,3.25),(1.05,25.6,6.5),"hormigón")
@@ -268,7 +273,7 @@ for s in (-1,1):
         led_trim(COURT,"LED de patio "+side,s*cx,cy,w,d,h)
     for x in (24,31.5,39,47,55.5,64.5):     # flush LED studs between the service-lane dashes
         cyl(COURT,"LED de patio "+side,(s*x,8.0,.006),.09,.012,"led",collide=False)
-    pump(COURT,"Bomba interior "+side,s*26.5,1,0,angle=.12*s)
+    pump(COURT,"Bomba interior "+side,s*26.5,1,0,angle=.12*s,flip=-s)
     pump(COURT,"Bomba de trasvase "+side,s*65.0,-6.0,0,angle=math.pi/2)
     for xx,yy,ww,dd,hh,aa in ((32,12.4,4.25,1.2,1.48,.16),(32,-6.1,4.65,1.22,1.24,-.20),
                                (58,-11.3,4.2,1.2,1.55,.18),(23.9,-12.9,3.5,1.4,1.7,-.17)):
@@ -295,7 +300,7 @@ for k,x in enumerate((-30,0,30),1):
     for s in (-1,1):
         box(PLANT,name,(x+s*12.0,55.0,8),(3.25,7.6,16),"hormigón")
         box(PLANT,name,(x+s*10.4,52.20,6.9),(.48,.67,13.8),"galva",collide=False)
-        box(PLANT,name,(x+s*12.0,51.06,7.75),(3.03,.12,.53),"mineral",collide=False)
+        box(PLANT,name,(x+s*12.0,51.14,7.75),(3.03,.12,.53),"mineral",collide=False)  # on the pier face (y 51.2)
     for n in range(9):
         box(PLANT,name,(x,53.12,1.05+n*1.45),(19.6,.58,.54),"chapa",collide=False)
     box(PLANT,name,(x,54,15.35),(27.5,7.5,1.6),"mineral")
@@ -314,14 +319,14 @@ for s in (-1,1):
         box(PLANT,"Contrafuertes de ribera",(s*x,-55.8,2.4),(2.4,4.2,4.8),"hormigón")
     for k in range(4):
         xx=s*(76+k*4.4)
-        box(CIV,"Marcas de nivel",(xx,58.98,6.3),(3.2,.06,.35),"mineral",collide=False)
+        box(CIV,"Marcas de nivel",(xx,59.07,6.3),(3.2,.06,.35),"mineral",collide=False)  # on the wall (y 59.1)
 for x in (-72,-46,-17,17,46,72):
     box(PLANT,"Pantalla de ribera",(x,-57.55,3.2),(18.5,1.3,6.4),"basamento")
     for k in range(7):
         box(PLANT,"Lamas de ribera",(x+(k-3)*2.52,-56.78,4.2),(1.78,.19,2.6),"chapa",collide=False,detail=True)
 
 
-for s,gr,letter,accent in ((-1,WEST,"A","cian"),(1,EAST,"B","ámbar")):
+for s,gr,letter,accent in ((-1,WEST,"A","cian"),(1,EAST,"B","magenta")):
     txt(gr,"Insignia en solera "+letter,letter,(s*86,0,.032),(0,0,1),4.3,accent,heading=True)
     for yy in (-7.5,7.5):
         for j in range(5):

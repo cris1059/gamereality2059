@@ -47,7 +47,7 @@ def part_properties(o,pos,dims,basis,mat,kind="box",coll=True,alpha=0):
         ax=(u,w,A.scale(v,-1));size=(dims[0],dims[2],dims[1])
     frame(o,"CFrame",posvec(pos),*ax);vec(o,"size",A.scale(size,A.STUD))
     bprop(o,"Anchored",True);bprop(o,"CanCollide",coll);bprop(o,"CanQuery",coll);bprop(o,"CanTouch",False)
-    bprop(o,"CastShadow",alpha==0 and mat not in ("cian","ámbar","blanco","violeta","lámpara","led"))
+    bprop(o,"CastShadow",alpha==0 and mat not in ("cian","ámbar","magenta","blanco","violeta","lámpara","led"))
     prop(o,"float","Transparency",alpha)
     prop(o,"Color3uint8","Color3uint8",rgbhex(A.MATS[mat][0]))
     prop(o,"token","Material",A.MATS[mat][4])
@@ -76,12 +76,12 @@ for p in A.PARTS:
     if k not in assets:assets[k]=item(groups[p['group']],"Model",p['asset'])
     counts[k]=counts.get(k,0)+1
     o=item(assets[k],"Part",f"{counts[k]:03d} {p['mat']}")
-    part_properties(o,p['p'],p['d'],p['basis'],p['mat'],p['kind'],p['collide'])
+    part_properties(o,p['p'],p['d'],p['basis'],p['mat'],p['kind'],p['collide'],1 if p['tag']=='solo_colision' else 0)
 for sp in A.SPAWNS:
     left=sp['team']=="A";col=23 if left else 106
     o=item(groups[A.WEST if left else A.EAST],"SpawnLocation",f"Spawn_{sp['team']}_{sp['index']:02}")
     part_properties(o,(sp['pos'][0],sp['pos'][1],.012),(2.18,1.72,.10),A.yaw(-math.pi/2 if left else math.pi/2),
-                    "cian" if left else "ámbar",coll=True,alpha=1)
+                    "cian" if left else "magenta",coll=True,alpha=1)
     bprop(o,"Neutral",False);bprop(o,"Enabled",True);bprop(o,"AllowTeamChangeOnTouch",False)
     prop(o,"int","Duration",1);prop(o,"int","TeamColor",col)
 zone=item(groups[A.POINT],"Part","Volumen")

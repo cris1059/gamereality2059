@@ -52,6 +52,7 @@ local MATS = {
 	Neon_Cian = { material = Enum.Material.Neon, color = Color3.fromHex("56DED8"), neon = true },
 	Neon_LED = { material = Enum.Material.Neon, color = Color3.fromHex("A9C6D2"), neon = true },
 	Neon_Lampara = { material = Enum.Material.Neon, color = Color3.fromHex("E3C49B"), neon = true },
+	Neon_Magenta = { material = Enum.Material.Neon, color = Color3.fromHex("FF3CAA"), neon = true },
 	Neon_Violeta = { material = Enum.Material.Neon, color = Color3.fromHex("B39AC8"), neon = true },
 }
 

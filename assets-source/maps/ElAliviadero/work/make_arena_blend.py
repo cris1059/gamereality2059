@@ -55,7 +55,13 @@ def mesh_data(p):
 
 
 by=defaultdict(list); collision_v=[];collision_f=[]
-for p in A.PARTS:by[p['group'],p['asset']].append(p)
+for p in A.PARTS:
+    if p['tag']=='solo_colision':
+        # Invisible collision (railing slabs): only in the route check, no mesh.
+        vs,fs=mesh_data(p);offset=len(collision_v);collision_v.extend(vs)
+        collision_f.extend(tuple(offset+k for k in f) for f in fs)
+        continue
+    by[p['group'],p['asset']].append(p)
 for (group,name),parts in by.items():
     verts=[];faces=[];slots=[];matnames=[]
     for p in parts:

@@ -1,0 +1,166 @@
+--!strict
+
+-- PLAZA DESVELO: its generated data (Maps/PlazaDesveloData), how the game
+-- offers it (MapsConfig, MatchConfig, MapIntroConfig) and, once built, the map
+-- in ServerStorage.Maps.PlazaDesvelo. It predates the map standard
+-- (assets-source/maps/ESTANDARES_MAPAS.md): 3 studs per metre, 96 x 64 m, one
+-- floor and not mirror-symmetric. These cases pin what it does follow.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
+local MapsConfig = require(root.Config.MapsConfig)
+local MatchConfig = require(root.Config.MatchConfig)
+local MapIntroConfig = require(root.Config.MapIntroConfig)
+local Data = require(script.Parent.Parent.Maps.PlazaDesveloData)
+local PlazaDesvelo = require(script.Parent.Parent.Maps.PlazaDesvelo)
+
+local PlazaDesveloTests = {}
+
+local function expect(condition: boolean, message: string)
+	if not condition then
+		error("Plaza Desvelo test failed: " .. message, 2)
+	end
+end
+
+local function inside(point: Vector3, margin: number): boolean
+	local half = Data.Footprint / 2
+	return math.abs(point.X) <= half.X + margin and math.abs(point.Z) <= half.Z + margin
+end
+
+local function same(a: Color3, b: Color3): boolean
+	return math.abs(a.R - b.R) < 0.01 and math.abs(a.G - b.G) < 0.01 and math.abs(a.B - b.B) < 0.01
+end
+
+function PlazaDesveloTests.run(): { passed: number, total: number }
+	local passed = 0
+	local total = 0
+	local function case(name: string, body: () -> ())
+		total += 1
+		local ok, problem = pcall(body)
+		if ok then
+			passed += 1
+		else
+			warn("[REALITY 2059] Plaza Desvelo / " .. name .. ": " .. tostring(problem))
+		end
+	end
+
+	case("data: scale, footprint and counts", function()
+		expect(Data.StudsPerMetre == 3, "3 studs per metre")
+		expect(Data.Footprint.X == 288 and Data.Footprint.Z == 192, "96 x 64 m")
+		expect(#Data.Walls > 50 and #Data.Floors > 10, "walls and floors")
+		expect(#Data.LowCover > 0 and #Data.HighCover > 0, "low and high cover")
+		expect(#Data.Lights > 0, "lights")
+	end)
+
+	case("solids inside the footprint and under the lid", function()
+		for _, list in { Data.Walls, Data.Floors, Data.LowCover, Data.HighCover, Data.Props } :: { any } do
+			for index, b in list do
+				expect(inside(Vector3.new(b[1], 0, b[3]), 2), "box " .. index .. " outside the footprint")
+				expect(b[4] > 0 and b[5] > 0 and b[6] > 0, "box " .. index .. " has no size")
+				expect(b[2] + b[5] / 2 <= Data.WallHeight + 0.01, "box " .. index .. " pokes through the lid")
+			end
+		end
+	end)
+
+	case("five spawns a side, A west and B east, facing the centre", function()
+		for team, sign in { A = -1, B = 1 } do
+			local info = (Data.Spawns :: any)[team]
+			expect(info ~= nil and #info.points == 5, "team " .. team .. " needs 5 spawns")
+			expect(info.facing:Dot(Vector3.new(-sign, 0, 0)) > 0.99, "team " .. team .. " faces the centre")
+			for _, p in info.points do
+				expect(inside(Vector3.new(p[1], p[2], p[3]), 0) and math.abs(p[2]) < 0.01, "spawn on the floor")
+				expect(math.sign(p[1]) == sign and math.abs(p[1]) > 100, "team " .. team .. " spawns at its own end")
+			end
+		end
+	end)
+
+	case("capture zone in the middle", function()
+		expect(Data.Capture.center.Magnitude < 0.01, "capture at the centre")
+		expect(Data.Capture.radius > 10 and Data.Capture.radius < 30, "radius about 6 m")
+	end)
+
+	case("team trims in the game's team colours (A cyan west, B magenta east)", function()
+		expect(same(PlazaDesvelo.TeamColors.A, MatchConfig.Teams.A.color), "team A's colour")
+		expect(same(PlazaDesvelo.TeamColors.B, MatchConfig.Teams.B.color), "team B's colour")
+		-- a stand-in map: one trim of each side and a mesh that is not a trim
+		local map = Instance.new("Model")
+		local visual = Instance.new("Folder")
+		visual.Name = "Visual"
+		visual.Parent = map
+		local west = Instance.new("Part")
+		west.Name = "PD__Equipo_O__Su011"
+		west.Parent = visual
+		local east = Instance.new("Part")
+		east.Name = "PD__Equipo_E__Su009"
+		east.Parent = visual
+		local other = Instance.new("Part")
+		other.Name = "PD__Charco__Su005"
+		other.Color = Color3.fromRGB(1, 2, 3)
+		other.Parent = visual
+		expect(PlazaDesvelo.PaintTeams(map) == 2, "two trims painted")
+		expect(same(west.Color, MatchConfig.Teams.A.color) and west.Material == Enum.Material.Neon, "west trim: team A neon")
+		expect(same(east.Color, MatchConfig.Teams.B.color) and east.Material == Enum.Material.Neon, "east trim: team B neon")
+		expect(other.Color == Color3.fromRGB(1, 2, 3), "other meshes left alone")
+		map:Destroy()
+	end)
+
+	case("offered in matches and training, with the hack console on the plaza", function()
+		local info = (MapsConfig.Maps :: any).PlazaDesvelo
+		expect(info ~= nil and info.id == "plaza_desvelo", "MapsConfig entry")
+		expect((MapsConfig.Lighting :: any)[info.lighting] ~= nil, "its lighting preset")
+		expect(table.find(MapsConfig.Order, "PlazaDesvelo") ~= nil, "in the picker's order")
+		expect(table.find(MatchConfig.Maps, "PlazaDesvelo") ~= nil, "in the match rotation")
+		local mine = nil
+		for _, entry in MatchConfig.Training.Maps do
+			if entry.map == "PlazaDesvelo" then
+				mine = entry.slot
+			end
+		end
+		expect(mine ~= nil and mine < 0, "a training slot of its own")
+		local props = info.props
+		expect(props ~= nil and #props == 1 and props[1].prop == "HackConsole", "one hack console")
+		local at = props[1].position
+		expect(Vector3.new(at.X, 0, at.Z).Magnitude < Data.Capture.radius, "the console inside the zone")
+	end)
+
+	case("intro: shots inside the map, under the facades", function()
+		local spec = (MapIntroConfig :: any).PlazaDesvelo
+		expect(spec ~= nil and #spec.shots > 0, "intro shots")
+		for _, item in spec.shots do
+			for _, v in { item.from, item.to } do
+				expect(inside(v, 0) and v.Y >= 0 and v.Y <= 40, item.name .. " out of the map")
+			end
+		end
+	end)
+
+	-- The built map (only once its models are inserted and Build() has run).
+	local maps = ServerStorage:FindFirstChild("Maps")
+	local built = maps and maps:FindFirstChild("PlazaDesvelo")
+	if built then
+		case("built map: meshes, team trims, collision, spawns, zone", function()
+			local visual = built:FindFirstChild("Visual")
+			expect(visual ~= nil and #visual:GetChildren() > 400, "Visual meshes")
+			local trims = { A = 0, B = 0 }
+			for _, part in visual:GetDescendants() do
+				if part:IsA("BasePart") then
+					expect(not part.CanCollide and not part.CanQuery, part:GetFullName() .. " must not collide")
+					if string.match(part.Name, "^PD__Equipo_O__") then
+						trims.A += 1
+						expect(same(part.Color, MatchConfig.Teams.A.color), part.Name .. " in team A's colour")
+					elseif string.match(part.Name, "^PD__Equipo_E__") then
+						trims.B += 1
+						expect(same(part.Color, MatchConfig.Teams.B.color), part.Name .. " in team B's colour")
+					end
+				end
+			end
+			expect(trims.A > 0 and trims.B > 0, "both team trims")
+			expect(#built.Spawns.TeamA:GetChildren() == 5 and #built.Spawns.TeamB:GetChildren() == 5, "spawn pads")
+			expect(built.Objectives:FindFirstChild("CaptureZone") ~= nil, "capture zone")
+		end)
+	end
+
+	return { passed = passed, total = total }
+end
+
+return PlazaDesveloTests

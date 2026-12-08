@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
 local MapsConfig = require(root.Config.MapsConfig)
 local MatchConfig = require(root.Config.MatchConfig)
+local MapIntroConfig = require(root.Config.MapIntroConfig)
+local MapIntroShots = require(root.Intro.MapIntroShots)
 local Data = require(script.Parent.Parent.Maps.ElAliviaderoData)
 local ElAliviadero = require(script.Parent.Parent.Maps.ElAliviadero)
 
@@ -49,6 +51,51 @@ function ElAliviaderoTests.run(): { passed: number, total: number }
 			expect(inside(solid.cframe.Position, 2), "solid " .. index .. " outside the footprint")
 			expect(solid.size.X > 0 and solid.size.Y > 0 and solid.size.Z > 0, "solid " .. index .. " has no size")
 		end
+	end)
+
+	case("mirror-symmetric: every solid has its west-east twin", function()
+		local index = {}
+		local function key(p: Vector3): string
+			return string.format("%d,%d,%d", math.round(p.X * 10), math.round(p.Y * 10), math.round(p.Z * 10))
+		end
+		for _, solid in Data.Solids :: { any } do
+			index[key(solid.cframe.Position)] = true
+		end
+		for i, solid in Data.Solids :: { any } do
+			local p = solid.cframe.Position
+			expect(index[key(Vector3.new(-p.X, p.Y, p.Z))] == true, "solid " .. i .. " has no twin")
+		end
+	end)
+
+	case("railings collide from the deck up (nobody slides or shoots under them)", function()
+		-- every open railing is one invisible slab 0.15 m thick and 1.12 m (4 studs) tall
+		local slabs = 0
+		for _, solid in Data.Solids :: { any } do
+			local s = solid.size
+			if math.abs(s.Y - 4) < 0.01 and math.abs(s.Z - 0.536) < 0.01 and s.X > 10 then
+				slabs += 1
+			end
+		end
+		expect(slabs >= 20, "railing slabs, got " .. slabs)
+	end)
+
+	case("team trims: cyan for A, magenta for B (MatchConfig.Teams)", function()
+		local materials = Data.Materials :: any
+		local function same(a: Color3, b: Color3): boolean
+			return math.abs(a.R - b.R) < 0.02 and math.abs(a.G - b.G) < 0.02 and math.abs(a.B - b.B) < 0.02
+		end
+		expect(materials.Neon_Magenta ~= nil and materials.Neon_Magenta.neon == true, "Neon_Magenta is neon")
+		expect(same(materials.Neon_Magenta.color, MatchConfig.Teams.B.color), "team B's neon is the team's magenta")
+	end)
+
+	case("intro: inside the map, reflected west-east for team B", function()
+		local spec = (MapIntroConfig :: any).ElAliviadero
+		expect(spec ~= nil and spec.pointSymmetric ~= true, "authored, mirror-symmetric intro")
+		local floor = Vector3.new(0, 40, 14000)
+		local west = MapIntroShots.authored(spec, floor, false, nil)
+		local east = MapIntroShots.authored(spec, floor, true, nil)
+		local a, b = west[1].from - floor, east[1].from - floor
+		expect(math.abs(a.X + b.X) < 1e-3 and math.abs(a.Z - b.Z) < 1e-3 and math.abs(a.Y - b.Y) < 1e-3, "east = west reflected X -> -X")
 	end)
 
 	case("five spawns a side, on the floor, facing the point", function()

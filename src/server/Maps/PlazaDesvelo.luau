@@ -98,9 +98,19 @@ local function anchorsOf(holder: Instance): (BasePart?, BasePart?, BasePart?)
 	return a0, ax, an
 end
 
+-- Team trims: the floor marks by each spawn glow in the game's team colours
+-- (MatchConfig.Teams: A cyan in the west, B magenta in the east), as in every
+-- map (assets-source/maps/ESTANDARES_MAPAS.md). The Blender export had them
+-- the other way round in muted plastic (west orange, east teal).
+PlazaDesvelo.TeamColors = { A = Color3.fromRGB(0, 200, 255), B = Color3.fromRGB(255, 60, 170) }
+local TEAM_TRIM = { Equipo_O = "A", Equipo_E = "B" }
+
 local function paint(part: BasePart)
 	local key = string.match(part.Name, "^PD__(.-)__")
-	local info = key and (Data.Materials :: any)[key]
+	local team = key and TEAM_TRIM[key]
+	local info = if team
+		then { color = (PlazaDesvelo.TeamColors :: any)[team], material = Enum.Material.Neon, transparency = 0, reflectance = 0 }
+		else key and (Data.Materials :: any)[key]
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
@@ -120,6 +130,26 @@ local function paint(part: BasePart)
 			child:Destroy()
 		end
 	end
+end
+
+-- Repaints the team trims of an already built map (no re-import needed).
+-- Returns the parts painted.
+function PlazaDesvelo.PaintTeams(map: Instance): number
+	local painted = 0
+	local visual = map:FindFirstChild("Visual")
+	if not visual then
+		return 0
+	end
+	for _, part in visual:GetDescendants() do
+		if part:IsA("BasePart") then
+			local key = string.match(part.Name, "^PD__(.-)__")
+			if key and TEAM_TRIM[key] then
+				paint(part)
+				painted += 1
+			end
+		end
+	end
+	return painted
 end
 
 -- Moves the meshes of one imported GLB into `visual`, undoing whatever
