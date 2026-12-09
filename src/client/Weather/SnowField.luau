@@ -5,7 +5,9 @@
 -- the gusts MapWeather passes to Update:
 -- * flakes, in a grid of square cells that follows the camera;
 -- * wisps of blown snow low over the open cells (`snow.drift`);
--- * faint veils of snow past the near yards (`snow.veils`).
+-- * faint veils of snow past the near yards (`snow.veils`);
+-- * thick fog banks only far away (`snow.banks`), locked to rings around the
+--   camera so they never come near.
 -- Each cell's flakes die on the highest surface they pass over: the cell's
 -- own and those downwind as far as the wind can carry them (found once per
 -- world cell with raycasts against the map's collision). So it never snows
@@ -44,7 +46,7 @@ local WISP_DRAG = 3
 local VEIL_DRAG = 0.5
 
 type Cell = { part: Part, emitter: ParticleEmitter, driftPart: Part?, drift: ParticleEmitter? }
-type Veil = { part: Part, emitter: ParticleEmitter, angle: number }
+type Veil = { part: Part, emitter: ParticleEmitter, angle: number, radius: number }
 
 local function cellKey(position: Vector3, cell: number): Vector3
 	return Vector3.new(math.floor(position.X / cell + 0.5), 0, math.floor(position.Z / cell + 0.5))
@@ -103,9 +105,11 @@ function SnowField.new(preset: any, quality: number, folder: Instance, geometry:
 		_queued = {} :: { [Vector3]: boolean },
 		_cells = {} :: { Cell },
 		_veils = {} :: { Veil },
+		_banks = {} :: { Veil },
 		_origin = nil :: Vector3?,
 		_height = math.huge,
 		_push = Vector3.zero,
+		_seeded = false,
 	}, SnowField)
 	self._folder.Name = "Nieve"
 	self._params.FilterType = Enum.RaycastFilterType.Include
@@ -200,7 +204,37 @@ function SnowField:_build()
 			emitter.Rate = veils.rate * math.max(0.5, self._quality)
 			emitter.Parent = part
 			part.Parent = self._folder
-			table.insert(self._veils, { part = part, emitter = emitter, angle = (index - 1) / veils.count * 2 * math.pi })
+			table.insert(self._veils, { part = part, emitter = emitter, angle = (index - 1) / veils.count * 2 * math.pi, radius = veils.radius })
+		end
+	end
+	local banks = snow.banks
+	if banks then
+		for ringIndex, ring in banks.rings do
+			for index = 1, ring.count do
+				local part = invisiblePart("Banco", Vector3.new(70, 24, 70))
+				local emitter = Instance.new("ParticleEmitter")
+				emitter.Name = "Banco"
+				emitter.Texture = self._textures.wisp or self._textures.flake
+				emitter.Orientation = Enum.ParticleOrientation.FacingCamera
+				emitter.Shape = Enum.ParticleEmitterShape.Box
+				emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+				emitter.Speed = NumberRange.new(0, 1.5)
+				-- they move with the ring, so they stay far while the camera runs
+				emitter.LockedToPart = true
+				emitter.Lifetime = banks.lifetime
+				emitter.Size = NumberSequence.new(ring.size, ring.size * banks.shrink)
+				emitter.Rotation = NumberRange.new(0, 360)
+				emitter.RotSpeed = NumberRange.new(-2, 2)
+				emitter.Transparency = fade(ring.transparency, 0.3, 0.3)
+				emitter.Color = ColorSequence.new(banks.color)
+				emitter.LightInfluence = 1
+				emitter.Rate = banks.rate * math.max(0.5, self._quality)
+				emitter.Parent = part
+				part.Parent = self._folder
+				-- staggered rings, so the gaps of one are covered by the other
+				local angle = (index - 1 + 0.5 * (ringIndex - 1)) / ring.count * 2 * math.pi
+				table.insert(self._banks, { part = part, emitter = emitter, angle = angle, radius = ring.radius })
+			end
 		end
 	end
 end
@@ -327,11 +361,18 @@ function SnowField:Update(camera: CFrame, intensity: number, wind: Vector3)
 			veil.emitter.Acceleration = push * VEIL_DRAG
 		end
 	end
-	local veils = snow.veils
-	if veils then
-		for _, veil in self._veils do
-			local offset = Vector3.new(math.cos(veil.angle), 0, math.sin(veil.angle)) * veils.radius
-			veil.part.CFrame = CFrame.new(position.X + offset.X, self._floorY + veils.height, position.Z + offset.Z)
+	for _, list in { { self._veils, snow.veils }, { self._banks, snow.banks } } do
+		local spec = list[2]
+		for _, veil in list[1] :: { Veil } do
+			local offset = Vector3.new(math.cos(veil.angle), 0, math.sin(veil.angle)) * veil.radius
+			veil.part.CFrame = CFrame.new(position.X + offset.X, self._floorY + spec.height, position.Z + offset.Z)
+		end
+	end
+	if not self._seeded then
+		-- the far fog is there from the first frame, not built up over seconds
+		self._seeded = true
+		for _, bank in self._banks do
+			bank.emitter:Emit(8)
 		end
 	end
 end
@@ -345,6 +386,7 @@ function SnowField:Destroy()
 	self._folder:Destroy()
 	self._cells = {}
 	self._veils = {}
+	self._banks = {}
 end
 
 return SnowField

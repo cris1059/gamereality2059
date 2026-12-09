@@ -177,7 +177,8 @@ local MapsConfig = {
 		-- about 6° over the horizon (17:18): warm light and long shadows, a
 		-- blue-to-rose sky. A light blizzard: the cold grey-lilac haze keeps
 		-- the yards clear and softens the far towers, the wind farm and the
-		-- hills (with SnowField's gusts and veils, WeatherConfig.ventisca).
+		-- hills; the thick fog far away is SnowField's fog banks
+		-- (WeatherConfig.ventisca): more Density hazed the middle distance.
 		-- The warmth is in the sun only: a warm haze turned the whole map pink
 		-- (tuned in Studio, 2026-12-08).
 		tarde_polar = table.freeze({
@@ -196,12 +197,12 @@ local MapsConfig = {
 				FogEnd = 100000,
 			}),
 			atmosphere = table.freeze({
-				Density = 0.4,
+				Density = 0.44,
 				Offset = 0.12,
 				Color = Color3.fromRGB(186, 190, 204),
 				Decay = Color3.fromRGB(150, 140, 158),
 				Glare = 0.35,
-				Haze = 2.1,
+				Haze = 2.6,
 			}),
 			bloom = table.freeze({ Intensity = 0.45, Size = 22, Threshold = 1.9 }),
 			colorCorrection = table.freeze({

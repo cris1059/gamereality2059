@@ -175,6 +175,22 @@ return table.freeze({
 					transparency = 0.9,
 					color = Color3.fromRGB(222, 226, 238),
 				}),
+				-- Thick fog banks only far away: two rings around the camera,
+				-- locked to their emitters so they stay far while you run. The
+				-- yards stay sharp; past ~200 studs the station fades to
+				-- silhouettes and the backdrop into the fog (Atmosphere alone
+				-- would haze the middle distance too).
+				banks = table.freeze({
+					height = 30, -- over the floor
+					rate = 1.1,
+					lifetime = NumberRange.new(8, 11),
+					shrink = 0.25, -- end size, as a share of the start size
+					color = Color3.fromRGB(196, 196, 212),
+					rings = table.freeze({
+						table.freeze({ count = 20, radius = 210, size = 140, transparency = 0.76 }),
+						table.freeze({ count = 24, radius = 300, size = 190, transparency = 0.64 }),
+					}),
+				}),
 			}),
 			wind = table.freeze({
 				direction = Vector3.new(-0.8, 0, 0.6), -- off the glacier, toward the crevasse

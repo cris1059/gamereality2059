@@ -150,6 +150,11 @@ function FrostZeroTests.run(): { passed: number, total: number }
 		local snow = weather.snow
 		expect(snow.drift ~= nil and snow.veils ~= nil and weather.wind.globalWind > 0, "a blizzard: wind, blown snow and veils")
 		expect(snow.flakesPerCell <= 30 and snow.drift.transparency >= 0.8 and snow.veils.transparency >= 0.85, "light: never a white screen")
+		-- thick fog only far away: every bank ring well past the yards
+		expect(snow.banks ~= nil and #snow.banks.rings > 0, "fog banks far away")
+		for _, ring in snow.banks.rings do
+			expect(ring.radius - ring.size / 2 >= 120, "a fog bank ring reaches near the camera (" .. ring.radius .. ")")
+		end
 		expect(table.find(MapsConfig.Order, "FrostZero") ~= nil, "in the picker's order")
 		expect(table.find(MatchConfig.Maps, "FrostZero") ~= nil, "in the match rotation")
 		local mine = nil

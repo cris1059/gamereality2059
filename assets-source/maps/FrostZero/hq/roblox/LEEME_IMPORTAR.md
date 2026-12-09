@@ -45,6 +45,7 @@ Desde la v3 cada sector contiene las dos mitades completas. `Build()` ya no clon
   - **Copos:** más densos, inclinados por el viento y con ráfagas. Mueren en la superficie más alta que cruzan a favor del viento, así no entran bajo techo.
   - **Nieve levantada:** ráfagas bajas que solo salen sobre celdas abiertas y viven poco, para no llegar a una pared.
   - **Velos:** velos tenues a media distancia.
+  - **Bancos de niebla:** niebla espesa solo a lo lejos. Son dos anillos, a 210 y 300 studs de la cámara, fijados a ella para que la niebla nunca se acerque al correr. Con más `Density` en Atmosphere también se empañaba la media distancia.
   - **Cielo:** nubes rotas.
   - **Balizas:** rojas, parpadean.
 - Intro: `MapIntroConfig.FrostZero`. Es especular: el equipo B ve las mismas tomas reflejadas oeste-este.
