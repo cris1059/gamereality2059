@@ -48,13 +48,20 @@ local MatchConfig = {
 	Training = table.freeze({
 		-- Default map, and every map the training picker offers with the slot
 		-- its shared practice copy uses (negative slots, west of the match
-		-- slots and just as far apart).
+		-- slots and just as far apart). An entry with a `variant` is a card of
+		-- its own (`key`, what the picker sends) on that map: "hack" plays the
+		-- PROVISIONAL hack round there (MapEventsConfig), with its events.
 		Map = "DistritoNexus",
 		Slot = -1,
 		Maps = table.freeze({
 			table.freeze({ map = "PlazaDesvelo", slot = -2 }),
 			table.freeze({ map = "ElAliviadero", slot = -3 }),
 			table.freeze({ map = "FrostZero", slot = -4 }),
+			table.freeze({
+				key = "FrostZero_Hack", map = "FrostZero", slot = -5, variant = "hack",
+				label = "HACK · TEST",
+				description = "Provisional hack round: 5 min, a SUPER VENTISCA every 1:30 to hack the console unseen; at 5:00 the VENTISCA CRÍTICA stays until it is hacked.",
+			}),
 			table.freeze({ map = "DistritoNexus", slot = -1 }),
 		}),
 		Team = "A",

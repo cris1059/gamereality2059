@@ -68,7 +68,9 @@ local MapsConfig = {
 			-- assets-source/maps/FrostZero/planos show the earlier clear morning.
 			lighting = "tarde_polar",
 			weather = "ventisca",
-			mode = "ZONE CONTROL",
+			-- PROVISIONAL: its matches play the hack mode with map events
+			-- (MapEventsConfig); the capture zone stays in the data.
+			mode = "HACK (TEST)",
 			size = "192 × 120",
 			district = "GLACIUS STATION · POLAR DRILL SITE",
 			description = "An open-air drilling station on the ice cap. Take the derrick in the middle: over the glacier shelf and its refinery, through the yards past HAB-3, or low along the crevasse.",

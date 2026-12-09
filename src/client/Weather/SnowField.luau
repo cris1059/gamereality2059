@@ -7,7 +7,9 @@
 -- * wisps of blown snow low over the open cells (`snow.drift`);
 -- * faint veils of snow past the near yards (`snow.veils`);
 -- * thick fog banks only far away (`snow.banks`), locked to rings around the
---   camera so they never come near.
+--   camera so they never come near;
+-- * in a map event's storm (SetStorm, WeatherConfig `.storm`), close banks
+--   of blowing snow, more flakes and a stronger wind.
 -- Each cell's flakes die on the highest surface they pass over: the cell's
 -- own and those downwind as far as the wind can carry them (found once per
 -- world cell with raycasts against the map's collision). So it never snows
@@ -46,7 +48,7 @@ local WISP_DRAG = 3
 local VEIL_DRAG = 0.5
 
 type Cell = { part: Part, emitter: ParticleEmitter, driftPart: Part?, drift: ParticleEmitter? }
-type Veil = { part: Part, emitter: ParticleEmitter, angle: number, radius: number }
+type Veil = { part: Part, emitter: ParticleEmitter, angle: number, radius: number, rate: number? }
 
 local function cellKey(position: Vector3, cell: number): Vector3
 	return Vector3.new(math.floor(position.X / cell + 0.5), 0, math.floor(position.Z / cell + 0.5))
@@ -96,8 +98,19 @@ function SnowField.new(preset: any, quality: number, folder: Instance, geometry:
 		_count = snow.grids[tier] :: number,
 		_floorY = floorY,
 		_wind = if direction.Magnitude > 1e-3 then direction.Unit else Vector3.zero,
-		-- the fastest the wind carries anything sideways (studs/s)
+		-- the fastest the wind carries anything sideways (studs/s); a storm
+		-- raises it (SetStorm)
 		_maxWind = wind.globalWind + wind.base + wind.gust,
+		_calmWind = wind.globalWind + wind.base + wind.gust,
+		_stormWind = if preset.storm
+			then (preset.storm.globalWind or wind.globalWind) + (wind.base + wind.gust) * (preset.storm.gust or 1)
+			else wind.globalWind + wind.base + wind.gust,
+		-- MAP EVENTS: the preset's storm (WeatherConfig .storm) and its level
+		_storm = preset.storm,
+		_stormBanks = {} :: { Veil },
+		_stormLevel = 0,
+		_stormUntil = 0,
+		_intensity = 1,
 		_folder = Instance.new("Folder"),
 		_params = RaycastParams.new(),
 		_covers = {} :: { [Vector3]: number },
@@ -207,34 +220,43 @@ function SnowField:_build()
 			table.insert(self._veils, { part = part, emitter = emitter, angle = (index - 1) / veils.count * 2 * math.pi, radius = veils.radius })
 		end
 	end
-	local banks = snow.banks
-	if banks then
-		for ringIndex, ring in banks.rings do
-			for index = 1, ring.count do
-				local part = invisiblePart("Banco", Vector3.new(70, 24, 70))
-				local emitter = Instance.new("ParticleEmitter")
-				emitter.Name = "Banco"
-				emitter.Texture = self._textures.wisp or self._textures.flake
-				emitter.Orientation = Enum.ParticleOrientation.FacingCamera
-				emitter.Shape = Enum.ParticleEmitterShape.Box
-				emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-				emitter.Speed = NumberRange.new(0, 1.5)
-				-- they move with the ring, so they stay far while the camera runs
-				emitter.LockedToPart = true
-				emitter.Lifetime = banks.lifetime
-				emitter.Size = NumberSequence.new(ring.size, ring.size * banks.shrink)
-				emitter.Rotation = NumberRange.new(0, 360)
-				emitter.RotSpeed = NumberRange.new(-2, 2)
-				emitter.Transparency = fade(ring.transparency, 0.3, 0.3)
-				emitter.Color = ColorSequence.new(banks.color)
-				emitter.LightInfluence = 1
-				emitter.Rate = banks.rate * math.max(0.5, self._quality)
-				emitter.Parent = part
-				part.Parent = self._folder
-				-- staggered rings, so the gaps of one are covered by the other
-				local angle = (index - 1 + 0.5 * (ringIndex - 1)) / ring.count * 2 * math.pi
-				table.insert(self._banks, { part = part, emitter = emitter, angle = angle, radius = ring.radius })
-			end
+	if snow.banks then
+		self:_buildBanks(snow.banks, self._banks, 1)
+	end
+	-- the storm's close banks, idle (Rate 0) until SetStorm
+	if self._storm and self._storm.banks then
+		self:_buildBanks(self._storm.banks, self._stormBanks, 0)
+	end
+end
+
+-- Rings of fog banks around the camera; `level` scales their rate.
+function SnowField:_buildBanks(banks: any, list: { Veil }, level: number)
+	local rate = banks.rate * math.max(0.5, self._quality)
+	for ringIndex, ring in banks.rings do
+		for index = 1, ring.count do
+			local part = invisiblePart("Banco", Vector3.new(math.min(70, ring.size / 2), math.min(24, banks.height * 0.8), math.min(70, ring.size / 2)))
+			local emitter = Instance.new("ParticleEmitter")
+			emitter.Name = "Banco"
+			emitter.Texture = self._textures.wisp or self._textures.flake
+			emitter.Orientation = Enum.ParticleOrientation.FacingCamera
+			emitter.Shape = Enum.ParticleEmitterShape.Box
+			emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+			emitter.Speed = NumberRange.new(0, 1.5)
+			-- they move with the ring, so they keep their distance while the camera runs
+			emitter.LockedToPart = true
+			emitter.Lifetime = banks.lifetime
+			emitter.Size = NumberSequence.new(ring.size, ring.size * banks.shrink)
+			emitter.Rotation = NumberRange.new(0, 360)
+			emitter.RotSpeed = NumberRange.new(-2, 2)
+			emitter.Transparency = fade(ring.transparency, 0.3, 0.3)
+			emitter.Color = ColorSequence.new(banks.color)
+			emitter.LightInfluence = 1
+			emitter.Rate = rate * level
+			emitter.Parent = part
+			part.Parent = self._folder
+			-- staggered rings, so the gaps of one are covered by the other
+			local angle = (index - 1 + 0.5 * (ringIndex - 1)) / ring.count * 2 * math.pi
+			table.insert(list, { part = part, emitter = emitter, angle = angle, radius = ring.radius, rate = rate })
 		end
 	end
 end
@@ -331,7 +353,12 @@ function SnowField:Update(camera: CFrame, intensity: number, wind: Vector3)
 	local origin = cellKey(position + ahead - self._wind * cell * 0.5, cell)
 	local height = position.Y + snow.aboveCamera
 	local moved = origin ~= self._origin or math.abs(height - self._height) > 4
-	if moved or measured then
+	-- a storm rolling in or out changes the rate (and the reach of the wind)
+	local stormed = math.abs(intensity - self._intensity) > 0.1 or (intensity ~= self._intensity and (intensity == 1 or self._intensity == 1))
+	if stormed then
+		self._intensity = intensity
+	end
+	if moved or measured or stormed then
 		self._origin = origin
 		if math.abs(height - self._height) > 4 then
 			self._height = height
@@ -361,7 +388,12 @@ function SnowField:Update(camera: CFrame, intensity: number, wind: Vector3)
 			veil.emitter.Acceleration = push * VEIL_DRAG
 		end
 	end
-	for _, list in { { self._veils, snow.veils }, { self._banks, snow.banks } } do
+	local layers = { { self._veils, snow.veils }, { self._banks, snow.banks } }
+	-- the storm's banks follow while they have snow in the air
+	if self._storm and (self._stormLevel > 0 or os.clock() < self._stormUntil) then
+		table.insert(layers, { self._stormBanks, self._storm.banks })
+	end
+	for _, list in layers do
 		local spec = list[2]
 		for _, veil in list[1] :: { Veil } do
 			local offset = Vector3.new(math.cos(veil.angle), 0, math.sin(veil.angle)) * veil.radius
@@ -377,6 +409,29 @@ function SnowField:Update(camera: CFrame, intensity: number, wind: Vector3)
 	end
 end
 
+-- MAP EVENTS: storm level 0..1 (MapWeather eases it). The close banks blow
+-- in proportion; the wind's reach for the flakes grows with it (MapWeather
+-- passes the flake intensity and the stronger push to Update).
+function SnowField:SetStorm(level: number)
+	local storm = self._storm
+	if not storm then
+		return
+	end
+	level = math.clamp(level, 0, 1)
+	if math.abs(level - self._stormLevel) < 0.02 and not (level == 0 and self._stormLevel ~= 0) then
+		return
+	end
+	if level == 0 and storm.banks then
+		-- the last banks fade out where they are carried, then stop following
+		self._stormUntil = os.clock() + storm.banks.lifetime.Max
+	end
+	self._stormLevel = level
+	self._maxWind = self._calmWind + (self._stormWind - self._calmWind) * level
+	for _, bank in self._stormBanks do
+		bank.emitter.Rate = (bank.rate or 0) * level
+	end
+end
+
 -- Whether something of the map stands over a point (a roof).
 function SnowField:Covered(position: Vector3): boolean
 	return workspace:Raycast(position, Vector3.new(0, 140, 0), self._params) ~= nil
@@ -387,6 +442,7 @@ function SnowField:Destroy()
 	self._cells = {}
 	self._veils = {}
 	self._banks = {}
+	self._stormBanks = {}
 end
 
 return SnowField

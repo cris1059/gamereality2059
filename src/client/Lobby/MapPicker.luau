@@ -207,28 +207,35 @@ local function genericArt(box: Frame, accent: Color3)
 	bar(box, 0.5, 0.5, 0.2, 0.2, accent, 0.3)
 end
 
--- Maps offered, in MapsConfig.Order (then any other training map).
-local function trainingMaps(): { string }
-	local allowed = {}
-	for _, entry in MatchConfig.Training.Maps or {} do
-		allowed[entry.map] = true
+-- Cards offered, in MapsConfig.Order (then any other training map); a
+-- variant (e.g. FROST//ZERO's provisional hack round) right after its map.
+-- Each: key (what the pick sends), map, and the entry's own label and text.
+type Card = { key: string, map: string, label: string?, description: string? }
+local function trainingMaps(): { Card }
+	local cards: { Card } = {}
+	for _, entry: any in MatchConfig.Training.Maps or {} do
+		table.insert(cards, { key = entry.key or entry.map, map = entry.map, label = entry.label, description = entry.description })
 	end
-	if next(allowed) == nil then
+	if #cards == 0 then
 		for key in MapsConfig.Maps do
-			allowed[key] = true
+			table.insert(cards, { key = key, map = key })
 		end
 	end
-	local list = {}
-	for _, key in MapsConfig.Order or {} do
-		if allowed[key] then
-			table.insert(list, key)
-			allowed[key] = nil
+	local rank = {}
+	for index, key in MapsConfig.Order or {} do
+		rank[key] = index
+	end
+	for index, card in cards do
+		(card :: any)._order = index
+	end
+	table.sort(cards, function(a: any, b: any)
+		local ra, rb = rank[a.map] or math.huge, rank[b.map] or math.huge
+		if ra ~= rb then
+			return ra < rb
 		end
-	end
-	for key in allowed do
-		table.insert(list, key)
-	end
-	return list
+		return a._order < b._order
+	end)
+	return cards
 end
 
 function MapPicker.new(playerGui: PlayerGui)
@@ -304,8 +311,8 @@ function MapPicker.new(playerGui: PlayerGui)
 		_open = false,
 	}, MapPicker)
 
-	for index, key in trainingMaps() do
-		self:_card(index, key)
+	for index, card in trainingMaps() do
+		self:_card(index, card)
 	end
 	back.Activated:Connect(function()
 		self:Close()
@@ -326,9 +333,17 @@ function MapPicker.new(playerGui: PlayerGui)
 	return self
 end
 
-function MapPicker:_card(index: number, key: string)
-	local info: any = MapsConfig.Maps[key] or { name = string.upper(key) }
-	local accent: Color3 = info.accent or AMBER
+function MapPicker:_card(index: number, entry: Card)
+	local key = entry.key
+	local info: any = MapsConfig.Maps[entry.map] or { name = string.upper(entry.map) }
+	local variant = entry.key ~= entry.map
+	if variant then
+		-- a variant card: the map's own card with the entry's mode and text
+		info = table.clone(info)
+		info.mode = entry.label or info.mode
+		info.description = entry.description or info.description
+	end
+	local accent: Color3 = if variant then AMBER else info.accent or AMBER
 	local card = make("TextButton", {
 		Name = key,
 		LayoutOrder = index,
@@ -364,7 +379,7 @@ function MapPicker:_card(index: number, key: string)
 		Size = UDim2.new(1, -40, 1, -36),
 		BackgroundTransparency = 1,
 	}, art)
-	local draw = ART[key] or genericArt
+	local draw = ART[entry.map] or genericArt
 	draw(plan, accent)
 	local tag = label(art, if info.timeOfDay == "night" then "NIGHT" elseif info.timeOfDay == "dusk" then "DUSK" else "DAY", Enum.Font.Code, 12, TEXT,
 		UDim2.new(1, -74, 0, 10), UDim2.fromOffset(64, 20), { TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, BackgroundTransparency = 0.3, BackgroundColor3 = INK })

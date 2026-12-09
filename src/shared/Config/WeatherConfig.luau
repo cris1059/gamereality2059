@@ -213,6 +213,44 @@ return table.freeze({
 				sunRays = true,
 				clouds = table.freeze({ Cover = 0.58, Density = 0.36, Color = Color3.fromRGB(214, 206, 214) }),
 			}),
+			-- MAP EVENTS (MapEventsConfig, hack mode): the blizzard at storm level
+			-- 1 (SUPER VENTISCA 0.75, VENTISCA CRÍTICA 1); every value eases from
+			-- the calm one in proportion to the level, over `fade` seconds. The
+			-- Atmosphere thickens at every distance and close banks of blowing
+			-- snow ring the camera, so a rival a few dozen studs away is a shadow.
+			storm = table.freeze({
+				fade = 4,
+				-- a cold whiteout: no sun glare in the air, the low sun's warmth
+				-- smothered (the calm warmth tints thick air pink)
+				atmosphere = table.freeze({
+					Density = 0.7,
+					Offset = 0,
+					Haze = 3.4,
+					Glare = 0,
+					Color = Color3.fromRGB(196, 206, 222),
+					Decay = Color3.fromRGB(150, 162, 186),
+				}),
+				lighting = table.freeze({
+					ColorShift_Top = Color3.fromRGB(150, 164, 186),
+					Brightness = 1.2,
+				}),
+				flakes = 3, -- times the flake rate
+				gust = 3, -- times the wind's push on the snow
+				globalWind = 20,
+				clouds = table.freeze({ Cover = 0.9, Density = 0.7 }),
+				banks = table.freeze({
+					height = 14, -- over the floor
+					rate = 2.6,
+					lifetime = NumberRange.new(5, 7),
+					shrink = 0.5,
+					color = Color3.fromRGB(214, 218, 230),
+					rings = table.freeze({
+						table.freeze({ count = 12, radius = 40, size = 46, transparency = 0.6 }),
+						table.freeze({ count = 16, radius = 75, size = 80, transparency = 0.48 }),
+						table.freeze({ count = 20, radius = 125, size = 120, transparency = 0.42 }),
+					}),
+				}),
+			}),
 		}),
 	}),
 })

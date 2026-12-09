@@ -13,6 +13,10 @@
 -- Maps whose Mode attribute is "control" (Plaza Desvelo) are played as zone
 -- control instead (MatchConfig.Control): the score is each team's victory %,
 -- earned by holding the capture zone (Objectives.CaptureZone).
+-- Maps in MapEventsConfig.Maps (PROVISIONAL: FROST//ZERO) are played in hack
+-- mode: a HackRound runs the clock and the map events; hacking the console
+-- wins for the hacker's team; kills only count as score. When the time runs
+-- out unhacked the match goes on in overtime (VENTISCA CRÍTICA) until a hack.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,9 +28,11 @@ local Workspace = game:GetService("Workspace")
 local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
 local MatchConfig = require(root.Config.MatchConfig)
 local MapsConfig = require(root.Config.MapsConfig)
+local MapEventsConfig = require(root.Config.MapEventsConfig)
 local RemoteNames = require(root.Network.RemoteNames)
 local ShotPassThrough = require(root.Combat.ShotPassThrough)
 local MapProps = require(script.Parent.Parent.Maps.MapProps)
+local HackRound = require(script.Parent.HackRound)
 
 local MatchService = {}
 MatchService.__index = MatchService
@@ -54,6 +60,9 @@ type Match = {
 	capture: { owner: TeamId?, capturing: TeamId?, progress: number, contested: boolean },
 	sent: string,
 	sentAt: number,
+	-- hack mode
+	hack: any?,
+	overtime: boolean,
 }
 
 local function remote(folder: Instance, className: string, name: string): any
@@ -200,8 +209,11 @@ function MatchService:_view(match: Match, viewer: Player?)
 		map = match.mapName,
 		mapName = if info then info.name else string.upper(match.mapName),
 		endsAt = match.endsAt,
-		scoreLimit = if match.mode == "control" then MatchConfig.Control.ScoreLimit else MatchConfig.ScoreLimit,
+		scoreLimit = if match.mode == "control" then MatchConfig.Control.ScoreLimit
+			elseif match.mode == "hack" then 0
+			else MatchConfig.ScoreLimit,
 		mode = match.mode,
+		overtime = match.overtime,
 		capture = if match.mode == "control" then {
 			owner = match.capture.owner,
 			capturing = match.capture.capturing,
@@ -285,7 +297,7 @@ function MatchService:_onDeath(match: Match, victim: Player, humanoid: Humanoid)
 		event.killerTeam = teamId
 	end
 	self:_broadcast(match, event)
-	if match.mode ~= "control" and (match.score.A >= MatchConfig.ScoreLimit or match.score.B >= MatchConfig.ScoreLimit) then
+	if match.mode == "team_deathmatch" and (match.score.A >= MatchConfig.ScoreLimit or match.score.B >= MatchConfig.ScoreLimit) then
 		self:_finish(match)
 	end
 end
@@ -342,7 +354,23 @@ function MatchService:Start(players: { Player }, onEnd: ((any) -> ())?): (boolea
 		capture = { owner = nil, capturing = nil, progress = 0, contested = false },
 		sent = "",
 		sentAt = 0,
+		hack = nil,
+		overtime = false,
 	}
+	local eventsInfo = (MapEventsConfig.Maps :: any)[mapName]
+	if eventsInfo and eventsInfo.mode == "hack" then
+		match.hack = HackRound.new(model, mapName, {
+			canHack = function(player: Player): boolean
+				return match.phase == "playing" and self._playerMatch[player] == match
+			end,
+			onHacked = function(player: Player)
+				self:_finish(match, match.team[player], player.DisplayName)
+			end,
+		})
+		if match.hack then
+			match.mode = "hack"
+		end
+	end
 	local objectives = model:FindFirstChild("Objectives")
 	local zone = objectives and objectives:FindFirstChild("CaptureZone")
 	if match.mode == "control" and zone and zone:IsA("BasePart") then
@@ -381,21 +409,28 @@ function MatchService:Start(players: { Player }, onEnd: ((any) -> ())?): (boolea
 	task.delay(MatchConfig.CountdownSeconds, function()
 		if match.phase == "countdown" then
 			match.phase = "playing"
-			match.endsAt = Workspace:GetServerTimeNow() + MatchConfig.TimeLimitSeconds
+			local now = Workspace:GetServerTimeNow()
+			if match.hack then
+				match.endsAt = now + MapEventsConfig.Hack.TimeLimitSeconds
+				match.hack:Start(now)
+			else
+				match.endsAt = now + MatchConfig.TimeLimitSeconds
+			end
 			self:_broadcast(match)
 		end
 	end)
 	return true, nil
 end
 
--- Score limit or time: results for everyone, then the map closes.
-function MatchService:_finish(match: Match)
+-- Score limit or time (or a hack: `winner` is the hacker's team and
+-- `hackedBy` their name): results for everyone, then the map closes.
+function MatchService:_finish(match: Match, winner: TeamId?, hackedBy: string?)
 	if match.phase == "ended" or match.phase == "closed" then
 		return
 	end
 	match.phase = "ended"
-	local winner = if match.score.A > match.score.B then "A" elseif match.score.B > match.score.A then "B" else "draw"
-	match.result = { winner = winner }
+	local result = winner or (if match.score.A > match.score.B then "A" elseif match.score.B > match.score.A then "B" else "draw")
+	match.result = { winner = result, hackedBy = hackedBy }
 	match.endsAt = Workspace:GetServerTimeNow() + MatchConfig.ResultsSeconds
 	for _, player in match.players do
 		self._weapons:ClearLoadout(player)
@@ -437,6 +472,10 @@ function MatchService:_close(match: Match)
 	end
 	for _, connection in match.connections do
 		connection:Disconnect()
+	end
+	if match.hack then
+		match.hack:Destroy()
+		match.hack = nil
 	end
 	if match.model.Parent then
 		match.model:Destroy()
@@ -551,6 +590,22 @@ function MatchService:_controlStep(match: Match, dt: number)
 	end
 end
 
+-- Hack mode step: the round's events; past the time limit, overtime (the
+-- VENTISCA CRÍTICA) until somebody hacks the console. Clients hear of each
+-- new event (and of the overtime) in the feed.
+function MatchService:_hackStep(match: Match, now: number)
+	local hack = match.hack
+	local before = hack:Event()
+	hack:Step(now)
+	local after = hack:Event()
+	if hack:IsOvertime() and not match.overtime then
+		match.overtime = true
+		self:_broadcast(match, { kind = "overtime", id = after })
+	elseif after ~= before and after ~= "" then
+		self:_broadcast(match, { kind = "map_event", id = after })
+	end
+end
+
 function MatchService:IsInMatch(player: Player): boolean
 	return self._playerMatch[player] ~= nil
 end
@@ -566,7 +621,9 @@ function MatchService:Run()
 	RunService.Heartbeat:Connect(function(dt: number)
 		local now = Workspace:GetServerTimeNow()
 		for _, match in self._matches do
-			if match.phase == "playing" and now >= match.endsAt then
+			if match.phase == "playing" and match.hack then
+				self:_hackStep(match, now)
+			elseif match.phase == "playing" and now >= match.endsAt then
 				self:_finish(match)
 			elseif match.phase == "playing" and match.mode == "control" then
 				self:_controlStep(match, dt)

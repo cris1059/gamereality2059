@@ -76,6 +76,7 @@ if RunService:IsStudio() then
 	runStudioTests("Lobby", script.Tests.LobbyTests :: ModuleScript)
 	runStudioTests("Free roam", script.Tests.FreeRoamTests :: ModuleScript)
 	runStudioTests("Camera collision", script.Tests.CameraCollisionTests :: ModuleScript)
+	runStudioTests("Map events", script.Tests.MapEventsTests :: ModuleScript)
 	runStudioTests("Inventory", script.Tests.InventoryTests :: ModuleScript)
 	runStudioTests("Party", script.Tests.PartyTests :: ModuleScript)
 	runStudioTests("City life", script.Tests.CityLifeTests :: ModuleScript)

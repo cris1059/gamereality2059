@@ -292,9 +292,12 @@ function CombatHUD:SetMatch(view: any?, teamNames: { [string]: string }?)
 		rivalName = names[other] or "",
 		mode = if view.mode == "control"
 			then string.format("ZONE CONTROL  ·  %s  ·  FIRST TO %d %%", string.upper(view.mapName or ""), view.scoreLimit or 0)
+			elseif view.mode == "hack"
+			then string.format("HACK (TEST)  ·  %s  ·  HACK THE CONSOLE TO WIN", string.upper(view.mapName or ""))
 			else string.format("TEAM DEATHMATCH  ·  %s  ·  FIRST TO %d", string.upper(view.mapName or ""), view.scoreLimit or 0),
 		endsAt = view.endsAt or 0,
 		phase = view.phase or "playing",
+		overtime = view.overtime == true,
 	})
 	if view.event and (view.event.kind == "kill" or view.event.kind == "left") then
 		local event = view.event

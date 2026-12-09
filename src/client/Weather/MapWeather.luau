@@ -13,6 +13,10 @@
 -- It also darkens the sky (no sun, no stars, low clouds, no sun rays) and
 -- sets the wind, all restored by Stop. FreeRoamController starts it after
 -- the map's lighting and stops it before restoring that lighting.
+-- MAP EVENTS (MapEventsConfig, PROVISIONAL hack mode): the map copy's
+-- MapEvent attribute names an event whose storm level (0..1) eases the
+-- weather towards the preset's `.storm` (thicker Atmosphere, close banks of
+-- snow, more flakes, stronger wind and cloud); HUD/MapEventBanner announces it.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,12 +26,14 @@ local Workspace = game:GetService("Workspace")
 local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
 local MapsConfig = require(root.Config.MapsConfig)
 local WeatherConfig = require(root.Config.WeatherConfig)
+local MapEventsConfig = require(root.Config.MapEventsConfig)
 local StormSchedule = require(root.Weather.StormSchedule)
 local RainField = require(script.Parent.RainField)
 local Lightning = require(script.Parent.Lightning)
 local StormAudio = require(script.Parent.StormAudio)
 local SnowField = require(script.Parent.SnowField)
 local Beacons = require(script.Parent.Beacons)
+local MapEventBanner = require(script.Parent.Parent.HUD.MapEventBanner)
 
 local RENDER_STEP = "Reality2059Weather"
 -- How often to look for the map copy until it has arrived.
@@ -53,6 +59,12 @@ function MapWeather.new()
 		_clouds = nil :: Clouds?,
 		_nextFind = 0,
 		_bound = false,
+		-- MAP EVENTS
+		_cloudsInUse = nil :: Clouds?,
+		_stormLevel = 0, -- the level applied
+		_stormEase = 0, -- the eased level (applied in 2 % steps)
+		_stormBase = nil :: { [string]: any }?,
+		_banner = nil :: any,
 	}, MapWeather)
 end
 
@@ -148,6 +160,7 @@ function MapWeather:_sky(preset: any)
 	made.Color = preset.sky.clouds.Color
 	made.Enabled = true
 	made.Parent = terrain
+	self._cloudsInUse = made
 	self._saved = saved
 end
 
@@ -198,6 +211,9 @@ function MapWeather:_attach(camera: Vector3): boolean
 	self._rain = if self._preset.snow
 		then SnowField.new(self._preset, self._quality, folder, geometry, floorY)
 		else RainField.new(self._preset, self._quality, folder, geometry, floorY)
+	if self._stormLevel > 0 and self._rain.SetStorm then
+		self._rain:SetStorm(self._stormLevel)
+	end
 	if self._preset.beacons then
 		self._beacons = Beacons.new(self._preset.beacons, model)
 	end
@@ -218,7 +234,125 @@ end
 function MapWeather:_wind(now: number): (Vector3, number)
 	local wind = self._preset.wind
 	local gust = StormSchedule.gust(now, wind.gustPeriod, self._seed)
-	return wind.direction.Unit * (wind.base + wind.gust * gust), gust
+	local storm = self._preset.storm
+	local boost = if storm then 1 + ((storm.gust or 1) - 1) * self._stormLevel else 1
+	return wind.direction.Unit * (wind.base + wind.gust * gust) * boost, gust
+end
+
+-- MAP EVENTS: eases the storm level towards what the map copy's event asks.
+function MapWeather:_stormStep(dt: number)
+	local storm = self._preset.storm
+	local map = self._map
+	if not storm or not map then
+		return
+	end
+	local id = map:GetAttribute("MapEvent")
+	local spec = MapEventsConfig.find(self._mapName :: string, if type(id) == "string" then id else nil)
+	local target = if spec then spec.storm else 0
+	local level = self._stormEase
+	local step = dt / math.max(storm.fade or 4, 0.1)
+	if level < target then
+		level = math.min(target, level + step)
+	elseif level > target then
+		level = math.max(target, level - step)
+	end
+	self._stormEase = level
+	-- Lighting and cloud writes are not free: in steps of 2 %, and the last one
+	-- exactly on the target
+	if level ~= self._stormLevel and (math.abs(level - self._stormLevel) >= 0.02 or level == target) then
+		self:_applyStorm(level)
+	end
+end
+
+-- The weather at storm level `level` (0: the calm values, saved when the
+-- storm began, are put back).
+function MapWeather:_applyStorm(level: number)
+	self._stormLevel = level
+	local storm = self._preset and self._preset.storm
+	if self._rain and self._rain.SetStorm then
+		self._rain:SetStorm(level)
+	end
+	if not storm then
+		return
+	end
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	local clouds = self._cloudsInUse
+	if level > 0 and not self._stormBase then
+		local base: { [string]: any } = { wind = Workspace.GlobalWind }
+		if atmosphere and storm.atmosphere then
+			base.atmosphere = {}
+			for property in storm.atmosphere do
+				base.atmosphere[property] = (atmosphere :: any)[property]
+			end
+			base.instance = atmosphere
+		end
+		if clouds and storm.clouds then
+			base.clouds = {}
+			for property in storm.clouds do
+				base.clouds[property] = (clouds :: any)[property]
+			end
+		end
+		if storm.lighting then
+			base.lighting = {}
+			for property in storm.lighting do
+				base.lighting[property] = (Lighting :: any)[property]
+			end
+		end
+		self._stormBase = base
+	end
+	local base = self._stormBase
+	if not base then
+		return
+	end
+	local function blend(target: any, from: { [string]: any }?, to: { [string]: any }?)
+		if not target or not from or not to then
+			return
+		end
+		for property, value in to do
+			local start = from[property]
+			if typeof(value) == "number" and typeof(start) == "number" then
+				target[property] = start + (value - start) * level
+			elseif typeof(value) == "Color3" and typeof(start) == "Color3" then
+				target[property] = start:Lerp(value, level)
+			end
+		end
+	end
+	local instance = base.instance
+	if instance and instance.Parent then
+		blend(instance, base.atmosphere, storm.atmosphere)
+	end
+	if clouds and clouds.Parent then
+		blend(clouds, base.clouds, storm.clouds)
+	end
+	blend(Lighting, base.lighting, storm.lighting)
+	if storm.globalWind then
+		local wind = self._preset.wind
+		Workspace.GlobalWind = base.wind:Lerp(wind.direction.Unit * storm.globalWind, level)
+	end
+	if level == 0 then
+		self._stormBase = nil
+	end
+end
+
+-- Back to the calm weather at once (the map went away, or Stop).
+function MapWeather:_resetStorm()
+	self._stormEase = 0
+	if self._stormLevel > 0 or self._stormBase then
+		self:_applyStorm(0)
+	end
+end
+
+-- The event banner, while the map copy runs a hack round.
+function MapWeather:_bannerStep(now: number)
+	local map = self._map
+	if map and map:GetAttribute("HackRound") == true then
+		if not self._banner then
+			self._banner = MapEventBanner.new()
+		end
+		self._banner:Update(map, self._mapName, now)
+	elseif self._banner then
+		self._banner:Update(nil, nil, now)
+	end
 end
 
 function MapWeather:_step(dt: number)
@@ -239,11 +373,16 @@ function MapWeather:_step(dt: number)
 	end
 	if self._map and not self._map.Parent then
 		-- the copy went away (match over): wait for the next one
+		self:_resetStorm()
 		self:_detach()
 		return
 	end
+	self:_stormStep(dt)
+	self:_bannerStep(now)
 	local push, gust = self:_wind(now)
-	self._rain:Update(cframe, 1, push)
+	local storm = self._preset.storm
+	local flakes = if storm then 1 + ((storm.flakes or 1) - 1) * self._stormLevel else 1
+	self._rain:Update(cframe, flakes, push)
 	if self._lightning then
 		self._lightning:Update(now, cframe.Position)
 	end
@@ -267,6 +406,9 @@ function MapWeather:_detach()
 	if self._rain then
 		self._rain:Destroy()
 		self._rain = nil
+	end
+	if self._banner then
+		self._banner:Update(nil, nil, 0)
 	end
 	self._map = nil
 end
@@ -292,7 +434,12 @@ function MapWeather:Stop()
 		RunService:UnbindFromRenderStep(RENDER_STEP)
 		self._bound = false
 	end
+	self:_resetStorm()
 	self:_detach()
+	if self._banner then
+		self._banner:Destroy()
+		self._banner = nil
+	end
 	if self._audio then
 		self._audio:Destroy()
 		self._audio = nil
@@ -304,6 +451,7 @@ function MapWeather:Stop()
 	end
 	self._preset = nil
 	self._mapName = nil
+	self._cloudsInUse = nil
 end
 
 return MapWeather

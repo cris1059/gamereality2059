@@ -135,7 +135,8 @@ function FrostZeroTests.run(): { passed: number, total: number }
 	case("offered in matches and training, with its slot, dusk light and blizzard", function()
 		local info = (MapsConfig.Maps :: any).FrostZero
 		expect(info ~= nil and info.name == "FROST//ZERO" and info.id == "frost_zero", "MapsConfig entry")
-		expect(info.size == "192 × 120" and info.mode == "ZONE CONTROL", "same size and mode as El Aliviadero")
+		-- PROVISIONAL: its matches play the hack mode (MapEventsTests)
+		expect(info.size == "192 × 120" and info.mode == "HACK (TEST)", "same size as El Aliviadero, hack mode")
 		local preset = (MapsConfig.Lighting :: any)[info.lighting]
 		expect(preset ~= nil and preset.lighting.GeographicLatitude ~= nil and preset.lighting.GeographicLatitude > 60, "polar light")
 		-- late afternoon before nightfall: at 78° N the sun sets at 18:00 and
@@ -158,8 +159,8 @@ function FrostZeroTests.run(): { passed: number, total: number }
 		expect(table.find(MapsConfig.Order, "FrostZero") ~= nil, "in the picker's order")
 		expect(table.find(MatchConfig.Maps, "FrostZero") ~= nil, "in the match rotation")
 		local mine = nil
-		for _, entry in MatchConfig.Training.Maps do
-			if entry.map == "FrostZero" then
+		for _, entry: any in MatchConfig.Training.Maps do
+			if entry.map == "FrostZero" and not entry.variant then
 				mine = entry.slot
 			end
 		end

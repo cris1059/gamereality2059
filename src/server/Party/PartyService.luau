@@ -313,8 +313,9 @@ local function trainingMapOf(requested: any): string?
 		return nil
 	end
 	for _, entry in MatchConfig.Training.Maps do
-		if entry.map == requested then
-			return entry.map
+		local key = (entry :: any).key or entry.map
+		if key == requested then
+			return key
 		end
 	end
 	return nil

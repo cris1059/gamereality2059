@@ -214,7 +214,9 @@ function MatchController:_showResults(view)
 		else "DEFEAT"
 	self._resultTitle.Text = title
 	self._resultTitle.TextColor3 = if result.winner == mine then teamColor(mine) else TEXT
-	self._resultScore.Text = string.format("%s  %d  —  %d  %s", teamName("A"), view.score.A, view.score.B, teamName("B"))
+	self._resultScore.Text = if type(result.hackedBy) == "string"
+		then string.format("CONSOLE HACKED BY %s  ·  %s", string.upper(result.hackedBy), teamName(result.winner))
+		else string.format("%s  %d  —  %d  %s", teamName("A"), view.score.A, view.score.B, teamName("B"))
 	for _, child in self._table:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()

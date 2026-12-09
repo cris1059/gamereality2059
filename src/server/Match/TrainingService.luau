@@ -15,10 +15,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
 local MatchConfig = require(root.Config.MatchConfig)
+local MapEventsConfig = require(root.Config.MapEventsConfig)
 local RemoteNames = require(root.Network.RemoteNames)
+local HackRound = require(script.Parent.HackRound)
 
 local TrainingService = {}
 TrainingService.__index = TrainingService
@@ -53,43 +56,78 @@ function TrainingService.new(runtime: Folder, freeRoam: any, weapons: any, comba
 end
 
 type Zone = { pad: BasePart, perSecond: number }
-type Session = { map: Model, zones: { Zone } }
+type Session = { map: Model, zones: { Zone }, hack: any? }
+type Entry = { key: string, map: string, slot: number, variant: string? }
 
--- The map name if it is one of the training maps, else the default.
-local function trainingMap(name: any): (string, number)
-	local settings = MatchConfig.Training
-	for _, entry in settings.Maps do
-		if entry.map == name then
-			return entry.map, entry.slot
-		end
-	end
-	for _, entry in settings.Maps do
-		if entry.map == settings.Map then
-			return entry.map, entry.slot
-		end
-	end
-	return settings.Map, settings.Slot
+local function entryOf(raw: any): Entry
+	return { key = raw.key or raw.map, map = raw.map, slot = raw.slot, variant = raw.variant }
 end
 
--- The shared copy of this training map, placed (with armory, dummies and
--- practice zones) on first use.
-function TrainingService:_ensureMap(name: string, slot: number): Session?
-	local session = self._sessions[name]
+-- The training card asked for (its key: the map name, or a variant's own
+-- key), else the default map.
+local function trainingMap(name: any): Entry
+	local settings = MatchConfig.Training
+	for _, raw in settings.Maps do
+		local entry = entryOf(raw)
+		if entry.key == name then
+			return entry
+		end
+	end
+	for _, raw in settings.Maps do
+		local entry = entryOf(raw)
+		if entry.key == settings.Map then
+			return entry
+		end
+	end
+	return { key = settings.Map, map = settings.Map, slot = settings.Slot }
+end
+
+-- The shared copy of this training card's map, placed (with armory, dummies
+-- and practice zones; a "hack" card also runs a hack round) on first use.
+function TrainingService:_ensureMap(entry: Entry): Session?
+	local session = self._sessions[entry.key]
 	if session and session.map.Parent then
 		return session
 	end
-	local placed = self._matches:PlaceMap(name, slot)
+	local placed = self._matches:PlaceMap(entry.map, entry.slot)
 	if not placed then
 		return nil
 	end
-	placed.Name = name .. "_Entrenamiento"
+	placed.Name = entry.map .. (if entry.variant == "hack" then "_Hackeo" else "_Entrenamiento")
 	self._weapons:_buildArmory(placed)
 	self._combat:_dummies(placed)
-	local created: Session = { map = placed, zones = {} }
+	local created: Session = { map = placed, zones = {}, hack = nil }
 	self:_buildZones(placed, created.zones)
-	self._sessions[name] = created
-	print("[REALITY 2059] Modo entrenamiento: mapa " .. name .. " listo")
+	if entry.variant == "hack" then
+		self:_startHack(entry, created)
+	end
+	self._sessions[entry.key] = created
+	print("[REALITY 2059] Modo entrenamiento: mapa " .. entry.key .. " listo")
 	return created
+end
+
+-- PROVISIONAL hack round on a training copy: any trainee of this card may
+-- hack; a hack shows who did it and the round starts over a few seconds later.
+function TrainingService:_startHack(entry: Entry, session: Session)
+	local round
+	round = HackRound.new(session.map, entry.map, {
+		showClock = true,
+		canHack = function(player: Player): boolean
+			return self._trainees[player] == entry.key
+		end,
+		onHacked = function(player: Player)
+			print("[REALITY 2059] Entrenamiento hackeo: consola hackeada por " .. player.DisplayName)
+			task.delay(MapEventsConfig.Hack.TrainingRestartSeconds, function()
+				if session.hack == round and session.map.Parent then
+					round:Start(Workspace:GetServerTimeNow())
+				end
+			end)
+		end,
+	})
+	session.hack = round
+	if round then
+		round:Start(Workspace:GetServerTimeNow())
+	end
 end
 
 -- Practice zones beside the spawns (MatchConfig.Training.Zones): standing in
@@ -199,18 +237,18 @@ function TrainingService:_join(player: Player, requested: any): any
 	if self._matches:IsInMatch(player) then
 		return { ok = false, errorCode = "IN_MATCH" }
 	end
-	local mapName, slot = trainingMap(requested)
-	-- Switching maps: leave the previous one first.
+	local entry = trainingMap(requested)
+	-- Switching cards: leave the previous one first.
 	local previous = self._trainees[player]
-	if previous and previous ~= mapName then
+	if previous and previous ~= entry.key then
 		self:_release(player)
 	end
-	local session = self:_ensureMap(mapName, slot)
+	local session = self:_ensureMap(entry)
 	if not session then
 		return { ok = false, errorCode = "MAP_NOT_FOUND" }
 	end
 	local points = spawnsOf(session.map, MatchConfig.Training.Team)
-	self._trainees[player] = mapName
+	self._trainees[player] = entry.key
 	self._freeRoam:SetSpawnProvider(player, function(): CFrame?
 		if #points == 0 then
 			return nil
@@ -222,7 +260,7 @@ function TrainingService:_join(player: Player, requested: any): any
 		weapons = self._weapons:DefaultWeapons()
 	end
 	self._weapons:SetLoadout(player, weapons)
-	return { ok = true, map = mapName }
+	return { ok = true, map = entry.map, key = entry.key }
 end
 
 -- Back to the lobby (or gone): weapons and spawn point cleared; a map's copy
@@ -245,6 +283,10 @@ function TrainingService:_release(player: Player)
 	end
 	local session = self._sessions[mapName]
 	if session then
+		if session.hack then
+			session.hack:Destroy()
+			session.hack = nil
+		end
 		session.map:Destroy()
 		self._sessions[mapName] = nil
 	end
@@ -268,6 +310,13 @@ function TrainingService:Run()
 	local ZONE_TICK = 0.25
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(deltaTime: number)
+		-- hack rounds (clock and map events) of the hack training cards
+		local now = Workspace:GetServerTimeNow()
+		for _, session in self._sessions do
+			if session.hack then
+				session.hack:Step(now)
+			end
+		end
 		elapsed += deltaTime
 		if elapsed >= ZONE_TICK then
 			self:_tickZones(elapsed)

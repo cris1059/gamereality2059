@@ -31,6 +31,8 @@ export type View = {
 	mode: string,
 	endsAt: number,
 	phase: string,
+	-- hack mode past its time: no clock until the console is hacked
+	overtime: boolean?,
 }
 
 local function side(parent: Instance, name: string, x: number, mirrored: boolean, color: Color3, tag: string)
@@ -144,6 +146,11 @@ function MatchBar:Update()
 	if view.phase == "countdown" then
 		self._clock.Text = "--:--"
 		self._phase.Text = "GET READY"
+	elseif view.phase == "playing" and view.overtime then
+		self._clock.Text = "OVERTIME"
+		self._clock.TextSize = 20
+		self._clock.TextColor3 = P.Warning
+		self._phase.Text = "HACK THE CONSOLE"
 	elseif view.phase == "playing" then
 		self._clock.Text = string.format("%02d:%02d", left // 60, left % 60)
 		self._clock.TextColor3 = if left <= 30 then P.Warning else P.White

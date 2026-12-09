@@ -50,6 +50,12 @@ Desde la v3 cada sector contiene las dos mitades completas. `Build()` ya no clon
   - **Balizas:** rojas, parpadean.
 - Intro: `MapIntroConfig.FrostZero`. Es especular: el equipo B ve las mismas tomas reflejadas oeste-este.
 - Consola de hackeo: en la plataforma de perforación, al sur del taladro.
+- **Modo hackeo y eventos de mapa (PROVISIONAL, de prueba, solo aquí):** `shared/Config/MapEventsConfig`, `server/Match/HackRound`.
+  - Las partidas en FROST//ZERO se juegan a hackear la consola: mantener F 7 s la hackea y gana el equipo de quien lo hizo. Las bajas solo cuentan como marcador.
+  - La ronda dura 5 minutos. A 1:30, 3:00 y 4:30 llega la **SUPER VENTISCA**, que dura 25 s: Atmosphere mucho más densa y fría, bancos de nieve cerca de la cámara, más copos y viento (`WeatherConfig.ventisca.storm`, nivel 0.75). Avisa 10 s antes.
+  - Si a las 5:00 nadie ha hackeado, entra la **VENTISCA CRÍTICA** (nivel 1) y dura hasta que alguien hackee: es tiempo extra (`OVERTIME`).
+  - En entrenamiento hay una tarjeta aparte, `FrostZero_Hack` (slot −5): la misma ronda; tras un hackeo empieza otra a los 8 s. La tarjeta normal de FROST//ZERO no cambia.
+  - Los clientes leen el estado de atributos del mapa (`MapEvent`, `HackEndsAt`…); `HUD/MapEventBanner` lo anuncia.
 
 ## Estado v3 (2026-12-08)
 - **Subido, construido y guardado:** los 7 GLB están subidos (ids arriba). `ServerStorage.Maps.FrostZero` está reconstruido con sectores completos, sin copias `_B`, y tiene 879 sólidos. El place está guardado como versión 198. No está publicado.
