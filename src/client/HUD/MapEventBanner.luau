@@ -108,7 +108,11 @@ end
 -- map: the copy being played (nil hides it); mapName: its MapsConfig key.
 function MapEventBanner:Update(map: Model?, mapName: string?, now: number)
 	local info = mapName and (MapEventsConfig.Maps :: any)[mapName]
-	if not map or not info or map:GetAttribute("HackRound") ~= true then
+	local spec: MapEventsConfig.EventSpec?, eventEnds: number, admin: boolean = nil, 0, false
+	if map and info then
+		spec, eventEnds, admin = MapEventsConfig.current(map, mapName :: string)
+	end
+	if not map or not info or (map:GetAttribute("HackRound") ~= true and not admin) then
 		self._screen.Enabled = false
 		return
 	end
@@ -118,11 +122,8 @@ function MapEventBanner:Update(map: Model?, mapName: string?, now: number)
 		self._scale.Scale = math.clamp(camera.ViewportSize.Y / 960, 0.6, 1.4)
 	end
 	local endsAt = map:GetAttribute("HackEndsAt")
-	local event = map:GetAttribute("MapEvent")
-	local eventEnds = map:GetAttribute("MapEventEndsAt")
 	local nextAt = map:GetAttribute("MapEventNextAt")
 	local hackedBy = map:GetAttribute("HackedBy")
-	local spec = MapEventsConfig.find(mapName :: string, if type(event) == "string" then event else nil)
 
 	-- the round's clock (training: there is no match strip)
 	if map:GetAttribute("HackShowClock") == true and type(endsAt) == "number" and endsAt > 0 then
@@ -135,11 +136,12 @@ function MapEventBanner:Update(map: Model?, mapName: string?, now: number)
 		self._clock.Visible = false
 	end
 
-	if type(hackedBy) == "string" and hackedBy ~= "" then
+	if type(hackedBy) == "string" and hackedBy ~= "" and not admin then
 		self:_show("CONSOLE HACKED", "BY " .. string.upper(hackedBy), HACKED, false, now)
 	elseif spec then
-		local left = if type(eventEnds) == "number" and eventEnds > 0 then "  ·  " .. clock(eventEnds - now) else ""
-		self:_show(spec.label, spec.hint .. left, if spec.storm >= 1 then DANGER else ICE, true, now)
+		local left = if eventEnds > 0 then "  ·  " .. clock(eventEnds - now) else ""
+		local hint = if admin then "ADMIN" else spec.hint
+		self:_show(spec.label, hint .. left, if spec.storm >= 1 then DANGER else ICE, true, now)
 	else
 		-- a warning a few seconds before the next event
 		local upcoming = info.events[1]

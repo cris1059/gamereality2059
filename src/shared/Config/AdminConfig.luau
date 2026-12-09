@@ -22,4 +22,13 @@ AdminConfig.Options = table.freeze({
 	skipIntro = "AdminSkipIntro", -- no map flyover on entering a map
 })
 
+-- One-shot actions (no attribute): AdminCommand(actionId, enabled). The
+-- server answers on the same remote: FireClient(actionId, active, message).
+AdminConfig.Actions = table.freeze({
+	-- the map's storm (MapEventsConfig.adminEvent) on the copy the admin is
+	-- in, for its duration; enabled false stops it
+	storm = true,
+})
+AdminConfig.StormFallbackSeconds = 25
+
 return table.freeze(AdminConfig)

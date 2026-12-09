@@ -7,6 +7,8 @@
 --   SIN COOLDOWNS   abilities ready again at once (server-side)
 --   SALTAR INTRO    no map flyover when entering a map
 --   SALTAR AHORA    ends the intro that is up right now
+--   VENTISCA        plays / stops the map's storm where the admin stands
+--                   (server answers on AdminCommand with the state)
 -- The two options are player attributes only the server sets (AdminCommand);
 -- the panel shows what the server has applied.
 
@@ -27,6 +29,8 @@ local PALETTE = HUDConfig.Palette
 local FONTS = HUDConfig.Fonts
 local CURSOR_REASON = "AdminPanel"
 local ON = Color3.fromHex("3DFFA8")
+-- VENTISCA button: azul rey
+local ROYAL_BLUE = Color3.fromHex("4169E1")
 
 export type Handlers = {
 	isIntroActive: () -> boolean,
@@ -76,7 +80,7 @@ function AdminPanel.new(playerGui: PlayerGui, handlers: Handlers)
 		Name = "Panel",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 72, 0.42, 0),
-		Size = UDim2.fromOffset(260, 210),
+		Size = UDim2.fromOffset(260, 264),
 		BackgroundColor3 = PALETTE.Carbon,
 		BackgroundTransparency = 0.08,
 		Visible = false,
@@ -109,6 +113,8 @@ function AdminPanel.new(playerGui: PlayerGui, handlers: Handlers)
 		_rows = {} :: { [string]: TextLabel },
 		_skip = nil :: TextButton?,
 		_status = nil :: TextLabel?,
+		_storm = nil :: TextButton?,
+		_stormOn = false,
 		_open = false,
 		_connections = {} :: { RBXScriptConnection },
 	}, AdminPanel)
@@ -171,9 +177,30 @@ function AdminPanel.new(playerGui: PlayerGui, handlers: Handlers)
 			self:_say("NO HAY INTRO EN CURSO")
 		end
 	end))
+	local storm = new("TextButton", {
+		Name = "Storm",
+		LayoutOrder = 5,
+		Size = UDim2.new(1, 0, 0, 46),
+		BackgroundColor3 = ROYAL_BLUE,
+		AutoButtonColor = true,
+		Font = FONTS.Display,
+		Text = "REPRODUCIR VENTISCA",
+		TextSize = 17,
+		TextColor3 = PALETTE.White,
+	}, panel)
+	corner(storm, 4)
+	self._storm = storm
+	table.insert(self._connections, storm.Activated:Connect(function()
+		local remote = self._remote
+		if not remote then
+			self:_say("CONECTANDO CON EL SERVIDOR…")
+			return
+		end
+		remote:FireServer("storm", not self._stormOn)
+	end))
 	self._status = new("TextLabel", {
 		Name = "Status",
-		LayoutOrder = 5,
+		LayoutOrder = 6,
 		Size = UDim2.new(1, 0, 0, 30),
 		BackgroundTransparency = 1,
 		Font = FONTS.Technical,
@@ -215,6 +242,15 @@ function AdminPanel.new(playerGui: PlayerGui, handlers: Handlers)
 		local remote = remotes:WaitForChild(RemoteNames.AdminCommand, 30)
 		if remote and remote:IsA("RemoteEvent") then
 			self._remote = remote
+			-- the server's answer to an action: (actionId, active, message)
+			table.insert(self._connections, remote.OnClientEvent:Connect(function(action: any, active: any, message: any)
+				if action == "storm" and type(active) == "boolean" then
+					self:_setStorm(active)
+					if type(message) == "string" then
+						self:_say(message)
+					end
+				end
+			end))
 		end
 	end)
 	self:_refresh()
@@ -226,6 +262,15 @@ function AdminPanel:_say(text: string)
 	if status then
 		status.Text = text
 		status.TextColor3 = PALETTE.Amber
+	end
+end
+
+function AdminPanel:_setStorm(active: boolean)
+	self._stormOn = active
+	local button = self._storm
+	if button then
+		button.Text = if active then "DETENER VENTISCA" else "REPRODUCIR VENTISCA"
+		button.TextColor3 = if active then PALETTE.Amber else PALETTE.White
 	end
 end
 

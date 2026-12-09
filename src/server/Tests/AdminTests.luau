@@ -79,7 +79,32 @@ function AdminTests.run(): { passed: number, total: number }
 	expect(AdminConfig.Options.noCooldown ~= nil and AdminConfig.Options.skipIntro ~= nil, "both options exist")
 	passed += 1
 
-	return { passed = passed, total = 5 }
+	-- 6. VENTISCA: copy names map to their events; the admin storm wins over
+	-- the round's event and leaves it alone once cleared.
+	local MapEventsConfig = require(root.Config.MapEventsConfig)
+	expect(AdminConfig.Actions.storm == true, "storm action exists")
+	expect(AdminService.parse("storm", true) == nil, "storm is an action, not an attribute")
+	expect(AdminService.eventMapOf("FrostZero") == "FrostZero", "workshop copy name")
+	expect(AdminService.eventMapOf("FrostZero_42") == "FrostZero", "match copy name")
+	expect(AdminService.eventMapOf("FrostZeroX") == nil and AdminService.eventMapOf("ElAliviadero") == nil, "maps without events")
+	local spec = MapEventsConfig.adminEvent("FrostZero")
+	expect(spec ~= nil and spec.id == "super_ventisca", "the admin plays the SUPER VENTISCA")
+	local copy = Instance.new("Model")
+	copy:SetAttribute("MapEvent", "ventisca_critica")
+	copy:SetAttribute("MapEventEndsAt", 0)
+	local current, _, admin = MapEventsConfig.current(copy, "FrostZero")
+	expect(current ~= nil and current.id == "ventisca_critica" and not admin, "round event without admin storm")
+	copy:SetAttribute(MapEventsConfig.AdminAttributes.Event, "super_ventisca")
+	copy:SetAttribute(MapEventsConfig.AdminAttributes.EndsAt, 123)
+	local forced, endsAt, isAdmin = MapEventsConfig.current(copy, "FrostZero")
+	expect(forced ~= nil and forced.id == "super_ventisca" and endsAt == 123 and isAdmin, "admin storm wins")
+	copy:SetAttribute(MapEventsConfig.AdminAttributes.Event, nil)
+	local back = MapEventsConfig.current(copy, "FrostZero")
+	expect(back ~= nil and back.id == "ventisca_critica", "round event back after the admin storm")
+	copy:Destroy()
+	passed += 1
+
+	return { passed = passed, total = 6 }
 end
 
 return AdminTests

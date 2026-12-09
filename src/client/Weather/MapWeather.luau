@@ -246,8 +246,7 @@ function MapWeather:_stormStep(dt: number)
 	if not storm or not map then
 		return
 	end
-	local id = map:GetAttribute("MapEvent")
-	local spec = MapEventsConfig.find(self._mapName :: string, if type(id) == "string" then id else nil)
+	local spec = MapEventsConfig.current(map, self._mapName :: string)
 	local target = if spec then spec.storm else 0
 	local level = self._stormEase
 	local step = dt / math.max(storm.fade or 4, 0.1)
@@ -342,10 +341,11 @@ function MapWeather:_resetStorm()
 	end
 end
 
--- The event banner, while the map copy runs a hack round.
+-- The event banner, while the map copy runs a hack round or an admin's storm.
 function MapWeather:_bannerStep(now: number)
 	local map = self._map
-	if map and map:GetAttribute("HackRound") == true then
+	local admin = map and map:GetAttribute(MapEventsConfig.AdminAttributes.Event)
+	if map and (map:GetAttribute("HackRound") == true or (type(admin) == "string" and admin ~= "")) then
 		if not self._banner then
 			self._banner = MapEventBanner.new()
 		end

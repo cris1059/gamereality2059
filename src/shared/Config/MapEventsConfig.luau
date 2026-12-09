@@ -72,4 +72,38 @@ function MapEventsConfig.find(mapName: string, id: string?): EventSpec?
 	return if info.overtime and info.overtime.id == id then info.overtime else nil
 end
 
+-- ADMIN storm (server/Services/AdminService, panel VENTISCA): an admin plays
+-- the map's first event on the copy they stand in. It lives in attributes of
+-- its own, so the hack round's clock and events are left alone; while set it
+-- wins over the round's event (weather and banner).
+MapEventsConfig.AdminAttributes = table.freeze({
+	Event = "AdminMapEvent", -- id of the admin's event ("" / nil = none)
+	EndsAt = "AdminMapEventEndsAt", -- server time it ends
+})
+
+-- The event an admin plays on this map (its first one), or nil.
+function MapEventsConfig.adminEvent(mapName: string): EventSpec?
+	local info = (MapEventsConfig.Maps :: any)[mapName]
+	if not info then
+		return nil
+	end
+	return info.events[1] or info.overtime
+end
+
+-- What the copy plays now: the spec (or nil), the server time it ends (0:
+-- until the console is hacked) and whether it is an admin's storm.
+function MapEventsConfig.current(map: Instance, mapName: string): (EventSpec?, number, boolean)
+	local adminId = map:GetAttribute(MapEventsConfig.AdminAttributes.Event)
+	local admin = MapEventsConfig.find(mapName, if type(adminId) == "string" then adminId else nil)
+	if admin then
+		local endsAt = map:GetAttribute(MapEventsConfig.AdminAttributes.EndsAt)
+		return admin, if type(endsAt) == "number" then endsAt else 0, true
+	end
+	local id = map:GetAttribute("MapEvent")
+	local endsAt = map:GetAttribute("MapEventEndsAt")
+	return MapEventsConfig.find(mapName, if type(id) == "string" then id else nil),
+		if type(endsAt) == "number" then endsAt else 0,
+		false
+end
+
 return table.freeze(MapEventsConfig)
