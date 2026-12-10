@@ -24,6 +24,7 @@ SECTORS = [  # collection, code, export key (same keys as the .rbxlx models)
     ("03 · Galería norte", "GN", "GaleriaNorte"), ("04 · Canal de purga", "CP", "CanalDePurga"),
     ("05 · Spawn A — Oeste", "SA", "SpawnA"), ("06 · Spawn B — Este", "SB", "SpawnB"),
     ("07 · Control central", "PC", "PuntoCentral"), ("08 · Compuertas y servicios", "CS", "Compuertas"),
+    ("12 · Props", "PR", "Props"),   # v5: una copia de cada prop clonado (AL__<Mat>__PR_<Tipo>_<n>), en el origen
 ]
 NEON = {"cian": ("Neon_Cian", "56DED8"), "ámbar": ("Neon_Ambar", "FFAC62"), "magenta": ("Neon_Magenta", "FF3CAA"),
         "blanco": ("Neon_Blanco", "FFF1C9"), "violeta": ("Neon_Violeta", "B39AC8"),
@@ -57,7 +58,7 @@ def stem_of(k):
 
 
 # ---------------------------------------------------------------- gather polygons per sector/material
-buckets = {}     # (sector index, material key) -> list of (positions (k,3), corner normals (k,3), face normal)
+buckets = {}     # (sector index, material key, prop kind or "") -> list of (positions, corner normals, face normal)
 for si, (cname, code, _) in enumerate(SECTORS):
     for ob in bpy.data.collections[cname].all_objects:
         if ob.type not in ("MESH", "FONT"):
@@ -88,14 +89,15 @@ for si, (cname, code, _) in enumerate(SECTORS):
         fn = fn.reshape(-1, 3) @ NR.T
         fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
         keys = [key_of(m) for m in me.materials] or ["hormigón"]
+        kind = ob.get("PropKind", "")
         for k in range(npoly):
             idx = slice(ls[k], ls[k] + lt[k])
             mk = keys[mi[k]] if mi[k] < len(keys) else keys[0]
-            buckets.setdefault((si, mk), []).append((co[lv[idx]], cn[idx], fn[k]))
+            buckets.setdefault((si, mk, kind), []).append((co[lv[idx]], cn[idx], fn[k]))
         ev.to_mesh_clear()
 
 
-def split(polys):
+def split(polys, tile=True):
     out = []
 
     def tris(g):
@@ -118,7 +120,7 @@ def split(polys):
     tiles = {}
     for p in polys:
         c = p[0].mean(axis=0)
-        tiles.setdefault((int(c[0] // TILE), int(c[1] // TILE)), []).append(p)
+        tiles.setdefault((int(c[0] // TILE), int(c[1] // TILE)) if tile else (0, 0), []).append(p)
     for k in sorted(tiles):
         rec(tiles[k], 0)
     return out
@@ -201,10 +203,10 @@ for m in list(bpy.data.materials):
 
 made = []        # (object, sector index, key, tris)
 counter = {}
-for (si, k), polys in sorted(buckets.items(), key=lambda kv: (kv[0][0], stem_of(kv[0][1]))):
+for (si, k, kind), polys in sorted(buckets.items(), key=lambda kv: (kv[0][0], kv[0][2], stem_of(kv[0][1]))):
     tile_m = 1.0 if k in NEON else TILES[k]["tile_m"]
     code = SECTORS[si][1]
-    for group in split(polys):
+    for group in split(polys, tile=not kind):    # un prop no se trocea por teselas: es una sola pieza
         allp = np.concatenate([p[0] for p in group])
         q = np.round(allp * 10000).astype(np.int64)
         uniq, inv = np.unique(q, axis=0, return_inverse=True)
@@ -246,6 +248,8 @@ for (si, k), polys in sorted(buckets.items(), key=lambda kv: (kv[0][0], stem_of(
             uv -= np.floor(uv.min(axis=0))     # keep the numbers small; tiling is unchanged
         counter[code] = counter.get(code, 0) + 1
         name = "AL__%s__%s%03d" % (stem_of(k), code, counter[code])
+        if kind:
+            name = "AL__%s__PR_%s_%d" % (stem_of(k), kind, counter[code])
         me = bpy.data.meshes.new(name)
         me.from_pydata([tuple(v) for v in verts - centre], [], faces)
         layer = me.uv_layers.new(name="UVMap")
@@ -349,6 +353,12 @@ manifest = dict(map="El Aliviadero", studs_per_metre=S, tri_cap=TRI_CAP,
                 neon_colors={v[0]: v[1] for v in NEON.values()}, textures=textures, files=report,
                 lights=lights, objects=objects)
 json.dump(manifest, open(os.path.join(OUT_RBX, "AL_manifest.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+# v5: colocaciones de los props clonados (metros del plano; yaw sobre +z), que make_collision_luau.py pasa a Data.Props
+import sys
+sys.path.insert(0, os.path.join(HERE, "..", "work"))
+import arena_layout as A
+json.dump({k: v["place"] for k, v in A.PROPS.items()}, open(os.path.join(OUT_RBX, "AL_props.json"), "w", encoding="utf-8"),
+          ensure_ascii=False, indent=1)
 
 # ---------------------------------------------------------------- Studio kit: setup script + place copy
 import shutil
@@ -374,7 +384,7 @@ ids = "\n".join('\t-- %s = { Color = "", Normal = "", Roughness = "", Metalness 
                 for v in sorted(TILES.values(), key=lambda v: v["stem"]))
 LUA = open(os.path.join(HERE, "MontarAliviadero.template.luau"), encoding="utf-8").read()
 LUA = LUA.replace("%IDS%", ids).replace("%MATS%", "\n".join(rows)).replace(
-    "%SECTORS%", ", ".join('"%s"' % key for _, _, key in SECTORS))
+    "%SECTORS%", ", ".join('"%s"' % key for _, _, key in SECTORS if key != "Props"))  # los props los clona Build()
 open(os.path.join(OUT_RBX, "MontarAliviadero.luau"), "w", encoding="utf-8", newline="\n").write(LUA)
 shutil.copyfile(os.path.join(HERE, "..", "outputs", "El_Aliviadero_5v5.rbxlx"), os.path.join(OUT_RBX, "El_Aliviadero_5v5.rbxlx"))
 

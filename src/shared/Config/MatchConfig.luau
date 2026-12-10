@@ -27,7 +27,7 @@ local MatchConfig = {
 	-- Maps in rotation (models in ServerStorage.Maps or Workspace.MapWorkshop).
 	-- Missing maps are skipped (Plaza Desvelo exists once its GLBs are imported
 	-- and Maps/PlazaDesvelo.Build() has run).
-	Maps = table.freeze({ "PlazaDesvelo", "ElAliviadero", "FrostZero", "DistritoNexus" }),
+	Maps = table.freeze({ "PlazaDesvelo", "ElAliviadero", "FrostZero" }),
 	-- Where match copies of a map are placed (one slot per running match),
 	-- far past the city and the map workshop (z 2500). Slots are 7000 studs
 	-- apart so each map's backdrop (El Aliviadero's hills reach 3036 studs
@@ -51,8 +51,8 @@ local MatchConfig = {
 		-- slots and just as far apart). An entry with a `variant` is a card of
 		-- its own (`key`, what the picker sends) on that map: "hack" plays the
 		-- PROVISIONAL hack round there (MapEventsConfig), with its events.
-		Map = "DistritoNexus",
-		Slot = -1,
+		Map = "PlazaDesvelo",
+		Slot = -2,
 		Maps = table.freeze({
 			table.freeze({ map = "PlazaDesvelo", slot = -2 }),
 			table.freeze({ map = "ElAliviadero", slot = -3 }),
@@ -62,7 +62,6 @@ local MatchConfig = {
 				label = "HACK · TEST",
 				description = "Provisional hack round: 5 min, a SUPER VENTISCA every 1:30 to hack the console unseen; at 5:00 the VENTISCA CRÍTICA stays until it is hacked.",
 			}),
-			table.freeze({ map = "DistritoNexus", slot = -1 }),
 		}),
 		Team = "A",
 		-- Practice zones beside the spawns (offset from the map's floor centre,

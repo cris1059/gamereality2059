@@ -10,7 +10,7 @@ Opciones:
     --altura GRADOS    elevación de la órbita (por defecto 25)
     --res PX           lado de cada vista en píxeles (por defecto 640)
     --motor M          eevee (materiales) o workbench (geometría, más rápido). Por defecto eevee
-    --objeto PREFIJO   solo encuadra y muestra las mallas cuyo nombre empieza así
+    --objeto PREFIJO   solo encuadra y muestra las mallas cuyo nombre empieza así ("*texto": que lo contenga)
     --sin-render       solo el reporte de mallas
     --limite N         triángulos por malla antes de avisar. Por defecto, el tri_cap del
                        *_manifest.json junto al modelo, o el TRI_CAP de su exportador (.py en
@@ -118,7 +118,8 @@ def load_model(path):
 def target_meshes(prefix):
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.visible_get()]
     if prefix:
-        chosen = [o for o in meshes if o.name.startswith(prefix)]
+        # "*texto" busca el texto en cualquier parte del nombre (p. ej. "*PR_Pila" para un prop clonado)
+        chosen = [o for o in meshes if (prefix[1:] in o.name if prefix.startswith("*") else o.name.startswith(prefix))]
         for o in meshes:
             if o not in chosen:
                 o.hide_render = True

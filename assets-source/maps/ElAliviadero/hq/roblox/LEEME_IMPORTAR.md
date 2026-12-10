@@ -66,19 +66,20 @@ El mapa es `ServerStorage.Maps.ElAliviadero` y se juega en **MODO ENTRENAMIENTO*
   - Pruebas: suite `src/server/Tests/WeatherTests.luau`.
 - **Selector de mapas:** la tarjeta lleva su esquema (`MapPicker`, `ART.ElAliviadero`).
 - **Pruebas:** suite `src/server/Tests/ElAliviaderoTests.luau`.
-- **Partidas:** está en la rotación de `MatchConfig.Maps`, junto a Plaza Desvelo y Distrito Nexus.
+- **Partidas:** está en la rotación de `MatchConfig.Maps`, junto a NEXUS DATA VAULT, Plaza Desvelo y FROST//ZERO (Distrito Nexus se borró el 2026-12-10).
 - **Consola de hackeo:** en el centro del punto, sobre las placas de la válvula y mirando al canal (`MapsConfig.Maps.ElAliviadero.props`). La pone `MapProps` en cada copia, tanto en partidas como en entrenamiento.
 
 | Sector | Asset id (Model, paquete) |
 |---|---|
-| AL_ObraCivil | 99882720690561 (v8; antes 75624634761981) |
-| AL_Patio | 132329811121165 (v8; antes 129635824222511) |
-| AL_GaleriaNorte | 98187716605951 |
-| AL_CanalDePurga | 87907667733964 (v8; antes 125464627550767) |
+| AL_ObraCivil | 76128100685934 (v9; v8 99882720690561) |
+| AL_Patio | 113643523254393 (v9; v8 132329811121165) |
+| AL_GaleriaNorte | 112292733232976 (v9; v8 98187716605951) |
+| AL_CanalDePurga | 112810174050934 (v9; v8 87907667733964) |
 | AL_SpawnA | 107394272168876 |
 | AL_SpawnB | 116551069018141 (v8; antes 105610577775326) |
 | AL_PuntoCentral | 110270683226046 |
-| AL_Compuertas | 126674112931166 (v8; antes 107052416596963) |
+| AL_Compuertas | 117471675690231 (v9; v8 126674112931166) |
+| AL_Props | 87837595964253 (v9, nuevo: una copia de cada prop clonado; no es un sector, lo clona `Build()`) |
 
 Open Cloud no acepta `.rbxmx` como Model, por eso `AL_Colision.rbxmx` no se sube y la capa de juego se reconstruye desde los datos Luau.
 `MontarAliviadero.luau` acepta los dos nombres de ancla (`AL_Ancla_0_<sector>` o `AL_Ancla_0` dentro de `AL_<sector>`). Para montarlo en otro sitio, cambia `ORIGIN`.
@@ -92,3 +93,32 @@ Revisado contra `assets-source/maps/ESTANDARES_MAPAS.md`. Cambios en `../../work
 - GLB nuevos: ObraCivil, Patio, CanalDePurga, Compuertas y SpawnB (tabla de arriba). Build con módulos recién copiados.
 - QA en Play: 20 suites, El Aliviadero 13/13 (casos nuevos: gemelo especular, losas de barandal, equipo B magenta, intro reflejada, mapa construido). Rayos a 0,11, 0,31, 0,56 y 0,81 m contra los 20 barandales: 240/240 detenidos. Revisión de piezas aisladas en el `.blend`: 0. Place guardado (versión 202).
 
+## v9 (2026-12-10): geometría con las reglas de FROST//ZERO v5
+Las herramientas comunes están en `scripts/mapgeo.py` (perfiles y comprobación de flotantes, sin Blender). Cambios en `../../work/arena_layout.py` y `make_arena_blend.py`, `../hq_build.py` y `../make_collision_luau.py`. Respaldo de la v8 en `../../_v8/`.
+- **Comprobación de flotantes** (`make_arena_blend.py`, salida en `_revision/flotantes.json`):
+  - Encontró un fallo real: los 4 tramos de cada fila del **colector sur flotaban 0,96 m** sobre el lecho del canal y además no tenían colisión.
+  - Ahora apoyan en 16 pedestales de hormigón, tienen colisión y sus tramos son simétricos (antes uno de los centrales no lo era).
+  - Son 24 sólidos más: **224**. Ahora sale `FLOTANTES 0` (1585 piezas, y 0 dentro de cada prop).
+- **Perfiles** (piezas `kind="mesh"`: no van al `.rbxlx` ni se biselan; se suavizan por ángulo, con aristas vivas a partir de 32°):
+  - Vigas de canto de la galería en I.
+  - En las 12 casetas del patio y de ribera: zócalo con vierteaguas, cornisa con talón y goterón a inglete, y cubierta de chapa.
+  - Bombas con carcasa torneada (cabeza redondeada, motor con aletas y cubo).
+  - Albardillas achaflanadas sobre los muros del cerramiento.
+  - La colisión de lo que ahora dibuja un perfil o un prop sigue igual: la pieza queda como `solo_colision` (invisible).
+- **Props clonados** (`AL_Props.glb` más `Data.Props`; `Build()` los clona en `Visual.Props`, con LOD automático):
+
+  | Prop | Colocaciones | Triángulos | Qué tiene |
+  |---|---|---|---|
+  | Pila de la galería | 12 | ~440 | Zócalo, fuste achaflanado con zunchos, capitel escalonado, cabezal y placas de apoyo |
+  | Poste de servicio | 6 | ~640 | Placa base con pernos, fuste cónico con collarín, caja de registro y cabezal achaflanado. La franja de equipo se queda en el sector |
+  | Silo de compensación | 4 | ~2400 | Losa, virola con costuras y 5 anillos, techo cónico con boca de hombre y respiradero, escalera rasante y registro |
+
+  Lo que sobresale de la colisión a la altura de juego mide menos de 6 cm.
+- **Exportación:** los props no se trocean por teselas de 48 m (`split(..., tile=False)`). Las mallas se llaman `AL__<Material>__PR_<Tipo>_<n>`. `MontarAliviadero.luau` no los monta: los clona `Build()`.
+- **Subida:** subir varios GLB grandes (15–17 MB) a la vez dio `Unknown Error` en 3 de 5. De uno en uno subieron sin problema.
+- **QA:**
+  - Las rutas siguen libres (3498 muestras).
+  - Cada prop construido cae sobre su sólido (desvío 0,00 studs) con la base a nivel.
+  - 24 suites, **374/374**; El Aliviadero 14/14, con el caso nuevo de los props.
+  - Place guardado (versión 243).
+  - Las capturas de Studio salían en negro, porque Studio pide reiniciarse. La revisión visual se hizo con `scripts/review_renders.py` (`--objeto "*PR_<Tipo>"`).

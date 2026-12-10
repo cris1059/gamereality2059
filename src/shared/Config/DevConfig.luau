@@ -19,7 +19,7 @@ local DevConfig = {
 	-- of the real one, visual only, to judge them without a real fight.
 	HUDTest = false,
 	-- Map for "MapTest": a model in Workspace.MapWorkshop (see src/server/Maps).
-	MapTest = "DistritoNexus",
+	MapTest = "FrostZero",
 
 	-- Studio only: fills the empty lobby rings with random characters (named
 	-- like a full squad, all LISTO) to judge the line-up's lighting and poses

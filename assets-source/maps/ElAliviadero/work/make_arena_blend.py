@@ -8,6 +8,7 @@ from mathutils.bvhtree import BVHTree
 work=Path(__file__).resolve().parent
 sys.path.insert(0,str(work))
 import arena_layout as A
+import mapgeo as G
 out=work.parent/"outputs"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene;sc.name="El Aliviadero · Control 5v5"
@@ -15,6 +16,8 @@ sc.unit_settings.system="METRIC";sc.unit_settings.length_unit="METERS"
 def newcol(n):
     c=bpy.data.collections.new(n);sc.collection.children.link(c);return c
 cols={n:newcol(n) for n in A.GROUPS}
+cols[A.PROP_GROUP]=newcol(A.PROP_GROUP)   # v5: una copia de cada prop clonado, en el origen
+cols[A.PROP_GROUP].hide_render=True
 marks=newcol("09 · Volumen de captura y diez apariciones")
 views=newcol("10 · Cámaras y luz")
 def linear(s):
@@ -44,6 +47,8 @@ for name,(color,metal,rough,em,_) in A.MATS.items():
 cube_verts=[(x,y,z) for z in (-.5,.5) for x,y in ((-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5))]
 cube_faces=[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
 def mesh_data(p):
+    if p['kind']=='mesh':
+        return p['verts'],p['faces']
     if p['kind']=='cyl':
         n=96 if p['d'][0]>14 else 32 if p['d'][0]>1 else 16
         verts=[(.5*math.cos(i*math.tau/n),.5*math.sin(i*math.tau/n),z) for z in (-.5,.5) for i in range(n)]
@@ -55,14 +60,15 @@ def mesh_data(p):
 
 
 by=defaultdict(list); collision_v=[];collision_f=[]
-for p in A.PARTS:
+for p in A.PARTS+A.PROP_PARTS:
     if p['tag']=='solo_colision':
         # Invisible collision (railing slabs): only in the route check, no mesh.
         vs,fs=mesh_data(p);offset=len(collision_v);collision_v.extend(vs)
         collision_f.extend(tuple(offset+k for k in f) for f in fs)
         continue
-    by[p['group'],p['asset']].append(p)
-for (group,name),parts in by.items():
+    # v5: las piezas de perfil (mapgeo) van en su propio objeto: ya llevan sus chaflanes, no se biselan
+    by[p['group'],p['asset'],p['kind']=='mesh'].append(p)
+for (group,name,profiled),parts in by.items():
     verts=[];faces=[];slots=[];matnames=[]
     for p in parts:
         vs,fs=mesh_data(p);offset=len(verts);verts.extend(vs)
@@ -77,12 +83,18 @@ for (group,name),parts in by.items():
     mesh.from_pydata([A.sub(v,mid) for v in verts],[],faces)
     for m in matnames:mesh.materials.append(materials[m])
     mesh.polygons.foreach_set('material_index',slots);mesh.update()
-    ob=bpy.data.objects.new(name,mesh);cols[group].objects.link(ob);ob.location=mid
-    if not any(p['tag'] in ('suelo','anillo') for p in parts) and len(parts)<110:
+    ob=bpy.data.objects.new(name+(" · perfil" if profiled and group!=A.PROP_GROUP else ""),mesh)
+    cols[group].objects.link(ob);ob.location=mid
+    if profiled:
+        # liso en las curvas (tornos), vivo en las aristas de más de 32° (chaflanes, alas, molduras)
+        mesh.polygons.foreach_set('use_smooth',[True]*len(mesh.polygons))
+        mesh.set_sharp_from_angle(angle=math.radians(32));mesh.update()
+    elif not any(p['tag'] in ('suelo','anillo') for p in parts) and len(parts)<110:
         bevel=ob.modifiers.new('Cantos de fabricación','BEVEL');bevel.width=.036;bevel.segments=2
         bevel.limit_method='ANGLE';bevel.angle_limit=.7;bevel.harden_normals=True
         norm=ob.modifiers.new('Normales de superficie','WEIGHTED_NORMAL');norm.keep_sharp=True
     ob["Sector"]=group
+    if group==A.PROP_GROUP:ob["PropKind"]=name
 # Signage typeface: Bahnschrift (DIN 1451, the German road and plant signage standard), emboldened
 # with a curve offset so it reads as painted lettering; falls back to Blender's font elsewhere.
 import os
@@ -181,6 +193,39 @@ for sp in A.SPAWNS:
         if bvh.ray_cast(start,delta.normalized(),delta.length-.5)[0] is None:
             errors.append(("vista",sp['team'],sp['index']))
 assert not errors, (len(errors),errors[:18])
+
+
+# v5 · Nada flota (ESTANDARES_MAPAS §4.1): cada pieza visible es una caja; las que no llegan al suelo por una
+# cadena de contactos salen en hq/roblox/_revision/flotantes.json. Los props se comprueban por dentro (su copia en el
+# origen) y cada colocación cuenta como una pieza con su caja girada.
+def part_box(p):
+    vs,_=mesh_data(p)
+    return [min(v[k] for v in vs) for k in range(3)],[max(v[k] for v in vs) for k in range(3)]
+def label_box(item):
+    n=item['normal'];w=len(item['text'])*item['size']*.62/2;h=item['size']/2;t=.02
+    x,y,z=item['pos']
+    if abs(n[2])>.5:return [x-w,y-h,z-t],[x+w,y+h,z+t]
+    if abs(n[0])>.5:return [x-t,y-w,z-h],[x+t,y+w,z+h]
+    return [x-w,y-t,z-h],[x+w,y+t,z+h]
+check=G.FloatCheck(.04)
+for p in A.PARTS:
+    if p['tag']=='solo_colision':continue
+    lo,hi=part_box(p);check.add(lo,hi,p['asset'],p['tag']=='suelo')
+for item in A.LABELS:
+    lo,hi=label_box(item);check.add(lo,hi,"rótulo "+item['text'])
+floating=[]
+for kind,info in A.PROPS.items():
+    mine=[p for p in A.PROP_PARTS if p['asset']==kind]
+    inner=G.FloatCheck(.04);boxes=[part_box(p) for p in mine]
+    for lo,hi in boxes:inner.add(lo,hi,kind,lo[2]<=.01)
+    floating+=[dict(f,prop=kind) for f in inner.run(title="prop "+kind)]
+    lo=[min(b[0][k] for b in boxes) for k in range(3)];hi=[max(b[1][k] for b in boxes) for k in range(3)]
+    for pl in info['place']:check.add_rotated(lo,hi,pl['x'],pl['y'],pl['z'],pl['yaw'],"prop "+kind)
+floating+=check.run(str(work.parent/"hq"/"roblox"/"_revision"/"flotantes.json"))
+if floating:
+    import json as _json
+    (work.parent/"hq"/"roblox"/"_revision").mkdir(parents=True,exist_ok=True)
+    (work.parent/"hq"/"roblox"/"_revision"/"flotantes.json").write_text(_json.dumps(floating,ensure_ascii=False,indent=1),encoding="utf-8")
 sc["Dimensiones (m)"]="192 × 120"
 sc["Objetivo"]="Un punto central Ø 18 m; diez apariciones"
 sc["Rutas verificadas"]="Tres por lateral; galería +6 m, patio 0 m, canal −4 m"

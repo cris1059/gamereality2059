@@ -1,0 +1,387 @@
+"""El Aliviadero. Shared metric scene description for Blender, Roblox and the plan."""
+import math
+from collections import defaultdict
+
+LENGTH, WIDTH, RADIUS = 192, 120, 9
+STUD = 1 / .28
+SPEED = 22
+GROUPS = [
+    "01 · Obra civil", "02 · Patio de válvulas", "03 · Galería norte",
+    "04 · Canal de purga", "05 · Spawn A — Oeste", "06 · Spawn B — Este",
+    "07 · Control central", "08 · Compuertas y servicios",
+]
+CIV,COURT,HIGH,LOW,WEST,EAST,POINT,PLANT=GROUPS
+# sRGB, metallic, roughness, emission, Roblox material.
+MATS={
+    "hormigón":("777B87",.03,.87,0,816),"basamento":("505966",.08,.90,0,816),
+    "mineral":("AAA49F",.03,.80,0,816),"limo":("686370",.03,.94,0,816),
+    "vial":("4B5360",.08,.83,0,816),"acero":("34414C",.62,.57,0,1088),
+    "galva":("849499",.67,.50,0,1088),"chapa":("626E75",.44,.69,0,1088),
+    "óxido":("915D50",.44,.76,0,1088),"ocre":("B88F66",.25,.75,0,272),
+    "vidrio":("263743",.43,.31,0,272),"marfil":("ECE1C5",.11,.49,0,272),
+    "cian":("56DED8",.13,.36,2.0,288),"ámbar":("FFAC62",.16,.39,2.0,288),
+    # team B = MatchConfig.Teams.B (MAGENTA TEAM), as in FROST//ZERO
+    "magenta":("FF3CAA",.13,.36,2.0,288),
+    "blanco":("FFF1C9",.1,.38,2.8,288),"violeta":("B39AC8",.10,.45,1.4,288),
+    "plataforma":("737782",.35,.73,0,1056),"petróleo":("476A71",.4,.66,0,1088),
+    "punto":("4F5964",.55,.55,0,1088),
+    "lámpara":("E3C49B",.1,.4,1.1,288),
+    "led":("A9C6D2",.1,.35,1.0,288),
+}
+PARTS=[]; SPAWNS=[]; LABELS=[]; PATHS={}; ANCHORS={}; LIGHTS=[]
+ID=((1.,0.,0.),(0.,1.,0.),(0.,0.,1.))
+def add(a,b):return tuple(x+y for x,y in zip(a,b))
+def sub(a,b):return tuple(x-y for x,y in zip(a,b))
+def scale(a,s):return tuple(x*s for x in a)
+def dot(a,b):return sum(x*y for x,y in zip(a,b))
+def length(v):return math.sqrt(dot(v,v))
+def unit(v):return scale(v,1/length(v))
+def cross(a,b):return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
+def yaw(a):return ((math.cos(a),math.sin(a),0),(-math.sin(a),math.cos(a),0),(0,0,1))
+def part(group,asset,pos,dims,mat,*,kind="box",basis=ID,collide=True,detail=False,tag=""):
+    assert all(d>0 for d in dims)
+    p=dict(group=group,asset=asset,p=tuple(pos),d=tuple(dims),basis=basis,mat=mat,kind=kind,
+           collide=collide,detail=detail,tag=tag)
+    PARTS.append(p);return p
+def box(group,asset,pos,dims,mat,angle=0,**kw):
+    return part(group,asset,pos,dims,mat,basis=yaw(angle),**kw)
+def cyl(group,asset,pos,r,h,mat,**kw):
+    return part(group,asset,pos,(2*r,2*r,h),mat,kind="cyl",**kw)
+def spar(group,asset,a,b,w,d,mat,collide=False,detail=False):
+    axis=unit(sub(b,a)); across=unit(cross((0,0,1) if abs(axis[2])<.95 else (0,1,0),axis))
+    normal=cross(axis,across)
+    return part(group,asset,scale(add(a,b),.5),(length(sub(b,a)),w,d),mat,basis=(axis,across,normal),collide=collide,detail=detail)
+def pipe(group,asset,a,b,rad,mat,collide=False,detail=False):
+    z=unit(sub(b,a));u=unit(cross((0,0,1) if abs(z[2])<.86 else (0,1,0),z));v=cross(z,u)
+    return cyl(group,asset,scale(add(a,b),.5),rad,length(sub(b,a)),mat,basis=(u,v,z),collide=collide,detail=detail)
+def deck(group,name,a,b,width,thick,mat):
+    u=unit(sub(b,a));v=unit((-u[1],u[0],0));n=cross(u,v)
+    return part(group,name,sub(scale(add(a,b),.5),scale(n,thick/2)),(length(sub(b,a)),width,thick),mat,
+                basis=(u,v,n),tag="suelo")
+def line(a,b,g,name,m,w=.11,z=.035):
+    spar(g,name,(a[0],a[1],a[2]+z),(b[0],b[1],b[2]+z),w,.035,m)
+def rail(g,name,a,b,*,solid=False,light=None):
+    d=sub(b,a);total=length(d);n=max(1,math.ceil(total/3.8))
+    if solid:
+        spar(g,name,add(a,(0,0,.52)),add(b,(0,0,.52)),.42,1.04,"hormigón",True)
+    else:
+        for i in range(n+1):
+            p=add(a,scale(d,i/n));box(g,name,add(p,(0,0,.55)),(.13,.13,1.1),"galva",collide=False)
+        spar(g,name,add(a,(0,0,.52)),add(b,(0,0,.52)),.075,.09,"acero")
+        spar(g,name,add(a,(0,0,1.04)),add(b,(0,0,1.04)),.15,.16,"galva")
+        # Collision: one invisible slab from the deck to the top rail, so nobody slides or shoots
+        # under it (ESTANDARES_MAPAS: railings collide). No mesh: the HQ rails are the look.
+        spar(g,name,add(a,(0,0,.56)),add(b,(0,0,.56)),.15,1.12,"galva",True)["tag"]="solo_colision"
+    if light:
+        line(add(a,(0,0,1.04)),add(b,(0,0,1.04)),g,name,light,.085,.06)
+def txt(g,asset,text,pos,normal,size,color="marfil",heading=False):
+    LABELS.append(dict(group=g,asset=asset,text=text,pos=pos,normal=normal,size=size,color=color,heading=heading))
+
+
+def floor_box(group,name,x0,x1,y0,y1,z,base,mat):
+    return box(group,name,((x0+x1)/2,(y0+y1)/2,(z+base)/2),(x1-x0,y1-y0,z-base),mat,tag="suelo")
+
+
+def segmented_ring(group,name,r,n,z,mat,w,h,fraction=1,tag=""):
+    for j in range(n):
+        a=(j+.5)*math.tau/n
+        box(group,name,(r*math.cos(a),r*math.sin(a),z),(2*r*math.tan(math.pi/n)*fraction,w,h),
+            mat,a+math.pi/2,collide=False,tag=tag)
+
+
+# Bed and retaining walls. The lower channel is an actual cut in the floor.
+floor_box(CIV,"Solera principal",-96,96,-19,60,0,-6.5,"vial")
+floor_box(LOW,"Lecho seco",-76,76,-52,-19,-4,-6.5,"limo")
+floor_box(CIV,"Dique sur",-96,96,-60,-52,0,-6.5,"basamento")
+for s in (-1,1):
+    a,b=sorted((s*76,s*96));floor_box(CIV,"Patio terminal "+str(s),a,b,-52,-19,0,-6.5,"vial")
+    deck(LOW,"Bajada exterior "+str(s),(s*76,-35.5,0),(s*52,-35.5,-4),33,.74,"hormigón")
+    deck(LOW,"Salida al punto "+str(s),(s*14,-38,-4),(s*14,-19,0),7,.62,"hormigón")
+    for dx in (-3.38,3.38):
+        x=s*14+dx
+        rail(LOW,"Pretil de salida "+str(s),(x,-37.5,-3.90),(x,-19.5,-.10))
+    deck(HIGH,"Subida exterior "+str(s),(s*82,36,0),(s*56,36,6),12,.66,"plataforma")
+    for yy in (30.16,41.84):
+        rail(HIGH,"Baranda de acceso "+str(s),(s*81.2,yy,.18),(s*56,yy,6))
+    deck(HIGH,"Rampa del patio "+str(s),(s*19,11,0),(s*19,30,6),7.2,.68,"plataforma")
+    for dx in (-3.45,3.45):
+        rail(HIGH,"Baranda interior "+str(s),(s*19+dx,11.4,.13),(s*19+dx,30,6))
+    for x in (31,42,54):
+        for yy in (31.4,40.6):
+            box(HIGH,"Pilas de galería "+str(s),(s*x,yy,2.59),(1.15,1.25,5.2),"basamento")
+            box(HIGH,"Pilas de galería "+str(s),(s*x,yy,5.02),(2.5,2,.52),"mineral",collide=False)
+    for x in (23,37,52,65):
+        for yy,z in ((-19.25,-2.0),(-51.8,-2.0)):
+            box(LOW,"Ménsulas del canal "+str(s),(s*x,yy,z),(.78,.52,3.95),"hormigón")
+    for x in (8,26,44):
+        box(LOW,"Marcas de avenida "+str(s),(s*x,-19.035,-1.40),(7.3,.07,.20),"mineral",collide=False)  # on the wall (y -19)
+for side_y in (-52.15,-19.10):
+    ranges=[(-72,-58),(-52,-39),(-34,-19.1),(-9.7,9.7),(19.1,34),(39,52),(58,72)]
+    if side_y<-50:ranges=[(-75,75)]
+    for j,(a,b) in enumerate(ranges):
+        # Leave central access ramps and the two drop-in ledges clear.
+        rail(LOW,"Pretil del canal "+str(side_y),(a,side_y,0),(b,side_y,0),solid=j%3==0)
+for y in (-49,-46.9):
+    for j,(x0,x1) in enumerate(((-54,-28),(-26,-3),(1,29),(31,53))):
+        pipe(LOW,"Colector sur",(x0,y,-2.6),(x1,y,-2.6),.44,"óxido")
+        for k in range(4):
+            x=x0+(x1-x0)*(k+.5)/4
+            pipe(LOW,"Abrazaderas del colector",(x-.08,y,-2.6),(x+.08,y,-2.6),.53,"galva",detail=True)
+for x in (-40,-27,0,27,40):
+    yy=-43.8 if x==0 else -26 if abs(x)==27 else -42
+    box(LOW,"Islas de lodos",(x,yy,-3.06),(5.8,3.6,1.88),"basamento")
+    box(LOW,"Islas de lodos",(x,yy,-2.07),(6,3.7,.18),"mineral",collide=False)
+for yy in (-27.1,-42.0):
+    for x in range(-49,50,7):
+        if min(abs(x-14),abs(x+14))>4:
+            box(LOW,"Guías de drenaje",(x,yy,-3.98),(3.6,.14,.035),"acero",collide=False)
+
+
+floor_box(HIGH,"Tablero de mantenimiento",-56,56,30,42,6,5.38,"plataforma")
+for x0,x1 in ((-56,-23),(-15,15),(23,56)):
+    rail(HIGH,"Baranda delantera",(x0,30.10,6),(x1,30.10,6))
+rail(HIGH,"Baranda trasera",(-56,41.9,6),(56,41.9,6))
+for y in (30.25,41.75):
+    spar(HIGH,"Viga de canto",(-56,y,5.23),(56,y,5.23),.34,.65,"acero")
+for j in range(-7,8):
+    x=j*7.5
+    for yy in (30.25,41.75):
+        spar(HIGH,"Celosía longitudinal",(x-3.75,yy,4.4),(x+3.75,yy,5.38),.15,.17,"galva")
+    box(HIGH,"Travesaños",(x,36,5.23),(.28,11.8,.48),"acero",collide=False)
+# Cabinets stand on the front edge as cover over the yard; louvres face the walkway (route at y 35.5).
+for x in (-38,38):
+    box(HIGH,"Armarios de mantenimiento",(x,31.9,7.55),(8.2,3.2,3.10),"petróleo")
+    box(HIGH,"Armarios de mantenimiento",(x,31.95,9.12),(8.5,3.4,.20),"galva",collide=False)
+    for offset in (-2.8,-1.4,0,1.4,2.8):
+        box(HIGH,"Persianas de armarios",(x+offset,33.54,7.60),(.98,.07,1.84),"vidrio",collide=False)
+for x in (-4.6,4.6):
+    box(HIGH,"Pantalla de sobreflujo",(x,31.55,7.28),(6.7,1.15,2.56),"basamento")
+    for i in range(5):
+        box(HIGH,"Pantalla de sobreflujo",(x+(i-2)*1.2,30.95,7.47),(.84,.09,1.35),"chapa",collide=False)
+for x in range(-50,51,5):
+    box(HIGH,"Guía luminosa superior",(x,40.8,6.023),(2.6,.10,.035),"violeta" if x%15==0 else "ocre",collide=False)
+
+
+def pump(g,name,x,y,z,angle=0,small=1,flip=1):
+    """flip=-1 mirrors the pump along its own axis: with angle -θ it is the x -> -x twin of the one at θ."""
+    c,s=math.cos(angle),math.sin(angle)
+    def p(a,b,h):a*=flip;return (x+small*(a*c-b*s),y+small*(a*s+b*c),z+small*h)
+    def b(label,a,d,h,ds,mat,coll=True,detail=False):
+        box(g,name,p(a,d,h),scale(ds,small),mat,angle,collide=coll,detail=detail)
+    b("pedestal",0,0,.24,(5.5,3.25,.48),"hormigón")
+    pipe(g,name,p(-1.8,0,1.36),p(1.38,0,1.36),.91*small,"petróleo",True)
+    pipe(g,name,p(1.2,0,1.36),p(2.07,0,1.36),1.01*small,"óxido",True)
+    for a in (-1.65,-1.29,-.90,-.50,-.10,.30,.70,1.15):
+        pipe(g,name,p(a,0,1.36),p(a+.09,0,1.36),.97*small,"galva",detail=True)
+    b("tablero",-.25,.95,1.64,(1.24,.34,1.06),"acero",False)
+    b("lámpara",-.25,1.14,1.75,(.74,.06,.12),"ámbar",False)
+
+
+# The center sits on the zero plane. The glowing segments are flush decorations.
+# Disc and plate share one purpose-made texture (hq/textures/AL_Valvula_*), mapped over the 18.36 m disc.
+cyl(POINT,"Disco de regulación",(0,0,.012),9.18,.024,"punto",collide=False)
+cyl(POINT,"Placa central",(0,0,.03),7.85,.04,"punto",collide=False)
+segmented_ring(POINT,"Corona neutra",8.78,48,.065,"blanco",.36,.085,.91,"anillo")
+segmented_ring(POINT,"Borde oscuro",7.99,48,.073,"galva",.13,.055,.98)
+segmented_ring(POINT,"Círculo del rotor",4.95,36,.084,"acero",.22,.065)
+cyl(POINT,"Eje de válvula",(0,0,.080),1.0,.11,"galva",collide=False)
+for j in range(24):
+    a=j*math.tau/24
+    box(POINT,"Ranuras radiales",(3.1*math.cos(a),3.1*math.sin(a),.077),(3.3,.19,.055),"acero",a+.19,collide=False)
+for j in range(8):
+    a=j*math.tau/8
+    box(POINT,"Marcas exteriores",(10.05*math.cos(a),10.05*math.sin(a),.018),(.98,.24,.032),"marfil",a,collide=False)
+for yy in (-11.8,11.8):
+    box(COURT,"Protector de válvula",(0,yy,.58),(6.7,1.18,1.16),"hormigón")
+    for xx in (-2,0,2):
+        box(COURT,"Protector de válvula",(xx,yy,1.18),(1.3,.6,.10),"ocre",collide=False)
+
+
+def wallpack(g,name,x,y,z,n):
+    """Small bulkhead lamp on a wall at (x, y) facing the horizontal unit normal n, plus its light."""
+    a=math.atan2(n[1],n[0]);c=(x+n[0]*.12,y+n[1]*.12,z)
+    box(g,name,c,(.24,.46,.30),"acero",a,collide=False)
+    box(g,name,(c[0]+n[0]*.02,c[1]+n[1]*.02,z-.165),(.17,.36,.03),"lámpara",a,collide=False)
+    LIGHTS.append(dict(group=g,name=name,pos=(x+n[0]*.2,y+n[1]*.2,z-.2),dir=unit((n[0]*.45,n[1]*.45,-1)),
+                       power=55,angle=120,range=8.5,color="FFD3A0"))
+
+
+def led_trim(g,name,x,y,w,d,h):
+    """Thin cool LED lines on a yard building (front faces -y): plinth band, front corners, under the canopy."""
+    z=.80
+    for yy,ww in ((y-d/2-.015,w+.06),(y+d/2+.015,w+.06)):
+        box(g,name,(x,yy,z),(ww,.03,.035),"led",collide=False)
+    for xx in (x-w/2-.015,x+w/2+.015):
+        box(g,name,(xx,y,z),(.03,d,.035),"led",collide=False)
+    for xx in (x-w/2+.12,x+w/2-.12):
+        box(g,name,(xx,y-d/2-.015,(.9+h-.45)/2),(.035,.03,h-1.35),"led",collide=False)
+    edge=y-d/2-.93
+    box(g,name,(x,edge+.07,2.82),(w*.82,.04,.02),"led",collide=False)
+    LIGHTS.append(dict(group=g,name=name,pos=(x,edge+.45,2.78),dir=(0,0,-1),power=30,angle=150,range=4.5,color="D6ECF5"))
+
+
+def shed(g,name,x,y,w,d,h,skin,side=1):
+    box(g,name,(x,y,h/2),(w,d,h),skin)
+    box(g,name,(x,y,.36),(w+.32,d+.32,.72),"basamento")
+    box(g,name,(x,y,h+.12),(w+.44,d+.44,.25),"galva",collide=False)
+    front=y-side*(d/2+.045)
+    box(g,name,(x,front,2.28),(w*.77,.08,.92),"vidrio",collide=False)
+    for j in range(6):
+        box(g,name,(x+w*(j-2.5)*.128,front-side*.05,2.28),(.10,.12,1.07),"galva",collide=False,detail=True)
+    box(g,name,(x,front-side*.42,2.9),(w*.86,.93,.13),"chapa",collide=False)
+    for sg in (-1,1):
+        box(g,name,(x+sg*w*.32,y,h+.42),(w*.17,d*.49,.55),"acero",collide=False)
+        cyl(g,name,(x+sg*w*.32,y,h+.77),min(d*.16,w*.065),.22,"galva",collide=False)
+    for k in range(3):
+        box(g,name,(x+(k-1)*w*.31,y+d/2+.01,1.40),(.47,.15,2.80),"galva",collide=False,detail=True)
+
+
+for s in (-1,1):
+    side="A" if s<0 else "B";gg=WEST if s<0 else EAST; team="cian" if s<0 else "magenta"
+    skin="petróleo" if s<0 else "óxido"; ex=s*86
+    # Split the spawn side walls at x=86, with tall interior baffles offset from each exit.
+    box(gg,"Muro de fondo "+side,(s*94.4,0,3.25),(1.05,25.6,6.5),"hormigón")
+    # The bulkhead reaches the exit wings (y = ±12.75): no slit at its ends.
+    box(gg,"Mamparo frontal "+side,(s*76.1,0,3.06),(1.6,25.5,6.12),"basamento")
+    for sy in (-1,1):
+        for xx,ww in ((92.2,3.7),(78.8,5.3)):
+            box(gg,"Alas de salida "+side,(s*xx,sy*12.3,2.46),(ww,.9,4.92),"hormigón")
+        box(gg,"Cabecera de salida "+side,(s*86,sy*12.3,4.70),(10.4,1,.44),"chapa",collide=False)
+        box(gg,"Baliza de puerta "+side,(s*86,sy*12.3,4.46),(6.3,1.03,.075),team,collide=False)
+    box(gg,"Marquesina trasera "+side,(s*91.65,0,6.46),(5.3,25.7,.52),"chapa",collide=False)
+    # Ribs leave a clear 6 m panel for the team letter; the light strip runs in front of them, unbroken.
+    for yy in (-11.0,-7.0,-3.0,3.0,7.0,11.0):
+        box(gg,"Costillas del mamparo "+side,(s*75.16,yy,3.11),(.40,.34,5.93),"galva",collide=False)
+    box(gg,"Franja de equipo "+side,(s*74.90,0,4.28),(.12,22.4,.28),team,collide=False)
+    txt(gg,"Mamparo "+side,side,(s*75.292,0,2.62),(-s,0,0),2.6,team,heading=True)
+    for j,(xx,yy) in enumerate(((85.2,0),(87.2,-3.5),(87.2,3.5),(82.9,-5.2),(82.9,5.2)),1):
+        SPAWNS.append(dict(team=side,index=j,pos=(s*xx,yy,.06),forward=(-s,0,0)))
+        box(gg,"Placas de despliegue "+side,(s*xx,yy,.014),(2.18,1.72,.028),"plataforma",collide=False)
+        box(gg,"Placas de despliegue "+side,(s*xx,yy-.76,.038),(1.31,.075,.046),team,collide=False)
+    shed(COURT,"Sala de derivación "+side,s*47.4,0,13.6,10.0,5.45,skin)
+    shed(COURT,"Cabina de aforo "+side,s*59.6,23.1,10.0,6.7,4.25,"hormigón")
+    shed(COURT,"Caseta de servicio "+side,s*40.4,-14.5,10.2,6.9,4.4,"chapa")
+    shed(COURT,"Taller norte "+side,s*35.2,21.1,8.4,6.2,4.6,"basamento")
+    # Subtle warm work lights: a wall pack on each yard building (two on the pump hall, one at its back)
+    # and a downlight under every service post. Low output on purpose: they model the yard, not the fight.
+    for cx,cy,w,d,h,offs in ((47.4,0,13.6,10.0,5.45,(-4.6,4.6)),(59.6,23.1,10.0,6.7,4.25,(0,)),
+                             (40.4,-14.5,10.2,6.9,4.4,(0,)),(35.2,21.1,8.4,6.2,4.6,(0,))):
+        for o in offs:
+            wallpack(COURT,"Apliques de patio "+side,s*cx+o,cy-d/2,min(h-.65,3.8),(0,-1,0))
+    wallpack(COURT,"Apliques de patio "+side,s*47.4,5.0,3.75,(0,1,0))
+    for cx,cy,w,d,h in ((47.4,0,13.6,10.0,5.45),(59.6,23.1,10.0,6.7,4.25),(40.4,-14.5,10.2,6.9,4.4),(35.2,21.1,8.4,6.2,4.6)):
+        led_trim(COURT,"LED de patio "+side,s*cx,cy,w,d,h)
+    for x in (24,31.5,39,47,55.5,64.5):     # flush LED studs between the service-lane dashes
+        cyl(COURT,"LED de patio "+side,(s*x,8.0,.006),.09,.012,"led",collide=False)
+    pump(COURT,"Bomba interior "+side,s*26.5,1,0,angle=.12*s,flip=-s)
+    pump(COURT,"Bomba de trasvase "+side,s*65.0,-6.0,0,angle=math.pi/2)
+    for xx,yy,ww,dd,hh,aa in ((32,12.4,4.25,1.2,1.48,.16),(32,-6.1,4.65,1.22,1.24,-.20),
+                               (58,-11.3,4.2,1.2,1.55,.18),(23.9,-12.9,3.5,1.4,1.7,-.17)):
+        a=s*aa
+        box(COURT,"Separadores de mantenimiento "+side,(s*xx,yy,hh/2),(ww,dd,hh),"hormigón",a)
+        box(COURT,"Separadores de mantenimiento "+side,(s*xx,yy,hh+.018),(ww*.72,dd*.61,.036),"ocre",a,collide=False)
+    for x in (20,28,35,43,51,60,69):
+        box(COURT,"Línea de servicio "+side,(s*x,8.0,.025),(2.25,.11,.042),"mineral",collide=False)
+    for xx,yy in ((67,18),(30,-16.5),(25.3,24)):
+        LIGHTS.append(dict(group=COURT,name="Luz de poste "+side,pos=(s*xx,yy,3.98),dir=(0,0,-1),power=42,angle=130,range=7.5,color="FFE2C0"))
+        pipe(COURT,"Postes de servicio "+side,(s*xx,yy,0),(s*xx,yy,4.2),.15,"galva",True)
+        box(COURT,"Postes de servicio "+side,(s*xx,yy,4.22),(1.3,.35,.21),"acero",collide=False)
+        box(COURT,"Postes de servicio "+side,(s*xx,yy,4.09),(.95,.31,.08),team,collide=False)
+
+
+# The playable edge is closed; the monumental shutters and service buildings mark the north.
+for s in (-1,1):
+    box(CIV,"Cerramiento lateral",(s*95.6,0,6),(.8,120,12),"basamento")
+    crest=6.8 if s<0 else 12
+    box(CIV,"Cerramiento de cabecera",(0,s*59.55,crest/2),(192,.90,crest),"basamento")
+for k,x in enumerate((-30,0,30),1):
+    name="Compuerta 0"+str(k)
+    box(PLANT,name,(x,55.3,7.15),(20.3,3.8,14.3),"acero")
+    for s in (-1,1):
+        box(PLANT,name,(x+s*12.0,55.0,8),(3.25,7.6,16),"hormigón")
+        box(PLANT,name,(x+s*10.4,52.20,6.9),(.48,.67,13.8),"galva",collide=False)
+        box(PLANT,name,(x+s*12.0,51.14,7.75),(3.03,.12,.53),"mineral",collide=False)  # on the pier face (y 51.2)
+    for n in range(9):
+        box(PLANT,name,(x,53.12,1.05+n*1.45),(19.6,.58,.54),"chapa",collide=False)
+    box(PLANT,name,(x,54,15.35),(27.5,7.5,1.6),"mineral")
+    box(PLANT,name,(x,54.5,16.75),(11.3,4.85,1.24),"chapa")
+    box(PLANT,name,(x,50.18,15.16),(10.4,.09,.91),"vidrio",collide=False)
+    txt(PLANT,name,"0"+str(k),(x,50.128,15.14),(0,-1,0),.71,"marfil",heading=True)
+    box(PLANT,name,(x-5.8,50.14,15.2),(1.22,.09,.20),"ámbar",collide=False)
+for s in (-1,1):
+    shed(PLANT,"Sala de filtros "+str(s),s*62,51.2,23,9.3,7.65,"basamento")
+    shed(PLANT,"Taller de ribera "+str(s),s*81,52.8,12.8,8.0,11.1,"óxido" if s>0 else "petróleo")
+    for x in (79.3,85.1):
+        cyl(PLANT,"Silo de compensación "+str(s),(s*x,-52.3,3.65),2.36,7.3,"chapa")
+        for z in (.48,5.22,7.34):
+            cyl(PLANT,"Silo de compensación "+str(s),(s*x,-52.3,z),2.44,.17,"galva",collide=False)
+    for x in (49,38,27,12):
+        box(PLANT,"Contrafuertes de ribera",(s*x,-55.8,2.4),(2.4,4.2,4.8),"hormigón")
+    for k in range(4):
+        xx=s*(76+k*4.4)
+        box(CIV,"Marcas de nivel",(xx,59.07,6.3),(3.2,.06,.35),"mineral",collide=False)  # on the wall (y 59.1)
+for x in (-72,-46,-17,17,46,72):
+    box(PLANT,"Pantalla de ribera",(x,-57.55,3.2),(18.5,1.3,6.4),"basamento")
+    for k in range(7):
+        box(PLANT,"Lamas de ribera",(x+(k-3)*2.52,-56.78,4.2),(1.78,.19,2.6),"chapa",collide=False,detail=True)
+
+
+for s,gr,letter,accent in ((-1,WEST,"A","cian"),(1,EAST,"B","magenta")):
+    txt(gr,"Insignia en solera "+letter,letter,(s*86,0,.032),(0,0,1),4.3,accent,heading=True)
+    for yy in (-7.5,7.5):
+        for j in range(5):
+            box(gr,"Franja de embarque "+letter,(s*(80+j*2.3),yy,.025),(1.25,.22,.045),accent,collide=False)
+    # Pipe bridges and relay equipment remain behind the three playable corridors.
+    name="Línea de impulsión "+letter
+    for yoff in (0,1.9):
+        pts=[(s*84,46+yoff,1),(s*84,46+yoff,8.1),(s*79.5,46+yoff,11.7),(s*47.4,46+yoff,11.7),
+             (s*44.8,49+yoff,9.50),(s*44.8,52+yoff,9.5)]
+        for a,b in zip(pts,pts[1:]):pipe(PLANT,name,a,b,.75,"óxido",True)
+        for x in (49,54,59,64,69,74,79):
+            pipe(PLANT,name,(s*(x-.12),46+yoff,11.7),(s*(x+.12),46+yoff,11.7),.85,"galva",detail=True)
+    for x in (52,69):
+        box(PLANT,name,(s*x,46.9,5.3),(1.25,3.5,10.6),"hormigón")
+    n=unit((.32*s,-.65,.69));u=unit(cross((0,0,1),n));v=cross(n,u)
+    base=(s*80.5,52.0,11.23);r=4.8
+    pivot=add(base,(0,0,4.2));tip=add(pivot,scale(n,.79*r))
+    name="Repetidor de ribera "+letter
+    for dx in (-1.7,1.7):spar(PLANT,name,add(base,(dx,0,0)),pivot,.47,.54,"chapa")
+    def shell(t,a):
+        return add(add(add(pivot,scale(u,r*t*math.cos(a))),scale(v,r*t*math.sin(a))),scale(n,.30*r*t*t))
+    for k in range(18):
+        a=math.tau*k/18;b=math.tau*(k+1)/18
+        for rr in (.50,.76,1):
+            if k not in (3,4) or rr<.60:
+                spar(PLANT,name,shell(rr,a),shell(rr,b),.09,.10,"galva",detail=rr==.76)
+        if k%2==0:
+            spar(PLANT,name,shell(0,a),shell(.5,a),.085,.09,"chapa")
+            spar(PLANT,name,shell(.5,a),shell(1,a),.085,.09,"chapa")
+        if k in (0,6,12):spar(PLANT,name,shell(.86,a),tip,.08,.09,"galva")
+    cyl(PLANT,name,tip,.21,.36,"ámbar",collide=False)
+    txt(COURT,"Identificación del taller "+letter,"BOMBAS "+letter,(s*47.4,-5.006,4.05),(0,-1,0),.72)
+    for start,end,spacing in (((s*19,11,0),(s*19,30,6),2.88),((s*14,-38,-4),(s*14,-19,0),2.75)):
+        delta=sub(end,start)
+        for j in range(1,15):
+            where=add(start,scale(delta,j/15))
+            for side in (-1,1):
+                x=where[0]+side*spacing
+                line((x-.28,where[1],where[2]),(x+.28,where[1],where[2]),HIGH if start[1]>0 else LOW,
+                     "Bandas de acceso "+letter,"ocre" if j%4 else "marfil",.13,.048)
+txt(LOW,"Regla de aforo","DRENAJE  −04",(0,-19.006,-2.10),(0,-1,0),.78)
+
+
+# Three sampled routes on each side. Times are measurements from these centerlines.
+ground=[(85.2,0,0),(85.2,14,0),(78,15.7,0),(67.5,13.2,0),(59,10,0),(48,8.8,0),
+        (40,9,0),(32,8.7,0),(23,6,0),(13,4.5,0),(8.54,2.84,0)]
+upper=[(85.2,0,0),(85.2,14,0),(85,24,0),(82,36,0),(56,36,6),(38,35.5,6),(19,35,6),
+       (19,30,6),(19,11,0),(13,8.8,0),(7.08,5.55,0)]
+lower=[(85.2,0,0),(85.2,-14,0),(80,-20,0),(76,-33,0),(52,-33,-4),(30,-34,-4),(18.8,-39.9,-4),(14,-39.9,-4),
+       (14,-38,-4),(14,-19,0),(12,-12,0),(6.36,-6.36,0)]
+for label,pts in (("Patio",ground),("Galería",upper),("Canal",lower)):
+    PATHS[label]={side:[(s*x,y,z) for x,y,z in pts] for s,side in ((-1,"A"),(1,"B"))}
+def route_length(pts):return sum(length(sub(b,a)) for a,b in zip(pts,pts[1:]))
+def samples(pts,every=.65):
+    yield pts[0]
+    for a,b in zip(pts,pts[1:]):
+        delta=sub(b,a);n=max(1,math.ceil(length(delta)/every))
+        for j in range(1,n+1): yield add(a,scale(delta,j/n))

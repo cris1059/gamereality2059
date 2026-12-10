@@ -6,6 +6,7 @@
 #   lights = { {name, x, y, z, r00 .. r22, angle, brightness, range, "RRGGBB"} , ... }
 # Kept: every colliding part (invisible in game), the capture ring segments (visible neon), the capture
 # volume, the ten spawn markers and the work-light holders. Pure decoration is left to the HQ meshes.
+import json
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -140,7 +141,8 @@ for item in root.iter("Item"):
         team = name.split("_")[1]
         look = (-r[2], -r[5], -r[8])  # LookVector = -Z column
         spawns[team].append((p, look))
-assert len(solids) == 200 and len(ring) == 48 and capture and len(spawns["A"]) == len(spawns["B"]) == 5, \
+# v8: 200 sólidos; v5 de geometría: +8 tramos del colector sur y sus 16 pedestales (antes flotaban sin colisión)
+assert len(solids) == 224 and len(ring) == 48 and capture and len(spawns["A"]) == len(spawns["B"]) == 5, \
     (len(solids), len(ring), capture, {k: len(v) for k, v in spawns.items()})
 mats = re.search(r"local MATS = \{\n(.*?)\n\}\n", open(MONTAR, encoding="utf-8").read(), re.S).group(1)
 
@@ -164,6 +166,17 @@ for team in "AB":
     pts = ", ".join("{%s, 0, %s}" % (num(p[0]), num(p[2])) for p, _ in spawns[team])
     look = spawns[team][0][1]
     out.append("\t%s = { facing = Vector3.new(%s, 0, %s), points = { %s } }," % (team, num(look[0]), num(look[2]), pts))
+out += ["}", "-- Cloned props (v5): one copy of each in AL_Props.glb (meshes AL__<Stem>__PR_<Kind>_<n>, drawn at the",
+        "-- origin); Build() clones it to every placement. Their collision is in Data.Solids.",
+        "Data.Props = {"]
+S = 1 / .28
+for kind, places in json.load(open(os.path.join(HERE, "roblox", "AL_props.json"), encoding="utf-8")).items():
+    rows = []
+    for pl in places:
+        pos = ", ".join(num(v) for v in (pl["x"] * S, pl["z"] * S, -pl["y"] * S))
+        yaw = pl.get("yaw", 0)
+        rows.append("CFrame.new(%s)%s" % (pos, " * CFrame.Angles(0, %s, 0)" % num(yaw) if abs(yaw) > 1e-9 else ""))
+    out.append("\t%s = { %s }," % (kind, ", ".join(rows)))
 out += ["}", "-- Work lights of both yards: SpotLights on the Front face (the beam goes along the frame's LookVector).", "Data.Lights = {"] + glows + ["}",
         "-- Fallback look of every HQ material (mesh name AL__<Stem>__<code><n>); neon ones have no textures.",
         "Data.Materials = {", mats, "}", "", "return Data", ""]

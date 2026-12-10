@@ -8,16 +8,6 @@
 
 local MapsConfig = {
 	Maps = table.freeze({
-		DistritoNexus = table.freeze({
-			id = "nexus_grid",
-			name = "NEXUS DISTRICT",
-			timeOfDay = "day",
-			mode = "TEAM DEATHMATCH",
-			size = "280 × 340",
-			district = "NEXUS · CENTRAL DISTRICT",
-			description = "Three lanes: an open street with cars, a raised plaza in the middle and a covered colonnade.",
-			accent = Color3.fromRGB(0, 229, 255),
-		}),
 		PlazaDesvelo = table.freeze({
 			id = "plaza_desvelo",
 			name = "DESVELO PLAZA",
@@ -82,7 +72,7 @@ local MapsConfig = {
 			}),
 		}),
 	}),
-	Order = table.freeze({ "PlazaDesvelo", "ElAliviadero", "FrostZero", "DistritoNexus" }),
+	Order = table.freeze({ "PlazaDesvelo", "ElAliviadero", "FrostZero" }),
 	-- Presets: lighting (Lighting properties), atmosphere, and optionally
 	-- bloom (the existing BloomEffect, restored afterwards) and colorCorrection
 	-- (a ColorCorrectionEffect added while the map is played).

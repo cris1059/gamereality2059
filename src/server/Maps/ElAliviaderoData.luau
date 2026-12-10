@@ -130,6 +130,30 @@ Data.Solids = {
 	{ cframe = CFrame.new(94.821, 2, 68.214), size = Vector3.new(53.214, 4, 0.536), material = Enum.Material.Metal },
 	{ cframe = CFrame.new(162.5, 2, 68.214), size = Vector3.new(46.429, 4, 0.536), material = Enum.Material.Metal },
 	{ cframe = CFrame.new(232.143, 1.857, 68.214), size = Vector3.new(50, 3.714, 1.5), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(-146.429, -9.286, 175, 1, 0, 0, 0, 0, 1, 0, -1, 0), size = Vector3.new(92.857, 3.143, 3.143), material = Enum.Material.Metal, cylinder = true },
+	{ cframe = CFrame.new(-50, -9.286, 175, 1, 0, 0, 0, 0, 1, 0, -1, 0), size = Vector3.new(85.714, 3.143, 3.143), material = Enum.Material.Metal, cylinder = true },
+	{ cframe = CFrame.new(50, -9.286, 175, 1, 0, 0, 0, 0, 1, 0, -1, 0), size = Vector3.new(85.714, 3.143, 3.143), material = Enum.Material.Metal, cylinder = true },
+	{ cframe = CFrame.new(146.429, -9.286, 175, 1, 0, 0, 0, 0, 1, 0, -1, 0), size = Vector3.new(92.857, 3.143, 3.143), material = Enum.Material.Metal, cylinder = true },
+	{ cframe = CFrame.new(-146.429, -9.286, 167.5, 1, 0, 0, 0, 0, 1, 0, -1, 0), size = Vector3.new(92.857, 3.143, 3.143), material = Enum.Material.Metal, cylinder = true },
+	{ cframe = CFrame.new(-50, -9.286, 167.5, 1, 0, 0, 0, 0, 1, 0, -1, 0), size = Vector3.new(85.714, 3.143, 3.143), material = Enum.Material.Metal, cylinder = true },
+	{ cframe = CFrame.new(50, -9.286, 167.5, 1, 0, 0, 0, 0, 1, 0, -1, 0), size = Vector3.new(85.714, 3.143, 3.143), material = Enum.Material.Metal, cylinder = true },
+	{ cframe = CFrame.new(146.429, -9.286, 167.5, 1, 0, 0, 0, 0, 1, 0, -1, 0), size = Vector3.new(92.857, 3.143, 3.143), material = Enum.Material.Metal, cylinder = true },
+	{ cframe = CFrame.new(-174.286, -12.5, 175), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(-118.571, -12.5, 175), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(-75.714, -12.5, 175), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(-24.286, -12.5, 175), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(24.286, -12.5, 175), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(75.714, -12.5, 175), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(118.571, -12.5, 175), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(174.286, -12.5, 175), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(-174.286, -12.5, 167.5), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(-118.571, -12.5, 167.5), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(-75.714, -12.5, 167.5), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(-24.286, -12.5, 167.5), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(24.286, -12.5, 167.5), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(75.714, -12.5, 167.5), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(118.571, -12.5, 167.5), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
+	{ cframe = CFrame.new(174.286, -12.5, 167.5), size = Vector3.new(2.143, 3.571, 3.571), material = Enum.Material.Concrete },
 	{ cframe = CFrame.new(-142.857, -10.929, 150), size = Vector3.new(20.714, 6.714, 12.857), material = Enum.Material.Concrete },
 	{ cframe = CFrame.new(-96.429, -10.929, 92.857), size = Vector3.new(20.714, 6.714, 12.857), material = Enum.Material.Concrete },
 	{ cframe = CFrame.new(0, -10.929, 156.429), size = Vector3.new(20.714, 6.714, 12.857), material = Enum.Material.Concrete },
@@ -268,6 +292,13 @@ Data.Capture = { center = Vector3.new(0, 0, 0), radius = 32.143, height = 14.286
 Data.Spawns = {
 	A = { facing = Vector3.new(1, 0, 0), points = { {-304.286, 0, 0}, {-311.429, 0, 12.5}, {-311.429, 0, -12.5}, {-296.071, 0, 18.571}, {-296.071, 0, -18.571} } },
 	B = { facing = Vector3.new(-1, 0, 0), points = { {304.286, 0, 0}, {311.429, 0, 12.5}, {311.429, 0, -12.5}, {296.071, 0, 18.571}, {296.071, 0, -18.571} } },
+}
+-- Cloned props (v5): one copy of each in AL_Props.glb (meshes AL__<Stem>__PR_<Kind>_<n>, drawn at the
+-- origin); Build() clones it to every placement. Their collision is in Data.Solids.
+Data.Props = {
+	Pila = { CFrame.new(-110.714, 0, -112.143), CFrame.new(-110.714, 0, -145), CFrame.new(-150, 0, -112.143), CFrame.new(-150, 0, -145), CFrame.new(-192.857, 0, -112.143), CFrame.new(-192.857, 0, -145), CFrame.new(110.714, 0, -112.143), CFrame.new(110.714, 0, -145), CFrame.new(150, 0, -112.143), CFrame.new(150, 0, -145), CFrame.new(192.857, 0, -112.143), CFrame.new(192.857, 0, -145) },
+	Poste = { CFrame.new(-239.286, 0, -64.286), CFrame.new(-107.143, 0, 58.929), CFrame.new(-90.357, 0, -85.714), CFrame.new(239.286, 0, -64.286), CFrame.new(107.143, 0, 58.929), CFrame.new(90.357, 0, -85.714) },
+	Silo = { CFrame.new(-283.214, 0, 186.786), CFrame.new(-303.929, 0, 186.786), CFrame.new(283.214, 0, 186.786), CFrame.new(303.929, 0, 186.786) },
 }
 -- Work lights of both yards: SpotLights on the Front face (the beam goes along the frame's LookVector).
 Data.Lights = {

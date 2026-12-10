@@ -1,0 +1,1 @@
+Respaldo de la v8 (2026-12-10) antes de la pasada de geometría v5. Los GLB v8 están en git (commit anterior) y subidos (ids en hq/roblox/LEEME_IMPORTAR.md).

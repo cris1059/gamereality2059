@@ -378,7 +378,7 @@ function CombatService:_dummies(map: Model)
 	folder.Name = "PracticeDummies"
 	folder.Parent = map
 	-- A map can place them itself (DummySpawns: parts on the floor, facing
-	-- their LookVector); otherwise Distrito Nexus's plaza, facing team A's
+	-- their LookVector); otherwise a generic arena's middle (the old blockout plaza), facing team A's
 	-- side (+Z), one on the platform.
 	local frames: { CFrame } = {}
 	local custom = map:FindFirstChild("DummySpawns")

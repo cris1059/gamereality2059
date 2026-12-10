@@ -114,23 +114,6 @@ ART.PlazaDesvelo = function(box: Frame, accent: Color3)
 	bar(box, 0.5, 0.5, 0.82, 0.004, Color3.fromRGB(200, 205, 215), 0.3) -- tram rails
 end
 
--- Distrito Nexus: three lanes (open street, raised plaza, roofed arcade), the
--- alleys between them and the spawn rooms at both ends.
-ART.DistritoNexus = function(box: Frame, accent: Color3)
-	local grey = Color3.fromRGB(70, 78, 96)
-	bar(box, 0.2, 0.5, 0.18, 0.8, grey, 0.2)
-	bar(box, 0.8, 0.5, 0.18, 0.8, Color3.fromRGB(60, 66, 84), 0.1)
-	bar(box, 0.5, 0.5, 0.22, 0.8, grey, 0.35)
-	bar(box, 0.5, 0.5, 0.1, 0.16, accent, 0.2) -- platform
-	bar(box, 0.5, 0.32, 0.62, 0.03, grey, 0.3)
-	bar(box, 0.5, 0.68, 0.62, 0.03, grey, 0.3)
-	bar(box, 0.5, 0.06, 0.6, 0.05, Color3.fromRGB(0, 200, 255), 0.2)
-	bar(box, 0.5, 0.94, 0.6, 0.05, Color3.fromRGB(255, 60, 170), 0.2)
-	for _, y in { 0.25, 0.42, 0.58, 0.75 } do
-		bar(box, 0.8, y, 0.025, 0.04, Color3.fromRGB(110, 120, 140), 0)
-	end
-end
-
 -- El Aliviadero: the yard with its valve ring, the raised north gallery and
 -- its two ramps, the sunken drain to the south, spawn A (teal) and B (copper).
 ART.ElAliviadero = function(box: Frame, accent: Color3)

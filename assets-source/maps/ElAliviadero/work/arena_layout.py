@@ -1,6 +1,10 @@
 """El Aliviadero. Shared metric scene description for Blender, Roblox and the plan."""
 import math
+import os
+import sys
 from collections import defaultdict
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "scripts"))
+import mapgeo as G  # perfiles (lathe, prism, molding) y comprobación de flotantes, comunes a los mapas
 
 LENGTH, WIDTH, RADIUS = 192, 120, 9
 STUD = 1 / .28
@@ -29,6 +33,9 @@ MATS={
     "led":("A9C6D2",.1,.35,1.0,288),
 }
 PARTS=[]; SPAWNS=[]; LABELS=[]; PATHS={}; ANCHORS={}; LIGHTS=[]
+# v5 (props clonados): las piezas de un prop se dibujan una vez, en el origen, en PROP_PARTS (no van al .rbxlx);
+# cada aparición es una colocación en PROPS. hq_build.py las exporta en AL_Props.glb y Build() las clona.
+PROP_GROUP="12 · Props"; PROP_PARTS=[]; PROPS={}; _SINK=[PARTS]
 ID=((1.,0.,0.),(0.,1.,0.),(0.,0.,1.))
 def add(a,b):return tuple(x+y for x,y in zip(a,b))
 def sub(a,b):return tuple(x-y for x,y in zip(a,b))
@@ -42,7 +49,23 @@ def part(group,asset,pos,dims,mat,*,kind="box",basis=ID,collide=True,detail=Fals
     assert all(d>0 for d in dims)
     p=dict(group=group,asset=asset,p=tuple(pos),d=tuple(dims),basis=basis,mat=mat,kind=kind,
            collide=collide,detail=detail,tag=tag)
-    PARTS.append(p);return p
+    _SINK[0].append(p);return p
+def meshpart(group,asset,vm,mat):
+    """Pieza solo visual con malla propia (perfiles de mapgeo): verts/faces en metros. No va al .rbxlx."""
+    verts,faces=vm
+    p=dict(group=group,asset=asset,p=(0.,0.,0.),d=(1.,1.,1.),basis=ID,mat=mat,kind="mesh",collide=False,
+           detail=True,tag="",verts=verts,faces=faces)
+    _SINK[0].append(p);return p
+def colonly(p):
+    """La pieza sigue siendo colisión (en el .rbxlx y en los datos) pero ya no se dibuja: la dibuja un perfil o un prop."""
+    p["tag"]="solo_colision";return p
+def prop(kind,builder,x,y,z,yaw=0.):
+    if kind not in PROPS:
+        PROPS[kind]=dict(place=[])
+        _SINK[0]=PROP_PARTS
+        try:builder(kind)
+        finally:_SINK[0]=PARTS
+    PROPS[kind]["place"].append(dict(x=x,y=y,z=z,yaw=yaw))
 def box(group,asset,pos,dims,mat,angle=0,**kw):
     return part(group,asset,pos,dims,mat,basis=yaw(angle),**kw)
 def cyl(group,asset,pos,r,h,mat,**kw):
@@ -78,6 +101,65 @@ def txt(g,asset,text,pos,normal,size,color="marfil",heading=False):
     LABELS.append(dict(group=g,asset=asset,text=text,pos=pos,normal=normal,size=size,color=color,heading=heading))
 
 
+# ───────────── props clonados (v5): se dibujan en el origen, con el suelo en z = 0
+def build_pila(kind):
+    """Pila de la galería: zócalo, fuste achaflanado con zuncho, capitel escalonado, cabezal y placas de apoyo.
+    La colisión sigue siendo la caja de 1.15 x 1.25 m (colonly); lo que sobresale a la altura de juego es < 6 cm."""
+    g=PROP_GROUP
+    def col(w,h,c,z0,z1,mat,cx=0):  # w a lo largo de y, h a lo largo de x (ver mapgeo.prism con eje vertical)
+        meshpart(g,kind,G.prism(G.chamfer_profile(w,h,c),(cx,0,z0),(cx,0,z1)),mat)
+    col(1.37,1.27,.06,0,.35,"basamento")
+    col(1.25,1.15,.07,.35,4.5,"basamento")
+    col(1.29,1.19,.07,.35,.47,"galva")
+    col(1.29,1.19,.07,2.6,2.68,"galva")
+    col(1.45,1.55,.07,4.5,4.62,"basamento")
+    col(1.75,1.85,.09,4.62,4.76,"mineral")
+    col(2.0,2.5,.06,4.76,5.28,"mineral")
+    for x in (-.72,.72):
+        col(.62,.52,.03,5.28,5.38,"acero",x)
+    for x in (-.605,.605):
+        for y in (-.38,.38):
+            meshpart(g,kind,G.lathe([(0,0),(.028,0),(.028,.035),(.018,.05),(0,.05)],8,(x,y,.35)),"galva")
+def build_poste(kind):
+    """Poste de servicio: placa base con pernos, fuste cónico con collarín, caja de registro y cabezal achaflanado.
+    La franja de equipo (neón) se queda en el sector, debajo del cabezal."""
+    g=PROP_GROUP
+    meshpart(g,kind,G.lathe([(0,0),(.24,0),(.24,.04),(.2,.06),(0,.06)],16),"galva")
+    for k in range(4):
+        a=math.pi/4+k*math.pi/2
+        meshpart(g,kind,G.lathe([(0,0),(.024,0),(.024,.07),(.016,.085),(0,.085)],8,(.18*math.cos(a),.18*math.sin(a),.05)),"acero")
+    meshpart(g,kind,G.lathe([(.15,.05),(.15,.55),(.135,.62),(.125,4.0),(.115,4.13),(0,4.13)],16),"galva")
+    meshpart(g,kind,G.lathe([(.125,0),(.165,.02),(.165,.1),(.125,.12)],16,(0,0,2.55)),"acero")
+    meshpart(g,kind,G.prism(G.chamfer_profile(.14,.28,.02),(0,-.105,1.1),(0,-.195,1.1),(0,0,1)),"acero")
+    meshpart(g,kind,G.prism(G.chamfer_profile(.35,.21,.04),(-.65,0,4.22),(.65,0,4.22)),"acero")
+    for x in (-.66,.66):
+        meshpart(g,kind,G.prism(G.chamfer_profile(.3,.16,.03),(x-.01*(1 if x>0 else -1),0,4.22),(x+.02*(1 if x>0 else -1),0,4.22)),"galva")
+def build_silo(kind):
+    """Silo de compensación: losa, virola de chapa con costuras y anillos de refuerzo, techo cónico con boca de hombre
+    y respiradero, escalera rasante y registro lateral (todo a menos de 6 cm de la colisión, un cilindro de r 2.36)."""
+    g=PROP_GROUP; R=2.36
+    meshpart(g,kind,G.lathe([(0,0),(2.44,0),(2.44,.07),(2.4,.1),(0,.1)],32),"hormigón")
+    meshpart(g,kind,G.lathe([(R,.05),(R,7.3),(2.22,7.48),(1.7,7.78),(.62,7.98),(0,8.0)],32),"chapa")
+    for z in (.48,1.9,3.4,4.9,6.35):
+        meshpart(g,kind,G.lathe([(R-.01,0),(R+.055,.02),(R+.055,.13),(R-.01,.15)],32,(0,0,z)),"galva")
+    for k in range(10):
+        a=(k+.5)*math.tau/10
+        if abs(math.atan2(math.sin(a+math.pi/2),math.cos(a+math.pi/2)))<.35:continue  # hueco de la escalera
+        c,sn=math.cos(a),math.sin(a);r=R+.008
+        meshpart(g,kind,G.prism([(-.03,-.008),(.03,-.008),(.03,.012),(-.03,.012)],(r*c,r*sn,.1),(r*c,r*sn,7.3),(c,sn,0)),"galva")
+    for side in (-.22,.22):     # escalera en la cara sur (-y)
+        meshpart(g,kind,G.prism([(-.02,-.02),(.02,-.02),(.02,.03),(-.02,.03)],(side,-R-.025,.3),(side,-R-.025,7.45),(0,-1,0)),"galva")
+    for k in range(24):
+        z=.55+k*.29
+        meshpart(g,kind,G.prism([(-.012,-.012),(.012,-.012),(.012,.012),(-.012,.012)],(-.22,-R-.035,z),(.22,-R-.035,z),(0,0,1)),"acero")
+    meshpart(g,kind,G.lathe([(0,0),(.34,0),(.34,.28),(.3,.32),(0,.32)],20,(0,0,7.9)),"galva")
+    meshpart(g,kind,G.lathe([(.08,0),(.08,.5),(.2,.52),(.2,.58),(0,.66)],12,(1.15,0,7.6)),"acero")
+    meshpart(g,kind,G.lathe([(0,0),(.36,0),(.36,.04),(.3,.07),(0,.07)],20,(0,-R+.03,1.05),(0,-1,0)),"acero")
+    for k in range(10):
+        a=k*math.tau/10
+        meshpart(g,kind,G.lathe([(0,0),(.022,0),(.022,.03),(0,.04)],6,(.31*math.cos(a),-R-.035,1.05+.31*math.sin(a)),(0,-1,0)),"galva")
+
+
 def floor_box(group,name,x0,x1,y0,y1,z,base,mat):
     return box(group,name,((x0+x1)/2,(y0+y1)/2,(z+base)/2),(x1-x0,y1-y0,z-base),mat,tag="suelo")
 
@@ -108,8 +190,8 @@ for s in (-1,1):
         rail(HIGH,"Baranda interior "+str(s),(s*19+dx,11.4,.13),(s*19+dx,30,6))
     for x in (31,42,54):
         for yy in (31.4,40.6):
-            box(HIGH,"Pilas de galería "+str(s),(s*x,yy,2.59),(1.15,1.25,5.2),"basamento")
-            box(HIGH,"Pilas de galería "+str(s),(s*x,yy,5.02),(2.5,2,.52),"mineral",collide=False)
+            colonly(box(HIGH,"Pilas de galería "+str(s),(s*x,yy,2.59),(1.15,1.25,5.2),"basamento"))
+            prop("Pila",build_pila,s*x,yy,0)
     for x in (23,37,52,65):
         for yy,z in ((-19.25,-2.0),(-51.8,-2.0)):
             box(LOW,"Ménsulas del canal "+str(s),(s*x,yy,z),(.78,.52,3.95),"hormigón")
@@ -122,8 +204,11 @@ for side_y in (-52.15,-19.10):
         # Leave central access ramps and the two drop-in ledges clear.
         rail(LOW,"Pretil del canal "+str(side_y),(a,side_y,0),(b,side_y,0),solid=j%3==0)
 for y in (-49,-46.9):
-    for j,(x0,x1) in enumerate(((-54,-28),(-26,-3),(1,29),(31,53))):
-        pipe(LOW,"Colector sur",(x0,y,-2.6),(x1,y,-2.6),.44,"óxido")
+    # v5: tramos simétricos (x -> -x), con colisión y apoyados en pedestales sobre el lecho (antes flotaban 0.96 m)
+    for j,(x0,x1) in enumerate(((-54,-28),(-26,-2),(2,26),(28,54))):
+        pipe(LOW,"Colector sur",(x0,y,-2.6),(x1,y,-2.6),.44,"óxido",True)
+        for f in (.2,.8):
+            box(LOW,"Pedestales del colector",(x0+(x1-x0)*f,y,-3.5),(.6,1.0,1.0),"hormigón")
         for k in range(4):
             x=x0+(x1-x0)*(k+.5)/4
             pipe(LOW,"Abrazaderas del colector",(x-.08,y,-2.6),(x+.08,y,-2.6),.53,"galva",detail=True)
@@ -142,7 +227,7 @@ for x0,x1 in ((-56,-23),(-15,15),(23,56)):
     rail(HIGH,"Baranda delantera",(x0,30.10,6),(x1,30.10,6))
 rail(HIGH,"Baranda trasera",(-56,41.9,6),(56,41.9,6))
 for y in (30.25,41.75):
-    spar(HIGH,"Viga de canto",(-56,y,5.23),(56,y,5.23),.34,.65,"acero")
+    meshpart(HIGH,"Viga de canto",G.prism(G.i_profile(.34,.65,.05,.03),(-56,y,5.23),(56,y,5.23)),"acero")
 for j in range(-7,8):
     x=j*7.5
     for yy in (30.25,41.75):
@@ -169,8 +254,15 @@ def pump(g,name,x,y,z,angle=0,small=1,flip=1):
     def b(label,a,d,h,ds,mat,coll=True,detail=False):
         box(g,name,p(a,d,h),scale(ds,small),mat,angle,collide=coll,detail=detail)
     b("pedestal",0,0,.24,(5.5,3.25,.48),"hormigón")
-    pipe(g,name,p(-1.8,0,1.36),p(1.38,0,1.36),.91*small,"petróleo",True)
-    pipe(g,name,p(1.2,0,1.36),p(2.07,0,1.36),1.01*small,"óxido",True)
+    colonly(pipe(g,name,p(-1.8,0,1.36),p(1.38,0,1.36),.91*small,"petróleo",True))
+    colonly(pipe(g,name,p(1.2,0,1.36),p(2.07,0,1.36),1.01*small,"óxido",True))
+    # v5: carcasa torneada (cabeza redondeada, motor con aletas y cubo), dentro de la colisión salvo < 5 cm
+    o=p(-1.8,0,1.36);ax=unit(sub(p(2.07,0,1.36),o));k=small
+    meshpart(g,name,G.lathe([(0,0),(.55*k,0),(.78*k,.09*k),(.88*k,.22*k),(.91*k,.4*k),(.91*k,3.0*k),(0,3.05*k)],32,o,ax),"petróleo")
+    meshpart(g,name,G.lathe([(0,3.0*k),(1.01*k,3.0*k),(1.01*k,3.87*k),(.5*k,3.87*k),(.45*k,3.91*k),(0,3.91*k)],32,o,ax),"óxido")
+    for j in range(5):
+        d=(3.12+j*.14)*k
+        meshpart(g,name,G.lathe([(1.0*k,d),(1.04*k,d+.01),(1.04*k,d+.05),(1.0*k,d+.06)],32,o,ax),"óxido")
     for a in (-1.65,-1.29,-.90,-.50,-.10,.30,.70,1.15):
         pipe(g,name,p(a,0,1.36),p(a+.09,0,1.36),.97*small,"galva",detail=True)
     b("tablero",-.25,.95,1.64,(1.24,.34,1.06),"acero",False)
@@ -222,8 +314,11 @@ def led_trim(g,name,x,y,w,d,h):
 
 def shed(g,name,x,y,w,d,h,skin,side=1):
     box(g,name,(x,y,h/2),(w,d,h),skin)
-    box(g,name,(x,y,.36),(w+.32,d+.32,.72),"basamento")
-    box(g,name,(x,y,h+.12),(w+.44,d+.44,.25),"galva",collide=False)
+    colonly(box(g,name,(x,y,.36),(w+.32,d+.32,.72),"basamento"))
+    # v5: zócalo con vierteaguas y cornisa con talón y goterón, a inglete; cubierta de chapa dentro de la cornisa
+    meshpart(g,name,G.molding(G.rect_loop(x,y,w,d),[(-.15,0),(.16,0),(.16,.6),(.1,.72),(-.15,.72)],0),"basamento")
+    meshpart(g,name,G.molding(G.rect_loop(x,y,w,d),[(-.2,0),(0,0),(.08,.04),(.14,.1),(.22,.13),(.22,.3),(-.2,.3)],h-.05),"galva")
+    box(g,name,(x,y,h+.09),(w,d,.18),"chapa",collide=False)
     front=y-side*(d/2+.045)
     box(g,name,(x,front,2.28),(w*.77,.08,.92),"vidrio",collide=False)
     for j in range(6):
@@ -284,8 +379,8 @@ for s in (-1,1):
         box(COURT,"Línea de servicio "+side,(s*x,8.0,.025),(2.25,.11,.042),"mineral",collide=False)
     for xx,yy in ((67,18),(30,-16.5),(25.3,24)):
         LIGHTS.append(dict(group=COURT,name="Luz de poste "+side,pos=(s*xx,yy,3.98),dir=(0,0,-1),power=42,angle=130,range=7.5,color="FFE2C0"))
-        pipe(COURT,"Postes de servicio "+side,(s*xx,yy,0),(s*xx,yy,4.2),.15,"galva",True)
-        box(COURT,"Postes de servicio "+side,(s*xx,yy,4.22),(1.3,.35,.21),"acero",collide=False)
+        colonly(pipe(COURT,"Postes de servicio "+side,(s*xx,yy,0),(s*xx,yy,4.2),.15,"galva",True))
+        prop("Poste",build_poste,s*xx,yy,0)
         box(COURT,"Postes de servicio "+side,(s*xx,yy,4.09),(.95,.31,.08),team,collide=False)
 
 
@@ -294,6 +389,9 @@ for s in (-1,1):
     box(CIV,"Cerramiento lateral",(s*95.6,0,6),(.8,120,12),"basamento")
     crest=6.8 if s<0 else 12
     box(CIV,"Cerramiento de cabecera",(0,s*59.55,crest/2),(192,.90,crest),"basamento")
+    # v5: albardilla achaflanada sobre los muros del cerramiento (fuera del alcance: a 6.8 y 12 m)
+    meshpart(CIV,"Albardillas",G.prism([(-.5,0),(.5,0),(.5,.1),(.42,.2),(-.42,.2),(-.5,.1)],(s*95.6,-60,12),(s*95.6,60,12)),"mineral")
+    meshpart(CIV,"Albardillas",G.prism([(-.55,0),(.55,0),(.55,.1),(.47,.2),(-.47,.2),(-.55,.1)],(-96,s*59.55,crest),(96,s*59.55,crest)),"mineral")
 for k,x in enumerate((-30,0,30),1):
     name="Compuerta 0"+str(k)
     box(PLANT,name,(x,55.3,7.15),(20.3,3.8,14.3),"acero")
@@ -312,9 +410,8 @@ for s in (-1,1):
     shed(PLANT,"Sala de filtros "+str(s),s*62,51.2,23,9.3,7.65,"basamento")
     shed(PLANT,"Taller de ribera "+str(s),s*81,52.8,12.8,8.0,11.1,"óxido" if s>0 else "petróleo")
     for x in (79.3,85.1):
-        cyl(PLANT,"Silo de compensación "+str(s),(s*x,-52.3,3.65),2.36,7.3,"chapa")
-        for z in (.48,5.22,7.34):
-            cyl(PLANT,"Silo de compensación "+str(s),(s*x,-52.3,z),2.44,.17,"galva",collide=False)
+        colonly(cyl(PLANT,"Silo de compensación "+str(s),(s*x,-52.3,3.65),2.36,7.3,"chapa"))
+        prop("Silo",build_silo,s*x,-52.3,0)
     for x in (49,38,27,12):
         box(PLANT,"Contrafuertes de ribera",(s*x,-55.8,2.4),(2.4,4.2,4.8),"hormigón")
     for k in range(4):

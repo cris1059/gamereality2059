@@ -40,7 +40,8 @@ function ElAliviaderoTests.run(): { passed: number, total: number }
 	end
 
 	case("data counts", function()
-		expect(#Data.Solids == 200, "200 collision solids, got " .. #Data.Solids)
+		-- 200 of v8, plus the south collector's 8 pipe runs and their 16 pedestals (v5 geometry pass)
+		expect(#Data.Solids == 224, "224 collision solids, got " .. #Data.Solids)
 		expect(#Data.Ring == 48, "48 ring segments, got " .. #Data.Ring)
 		expect(#Data.Lights == 26, "26 work lights, got " .. #Data.Lights)
 		expect(math.abs(Data.StudsPerMetre - 1 / 0.28) < 1e-6, "1 stud = 0.28 m")
@@ -166,6 +167,48 @@ function ElAliviaderoTests.run(): { passed: number, total: number }
 		local at = props[1].position
 		expect(Vector3.new(at.X, 0, at.Z).Magnitude < Data.Capture.radius - 4, "inside the capture ring")
 		expect(at.Y >= 0 and at.Y < 1, "standing on the valve plates")
+	end)
+
+	case("cloned props (v5): piers, posts and silos on their collision, and built into Visual.Props", function()
+		local expected = { Pila = 12, Poste = 6, Silo = 4 }
+		for kind, count in expected do
+			local places = (Data.Props :: any)[kind]
+			expect(places ~= nil and #places == count, kind .. ": " .. count .. " placements")
+			for _, place in places do
+				expect(inside(place.Position, 0), kind .. " inside the footprint")
+				expect(place.UpVector.Y > 0.999, kind .. " upright")
+				local solid = false
+				for _, s in Data.Solids :: { any } do
+					local d = s.cframe.Position - place.Position
+					if Vector3.new(d.X, 0, d.Z).Magnitude < 0.5 then
+						solid = true
+						break
+					end
+				end
+				expect(solid, kind .. " has its collision solid under it")
+			end
+		end
+		local ServerStorage = game:GetService("ServerStorage")
+		local maps = ServerStorage:FindFirstChild("Maps")
+		local built = maps and maps:FindFirstChild("ElAliviadero")
+		if not built then
+			return -- the template is only in the saved place
+		end
+		local folder = built:FindFirstChild("Visual") and built.Visual:FindFirstChild("Props")
+		expect(folder ~= nil, "Visual.Props built")
+		local origin = built:GetPivot()
+		for kind, count in expected do
+			for index = 1, count do
+				local holder = folder:FindFirstChild(kind .. "_" .. index)
+				expect(holder ~= nil and #holder:GetChildren() > 0, kind .. "_" .. index .. " cloned")
+				local at = origin * (Data.Props :: any)[kind][index]
+				for _, part in holder:GetChildren() do
+					local d = (part :: BasePart).Position - at.Position
+					expect(Vector3.new(d.X, 0, d.Z).Magnitude < 12, kind .. "_" .. index .. " in place")
+					expect(not (part :: BasePart).CanCollide, "props are visual only")
+				end
+			end
+		end
 	end)
 
 	case("its hills are repainted light enough to read in the storm", function()

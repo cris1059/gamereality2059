@@ -33,7 +33,7 @@ end
 
 function MapIntroTests.run(): { passed: number, total: number }
 	local passed = 0
-	-- Distrito Nexus' play area (280 x 60 x 340) on the workshop origin,
+	-- A generic play area (280 x 60 x 340) on the workshop origin,
 	-- team A at +Z, team B at -Z, the player on a team A spawn facing -Z.
 	local floor = Vector3.new(0, 40, 2500)
 	local size = Vector3.new(280, 60, 340)
