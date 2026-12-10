@@ -8,6 +8,7 @@ python -I make_frost_data.py
   - Data.Materials: aspecto de cada material de las mallas FZ__<Material>__<código><n>.
 Marco Roblox: X = este, Y = arriba, Z = sur; 1 stud = 0,28 m; origen en el centro del punto, suelo a y = 0.
 """
+import json
 import math
 import os
 import sys
@@ -198,11 +199,29 @@ w("\tdummies = { %s }," % plan_list(T["dummies"]))
 w("\tdamage = {%s, %s}," % (f(T["damage"][0]), f(T["damage"][1])))
 w("\tmedic = {%s, %s}," % (f(T["medic"][0]), f(T["medic"][1])))
 w("}")
-w("-- Look of every HQ material (mesh name FZ__<Stem>__<code><n>): the meshes carry no textures, Roblox's")
-w("-- materials give the surface detail. Neon_Equipo (A) and Neon_EquipoB (B) take the team colours in the builder.")
+# v4: texturas PBR horneadas (hq/textures, frost_materials.py); ids de las imágenes subidas en roblox/FZ_texturas.json
+TEXTURED = {"Panel": "Panel", "PanelOcre": "Panel", "Contenedor0": "Corrugado", "Contenedor1": "Corrugado",
+            "Contenedor2": "Corrugado", "Contenedor3": "Corrugado", "Acero": "Acero", "Placa": "Placa",
+            "Tanque": "Tanque", "Peligro": "Peligro"}
+with open(os.path.join(HERE, "textures", "texturas.json"), encoding="utf-8") as fh:
+    TEX_INFO = json.load(fh)
+IDS_PATH = os.path.join(HERE, "roblox", "FZ_texturas.json")
+TEX_IDS = json.load(open(IDS_PATH, encoding="utf-8")) if os.path.exists(IDS_PATH) else {}
+w("-- PBR textures baked by hq/frost_materials.py (uploaded as Image). The builder adds a SurfaceAppearance to the")
+w("-- meshes whose material names one; overlay = the ColorMap's alpha lets Part.Color (the tint) show through.")
+w("Data.Textures = {")
+for tex in sorted(TEX_IDS):
+    ids = TEX_IDS[tex]
+    w("\t%s = { color = \"rbxassetid://%s\", normal = \"rbxassetid://%s\", roughness = \"rbxassetid://%s\", "
+      "metalness = \"rbxassetid://%s\", overlay = %s }," % (tex, ids["Color"], ids["Normal"], ids["Roughness"],
+                                                          ids["Metalness"], "true" if TEX_INFO[tex]["overlay"] else "false"))
+w("}")
+w("-- Look of every HQ material (mesh name FZ__<Stem>__<code><n>): Roblox's material and colour, plus the texture of")
+w("-- Data.Textures when it has one. Neon_Equipo (A) and Neon_EquipoB (B) take the team colours in the builder.")
 w("Data.Materials = {")
 for stem, m, hx, neon in MATERIALS:
-    w("\t%s = { material = Enum.Material.%s, color = Color3.fromHex(\"%s\")%s }," % (stem, m, hx, ", neon = true" if neon else ""))
+    tex = ", texture = \"%s\"" % TEXTURED[stem] if stem in TEXTURED and TEXTURED[stem] in TEX_IDS else ""
+    w("\t%s = { material = Enum.Material.%s, color = Color3.fromHex(\"%s\")%s%s }," % (stem, m, hx, ", neon = true" if neon else "", tex))
 w("}")
 w("")
 w("return Data")

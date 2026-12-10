@@ -35,3 +35,6 @@ __pycache__/
 .hermes-roblox/
 REALITY2059_Hermes_Roblox_Harness_v1/
 REALITY2059_Hermes_Roblox_Harness_v1.zip
+
+# Renders de revisión de Blender (scripts/review_renders.py)
+_revision/

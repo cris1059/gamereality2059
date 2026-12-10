@@ -970,8 +970,12 @@ Data.Training = {
 	damage = {-72, 16},
 	medic = {-91, -14},
 }
--- Look of every HQ material (mesh name FZ__<Stem>__<code><n>): the meshes carry no textures, Roblox's
--- materials give the surface detail. Neon_Equipo (A) and Neon_EquipoB (B) take the team colours in the builder.
+-- PBR textures baked by hq/frost_materials.py (uploaded as Image). The builder adds a SurfaceAppearance to the
+-- meshes whose material names one; overlay = the ColorMap's alpha lets Part.Color (the tint) show through.
+Data.Textures = {
+}
+-- Look of every HQ material (mesh name FZ__<Stem>__<code><n>): Roblox's material and colour, plus the texture of
+-- Data.Textures when it has one. Neon_Equipo (A) and Neon_EquipoB (B) take the team colours in the builder.
 Data.Materials = {
 	Nieve = { material = Enum.Material.Snow, color = Color3.fromHex("E8EFF5") },
 	Hielo = { material = Enum.Material.Glacier, color = Color3.fromHex("8FC9E4") },

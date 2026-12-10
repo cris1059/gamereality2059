@@ -67,6 +67,7 @@ Antes de rehacer una versión, respalda la anterior en `_vN/`.
 ## 7. Entrega
 1. `frost_check.py` en `OK`.
 2. Revisión en Blender con cámaras cercanas: extremos de las paredes, bajo los puentes, esquinas del borde, escaleras, rótulos y tuberías.
+   Además, pasa cada GLB por `scripts/review_renders.py`, que da triángulos por malla contra el límite del mapa, bordes abiertos y vistas alrededor del modelo. Usa `--motor workbench` para ver las caras faltantes y `--objeto` para un edificio o prop concreto.
 3. Subir los GLB con Open Cloud (`/assets/v1/assets`, tipo Model) e insertarlos.
 4. `Build(true)` con **módulos recién copiados**: `execute_luau` en Edit guarda en caché los `require`, y si no se copian, `Build` usa los datos viejos.
 5. En Play:

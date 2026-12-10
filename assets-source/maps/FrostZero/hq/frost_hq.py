@@ -38,8 +38,18 @@ DO_EXPORT = "--no-export" not in ARGS
 S = 1 / 0.28
 OUT_BLEND = os.path.join(HERE, "FrostZero_HQ.blend")
 OUT_RBX = os.path.join(HERE, "roblox")
-MAX_TRIS = 18000
+MAX_TRIS = 8500    # por malla; ESTANDARES_MAPAS §1 pide menos de ~9000
 RNG = random.Random(2059)
+TEX_DIR = os.path.join(HERE, "textures")   # las hornea frost_materials.py
+
+# Material -> textura PBR de frost_materials.py (en Roblox, SurfaceAppearance). Panel y Corrugado son "overlay":
+# su alfa deja ver el Color de la pieza, así una textura sirve para varios tintes. Lo demás (nieve, hielo, roca,
+# vidrio, neón) se queda con los materiales de Roblox.
+TEXTURED = {"Panel": "Panel", "PanelOcre": "Panel", "Contenedor0": "Corrugado", "Contenedor1": "Corrugado",
+            "Contenedor2": "Corrugado", "Contenedor3": "Corrugado", "Acero": "Acero", "Placa": "Placa",
+            "Tanque": "Tanque", "Peligro": "Peligro"}
+with open(os.path.join(TEX_DIR, "texturas.json"), encoding="utf-8") as _f:
+    TEX_INFO = json.load(_f)
 
 SECTORS = {"Terreno": "TE", "Hangar": "HG", "Patios": "PT", "Glaciar": "GL", "Grieta": "GR", "Centro": "CE", "Fondo": "FO"}
 MIRRORED = ()   # v3: todo se exporta entero
@@ -711,6 +721,15 @@ def piece(e):
             box(sec, "Acero", x0 - .02, y0 - .02, x1 + .02, y1 + .02, z0, z0 + .35)
             if is_b(e) and "HAB" in name and z1 - z0 > 5 and max(x1 - x0, y1 - y0) > 3:   # HAB-7: franjas de peligro
                 box(sec, "Peligro", x0 - .03, y0 - .03, x1 + .03, y1 + .03, z0 + 2.2, z0 + 2.45)
+            # v4: rejilla arriba y aplique de luz sobre la cabeza, en las dos caras largas
+            along_x = (x1 - x0) > (y1 - y0)
+            Lw = (x1 - x0) if along_x else (y1 - y0)
+            if Lw >= 3.0 and z1 - z0 >= 3.0:
+                sides = ((((x0, y0), (x1, y0), (0, -1, 0)), ((x0, y1), (x1, y1), (0, 1, 0))) if along_x else
+                         (((x0, y0), (x0, y1), (-1, 0, 0)), ((x1, y0), (x1, y1), (1, 0, 0))))
+                for (fa, fb, nrm) in sides:
+                    vent(sec, fa, fb, nrm, Lw * .3, z0 + (z1 - z0) * .7)
+                    wall_lamp(sec, fa, fb, nrm, Lw * .72, z0 + 2.62, "Neon_Cian" if is_b(e) else "Neon_Naranja")
         elif "Dintel" in name:
             box(sec, "Acero", x0, y0, x1, y1, z0, z1, bottom=True)
             box(sec, "Peligro", x0 - .03, y0 - .03, x1 + .03, y1 + .03, z0, z0 + .2, bottom=True)
@@ -768,6 +787,19 @@ def piece(e):
                     box(sec, m, xx + (s - 1) * .03, u - .07, xx + (s + 1) * .03, u + .07, z0 + .12, z1 - .12)
         for (xa, ya) in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):  # esquineros
             box(sec, "Acero", xa - .08, ya - .08, xa + .08, ya + .08, z0, z1)
+        # v4: puertas en el extremo de mayor coordenada: cuatro barras de cierre con manetas, junta central y carriles
+        if along_x:
+            fa, fb, nrm, Le = (x1, y0), (x1, y1), (1, 0, 0), y1 - y0
+        else:
+            fa, fb, nrm, Le = (x0, y1), (x1, y1), (0, 1, 0), x1 - x0
+        wbox(sec, "Acero", fa, fb, nrm, Le / 2 - .012, Le / 2 + .012, z0 + .12, z1 - .12, 0, .012)
+        for zz in (z0 + .1, z1 - .22):
+            wbox(sec, "Acero", fa, fb, nrm, .1, Le - .1, zz, zz + .12, 0, .035)
+        for u in (.35, Le / 2 - .32, Le / 2 + .32, Le - .35):
+            wbox(sec, "Acero", fa, fb, nrm, u - .025, u + .025, z0 + .22, z1 - .22, 0, .05)
+            zm = z0 + (z1 - z0) * .45
+            wbox(sec, "Acero", fa, fb, nrm, u - .02, u + .02, zm - .1, zm + .1, .05, .06)
+            wbox(sec, "Peligro", fa, fb, nrm, u + .02, u + .14, zm - .025, zm + .025, .045, .06)
         snow_cap(sec, x0, y0, x1, y1, z1, .12)
         if on_floor(z0):
             drift(sec, x0, y0, x1, y1, z0, "N" if along_x else "W", .8, .22)
@@ -794,6 +826,14 @@ def piece(e):
                     pa = ctr + (pc - ctr).normalized() * (rr - .05) + tg * s
                     beam(sec, "Acero", tuple(pa + Vector((0, 0, zz))), tuple(pc + tg * s + Vector((0, 0, zz))), .05)
         cyl(sec, "Nieve", cx, cy, rr * .8, z1 - .2 + .24 * rr * .12, z1 - .1 + .24, 20)
+        # v4: boca de hombre hacia el centro del mapa y una toma con brida, entre los anillos medio y alto
+        ang = math.atan2(-cy, -cx)
+        for (aa, zc, r_in, r_out, rad, cover) in ((ang, z0 + (z1 - z0) * .72, rr - .05, rr + .15, .35, .4),
+                                                   (ang + 1.2, z1 - 1.2, rr - .05, rr + .32, .12, .2)):
+            d = Vector((math.cos(aa), math.sin(aa), 0))
+            c0 = Vector((cx, cy, zc))
+            tube(sec, "Tanque" if rad < .2 else "Acero", tuple(c0 + d * r_in), tuple(c0 + d * r_out), rad, 16)
+            tube(sec, "Acero", tuple(c0 + d * r_out), tuple(c0 + d * (r_out + .05)), cover, 16)
         a = RNG.random() * math.tau
         box(sec, "Neon_Rojo" if is_b(e) else "Neon_Cian", cx + (rr + .02) * math.cos(a) - .05, cy + (rr + .02) * math.sin(a) - .05,
             cx + (rr + .02) * math.cos(a) + .05, cy + (rr + .02) * math.sin(a) + .05, z0 + 1.6, z0 + 2.1)
@@ -997,6 +1037,18 @@ def piece(e):
         for (xa, ya) in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
             box(sec, "Acero", xa - .07 + (.07 if xa == x0 else -.07), ya - .07 + (.07 if ya == y0 else -.07),
                 xa + .07 + (.07 if xa == x0 else -.07), ya + .07 + (.07 if ya == y0 else -.07), z0, z1)
+        # v4: asas laterales con sus soportes y orejetas de izado en la tapa
+        along_x = (x1 - x0) >= (y1 - y0)
+        sides = ((((x0, y0), (x1, y0), (0, -1, 0)), ((x0, y1), (x1, y1), (0, 1, 0))) if along_x else
+                 (((x0, y0), (x0, y1), (-1, 0, 0)), ((x1, y0), (x1, y1), (1, 0, 0))))
+        Lb = (x1 - x0) if along_x else (y1 - y0)
+        zh = z0 + (z1 - z0) * .58
+        for (fa, fb, nrm) in sides:
+            for u in (Lb / 2 - .3, Lb / 2 + .3):
+                wbox(sec, "Acero", fa, fb, nrm, u - .03, u + .03, zh - .03, zh + .03, 0, .045)
+            wbox(sec, "Acero", fa, fb, nrm, Lb / 2 - .33, Lb / 2 + .33, zh - .025, zh + .025, .035, .06)
+        for (xa, ya) in ((x0 + .3, y0 + .3), (x1 - .3, y0 + .3), (x1 - .3, y1 - .3), (x0 + .3, y1 - .3)):
+            box(sec, "Acero", xa - .06, ya - .06, xa + .06, ya + .06, z1, z1 + .08)
         if "Generador" in name:
             box(sec, "Neon_Naranja", x0 + .3, y0 - .03, x1 - .3, y0 + .01, z1 - .6, z1 - .5)
             cyl(sec, "Acero", x1 - .7, y1 - .7, .3, z1, z1 + .9, 10)
@@ -1112,6 +1164,65 @@ def piece(e):
     print("sin aspecto:", r, k, name)
 
 
+# ═════════════════════════ pasada de detalle (v4) ═════════════════════════
+# Relieve sin colisión pegado a superficies que ya existen: sobresale como mucho 6 cm de la colisión (lo que un jugador
+# puede rozar) salvo en cubiertas de edificios, que nadie alcanza. Nada flota: cada pieza toca su pared, su techo o su
+# cubierta (ESTANDARES_MAPAS §4).
+
+def wbox(sec, mat, a, b, n, u0, u1, z0, z1, d0, d1):
+    """Caja pegada a una fachada a→b de normal n (en el plano): de u0 a u1 metros a lo largo, de d0 a d1 hacia fuera."""
+    a, b, n = Vector((*a, 0)), Vector((*b, 0)), Vector(n)
+    t = (b - a).normalized()
+    pts = [a + t * u + n * d for u in (u0, u1) for d in (d0, d1)]
+    box(sec, mat, min(p.x for p in pts), min(p.y for p in pts), max(p.x for p in pts), max(p.y for p in pts), z0, z1, bottom=True)  # se ve desde abajo
+
+
+def facades(x0, y0, x1, y1):
+    return [((x0, y0), (x1, y0), (0, -1, 0)), ((x1, y0), (x1, y1), (1, 0, 0)),
+            ((x1, y1), (x0, y1), (0, 1, 0)), ((x0, y1), (x0, y0), (-1, 0, 0))]
+
+
+def window_frame(sec, a, b, n, u0, u1, zz, hh):
+    """Marco de acero alrededor de un ventanal de la fachada, con vierteaguas debajo."""
+    th, d = .07, .05
+    wbox(sec, "Acero", a, b, n, u0 - th, u1 + th, zz + hh, zz + hh + th, 0, d)        # dintel
+    wbox(sec, "Acero", a, b, n, u0 - th, u0, zz, zz + hh, 0, d)                       # jambas
+    wbox(sec, "Acero", a, b, n, u1, u1 + th, zz, zz + hh, 0, d)
+    wbox(sec, "Acero", a, b, n, u0 - th - .04, u1 + th + .04, zz - .07, zz, 0, .12)   # vierteaguas
+    wbox(sec, "Nieve", a, b, n, u0 - th, u1 + th, zz, zz + .03, .02, .11)             # nieve sobre el vierteaguas
+
+
+def pilasters(sec, a, b, n, z0, z1, cuts, w=.18, d=.06):
+    """Montantes verticales de acero en las posiciones `cuts` (m a lo largo de la fachada)."""
+    for u in cuts:
+        wbox(sec, "Acero", a, b, n, u - w / 2, u + w / 2, z0, z1, 0, d)
+
+
+def vent(sec, a, b, n, u, zc, w=.8, h=.5):
+    """Rejilla de ventilación: marco de acero y lamas de chapa estriada inclinadas hacia abajo."""
+    wbox(sec, "Acero", a, b, n, u - w / 2, u + w / 2, zc - h / 2, zc + h / 2, 0, .04)
+    for q in range(4):
+        z = zc - h / 2 + .07 + q * (h - .14) / 3.4
+        wbox(sec, "Placa", a, b, n, u - w / 2 + .05, u + w / 2 - .05, z, z + .05, .04, .07)
+
+
+def wall_lamp(sec, a, b, n, u, zc, mat="Neon_Naranja"):
+    """Aplique de luz con su caja y visera de acero, atornillado a la pared."""
+    wbox(sec, "Acero", a, b, n, u - .2, u + .2, zc - .12, zc + .12, 0, .1)
+    wbox(sec, mat, a, b, n, u - .15, u + .15, zc - .1, zc - .04, .02, .11)
+    wbox(sec, "Acero", a, b, n, u - .24, u + .24, zc + .12, zc + .16, 0, .16)
+
+
+def hvac(sec, cx, cy, z, w=1.6, d=1.1, h=1.0):
+    """Climatizador de cubierta: bancada de acero, cuerpo de panel, ventilador con rejilla y nieve encima."""
+    box(sec, "Acero", cx - w / 2 - .05, cy - d / 2 - .05, cx + w / 2 + .05, cy + d / 2 + .05, z - .3, z + .12)
+    cbox(sec, "Panel", cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2, z + .12, z + h, .04)
+    cyl(sec, "Acero", cx + w / 4, cy, d * .38, z + h, z + h + .08, 16)
+    cyl(sec, "Placa", cx + w / 4, cy, d * .3, z + h + .08, z + h + .1, 16)
+    box(sec, "Nieve", cx - w / 2 + .05, cy - d / 2 + .05, cx - .05, cy + d / 2 - .05, z + h, z + h + .06)
+    box(sec, "Placa", cx - w / 2 - .01, cy - d / 2 + .12, cx - w / 2, cy + d / 2 - .12, z + .3, z + h - .2)   # rejilla lateral
+
+
 def building(e, sec):
     k, g, z0, z1, name = e["kind"], e["geo"], e["z0"], e["z1"], e["name"]
     x0, y0, x1, y1 = g
@@ -1164,11 +1275,26 @@ def building(e, sec):
     box(sec, "Acero", x0 - .3, y0 - .3, x1 + .3, y1 + .3, z1, z1 + .35)
     cbox(sec, "Nieve", x0 - .2, y0 - .2, x1 + .2, y1 + .2, z1 + .35, z1 + .62, .18)
     fac = toward_centre(x0, y0, x1, y1)
+    rows = [z0 + 2.2 + q * 3.2 for q in range(int((z1 - z0 - 2.5) / 3.2))]
+    # v4: montantes, impostas entre plantas y, en las fachadas sin ventanas, montantes cada ~3 m
+    for (fa, fb, nrm) in facades(x0, y0, x1, y1):
+        Lf = math.hypot(fb[0] - fa[0], fb[1] - fa[1])
+        if (fa, fb, nrm) in fac:
+            nwin = int(Lf / 2.6)
+            cuts = [Lf * t / nwin for t in range(1, nwin)]
+        else:
+            n = max(1, round(Lf / 3.0))
+            cuts = [Lf * t / n for t in range(1, n)]
+        if "Laboratorio" in name and isb and fac and (fa, fb, nrm) == fac[0]:
+            cuts = [u for u in cuts if abs(u - Lf / 2) > 1.0]     # deja libre la cruz roja del módulo médico
+        pilasters(sec, fa, fb, nrm, z0 + .8, z1, cuts)
+        for zz in rows[1:]:
+            wbox(sec, "Acero", fa, fb, nrm, .15, Lf - .15, zz - .62, zz - .5, 0, .04)
     # ventanales iluminados y franjas en las fachadas que miran al juego
     for ((fx0, fy0), (fx1, fy1), nrm) in fac:
         Lf = math.hypot(fx1 - fx0, fy1 - fy0)
         nwin = int(Lf / 2.6)
-        for zz in [z0 + 2.2 + q * 3.2 for q in range(int((z1 - z0 - 2.5) / 3.2))]:
+        for zz in rows:
             for t in range(nwin):
                 u0, u1 = (t + .2) / nwin, (t + .8) / nwin
                 a = (fx0 + (fx1 - fx0) * u0, fy0 + (fy1 - fy0) * u0)
@@ -1177,11 +1303,13 @@ def building(e, sec):
                 m = "Ventana" if RNG.random() < .35 else "Vidrio"
                 face(sec, m, [(a[0] + o.x, a[1] + o.y, zz), (b[0] + o.x, b[1] + o.y, zz), (b[0] + o.x, b[1] + o.y, zz + 1.3),
                               (a[0] + o.x, a[1] + o.y, zz + 1.3)], nrm)
+                window_frame(sec, (fx0, fy0), (fx1, fy1), nrm, Lf * u0, Lf * u1, zz, 1.3)
         o = Vector(nrm) * .03
         face(sec, ("Neon_Rojo" if isb else "Neon_Cian") if "Lab" in name else ("Neon_Cian" if isb else "Neon_Naranja"),
              [(fx0 + o.x, fy0 + o.y, z0 + 1.0), (fx1 + o.x, fy1 + o.y, z0 + 1.0), (fx1 + o.x, fy1 + o.y, z0 + 1.12), (fx0 + o.x, fy0 + o.y, z0 + 1.12)], nrm)
         n3 = Vector(nrm)
         icicles(sec, (fx0 + n3.x * .3, fy0 + n3.y * .3, 0), (fx1 + n3.x * .3, fy1 + n3.y * .3, 0), z1, tuple(n3), 1.4, .7)
+    hvac(sec, x0 + 5, y0 + 1.25, z1 + .62)   # v4: climatizador en la cubierta (no alcanzable)
     if "Refinería" in name:
         # bajantes de la fachada hacia el centro (colisión en el trazado: "Bajante de la refinería"): A tuberías de
         # proceso, B conductos de cable de acero; de un bloque en el suelo a la cubierta, con abrazaderas
@@ -1425,11 +1553,52 @@ def make_mat(k):
             b.inputs["Coat Weight"].default_value = .4
     if k == "Nieve" and "Subsurface Weight" in b.inputs:
         b.inputs["Subsurface Weight"].default_value = .1
+    if k in TEXTURED and not m.get("textured"):
+        texture_mat(m, b, TEXTURED[k], col)
     m.diffuse_color = srgb(col)
     return m
 
 
-def uv_box(me):
+def texture_mat(m, bsdf, stem, col):
+    """Las mismas cuatro texturas que recibe el SurfaceAppearance en Roblox; overlay = mezcla con el color de la pieza."""
+    nt = m.node_tree
+
+    def img(suffix, data):
+        node = nt.nodes.new("ShaderNodeTexImage")
+        node.image = bpy.data.images.load(os.path.join(TEX_DIR, "FZ_%s_%s.png" % (stem, suffix)), check_existing=True)
+        if data:
+            node.image.colorspace_settings.name = "Non-Color"
+        return node
+
+    c = img("Color", False)
+    if TEX_INFO[stem]["overlay"]:
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        for sock in mix.inputs:
+            if sock.identifier == "A_Color":
+                sock.default_value = srgb(col)
+            elif sock.identifier == "B_Color":
+                nt.links.new(c.outputs["Color"], sock)
+            elif sock.identifier == "Factor_Float":
+                nt.links.new(c.outputs["Alpha"], sock)
+        nt.links.new(next(o for o in mix.outputs if o.identifier == "Result_Color"), bsdf.inputs["Base Color"])
+    else:
+        nt.links.new(c.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(img("Roughness", True).outputs["Color"], bsdf.inputs["Roughness"])
+    nt.links.new(img("Metalness", True).outputs["Color"], bsdf.inputs["Metallic"])
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(img("Normal", True).outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    m["textured"] = stem
+
+
+def tile_of(mat):
+    """Metros por tesela: el de su textura, o 4 m para lo que solo lleva material de Roblox."""
+    return TEX_INFO[TEXTURED[mat]]["tile_m"] if mat in TEXTURED else 4.0
+
+
+def uv_box(me, tile=4.0):
+    """Proyección de caja anclada al mundo (metros / tesela): la textura sigue de una pieza a la de al lado."""
     uv = me.uv_layers.new(name="UVMap")
     for p in me.polygons:
         n = p.normal
@@ -1442,7 +1611,13 @@ def uv_box(me):
                 u, v = co.x, co.z
             else:
                 u, v = co.x, co.y
-            uv.data[li].uv = (u / 4.0, v / 4.0)
+            uv.data[li].uv = (u / tile, v / tile)
+    if len(uv.data):   # números pequeños; restar enteros no cambia la repetición
+        us = [d.uv[0] for d in uv.data]
+        vs = [d.uv[1] for d in uv.data]
+        du, dv = math.floor(min(us)), math.floor(min(vs))
+        for d in uv.data:
+            d.uv = (d.uv[0] - du, d.uv[1] - dv)
 
 
 def realize():
@@ -1471,7 +1646,7 @@ def realize():
             me.validate()
             for p, s in zip(me.polygons, a.smooth):
                 p.use_smooth = s
-            uv_box(me)
+            uv_box(me, tile_of(mat))
             me.materials.append(make_mat(mat))
             ob = bpy.data.objects.new(nm, me)
             coll[sec].objects.link(ob)
@@ -1535,8 +1710,13 @@ def export(made):
             t.select_set(True)
         bpy.context.view_layer.objects.active = temps[0]
         path = os.path.join(OUT_RBX, "FZ_%s.glb" % sec)
-        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_materials="EXPORT",
-                                  export_apply=False, export_yup=True, export_normals=True, export_texcoords=True)
+        # sin imágenes dentro: las texturas se suben aparte como Image y Build crea el SurfaceAppearance
+        kw = dict(filepath=path, export_format="GLB", use_selection=True, export_materials="EXPORT",
+                  export_apply=False, export_yup=True, export_normals=True, export_texcoords=True)
+        try:
+            bpy.ops.export_scene.gltf(export_image_format="NONE", **kw)
+        except TypeError:
+            bpy.ops.export_scene.gltf(**kw)
         report["FZ_" + sec] = dict(meshes=len(mine), tris=sum(m[3] for m in mine), max_tris=max(m[3] for m in mine),
                                    mb=round(os.path.getsize(path) / 1e6, 2))
         for t in temps:
@@ -1548,7 +1728,9 @@ def export(made):
             del ob["_orig"]
     bpy.data.collections.remove(tmp)
     man = dict(map="FROST//ZERO", studs_per_metre=S, symmetry="mirror x -> -x in the collision; meshes exported whole (no copies in Roblox)",
-               files=report, objects=objects, materials={k: dict(color="#" + v[0], neon=k in NEON) for k, v in MATS.items()})
+               files=report, objects=objects, tri_cap=MAX_TRIS,
+               materials={k: dict(color="#" + v[0], neon=k in NEON, texture=TEXTURED.get(k)) for k, v in MATS.items()},
+               textures=TEX_INFO)
     with open(os.path.join(OUT_RBX, "FZ_manifest.json"), "w", encoding="utf-8") as f:
         json.dump(man, f, ensure_ascii=False, indent=1)
     print("EXPORT", json.dumps(report))

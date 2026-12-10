@@ -136,10 +136,23 @@ local function paint(part: BasePart, teamB: boolean, backdrop: boolean)
 			part.RenderFidelity = Enum.RenderFidelity.Precise
 		end)
 	end
-	-- no textures were exported: an importer-made SurfaceAppearance would only flatten the material
+	-- the GLBs carry no textures: drop any importer-made SurfaceAppearance and add ours from Data.Textures
 	local appearance = part:FindFirstChildOfClass("SurfaceAppearance")
 	if appearance then
 		appearance:Destroy()
+	end
+	local texture = info and info.texture and (Data.Textures :: any)[info.texture]
+	if texture and part:IsA("MeshPart") then
+		-- SurfaceAppearance's maps are plugin-only to write: Build runs from Studio (command bar or MCP)
+		pcall(function()
+			local surface = Instance.new("SurfaceAppearance")
+			surface.ColorMap = texture.color
+			surface.NormalMap = texture.normal
+			surface.RoughnessMap = texture.roughness
+			surface.MetalnessMap = texture.metalness
+			surface.AlphaMode = if texture.overlay then Enum.AlphaMode.Overlay else Enum.AlphaMode.Transparency
+			surface.Parent = part
+		end)
 	end
 	if info then
 		part.Material = info.material

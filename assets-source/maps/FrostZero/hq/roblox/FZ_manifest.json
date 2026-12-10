@@ -16,28 +16,28 @@
    "mb": 0.47
   },
   "FZ_Patios": {
-   "meshes": 17,
-   "tris": 27563,
-   "max_tris": 8690,
-   "mb": 2.02
+   "meshes": 18,
+   "tris": 35371,
+   "max_tris": 8502,
+   "mb": 2.55
   },
   "FZ_Glaciar": {
-   "meshes": 17,
-   "tris": 22949,
-   "max_tris": 4468,
-   "mb": 1.8
+   "meshes": 18,
+   "tris": 32821,
+   "max_tris": 8502,
+   "mb": 2.48
   },
   "FZ_Grieta": {
-   "meshes": 15,
-   "tris": 17285,
-   "max_tris": 8592,
-   "mb": 1.41
+   "meshes": 16,
+   "tris": 18349,
+   "max_tris": 8502,
+   "mb": 1.48
   },
   "FZ_Centro": {
    "meshes": 12,
-   "tris": 9257,
+   "tris": 9797,
    "max_tris": 4152,
-   "mb": 0.76
+   "mb": 0.79
   },
   "FZ_Fondo": {
    "meshes": 63,
@@ -135,100 +135,106 @@
    "name": "FZ__Acero__PT1",
    "file": "FZ_Patios",
    "material": "Acero",
-   "tris": 8690
+   "tris": 8502
   },
   {
-   "name": "FZ__Contenedor0__PT2",
+   "name": "FZ__Acero__PT2",
+   "file": "FZ_Patios",
+   "material": "Acero",
+   "tris": 5572
+  },
+  {
+   "name": "FZ__Contenedor0__PT3",
    "file": "FZ_Patios",
    "material": "Contenedor0",
    "tris": 858
   },
   {
-   "name": "FZ__Contenedor1__PT3",
+   "name": "FZ__Contenedor1__PT4",
    "file": "FZ_Patios",
    "material": "Contenedor1",
    "tris": 510
   },
   {
-   "name": "FZ__Contenedor2__PT4",
+   "name": "FZ__Contenedor2__PT5",
    "file": "FZ_Patios",
    "material": "Contenedor2",
    "tris": 502
   },
   {
-   "name": "FZ__Contenedor3__PT5",
+   "name": "FZ__Contenedor3__PT6",
    "file": "FZ_Patios",
    "material": "Contenedor3",
    "tris": 500
   },
   {
-   "name": "FZ__Hielo__PT6",
+   "name": "FZ__Hielo__PT7",
    "file": "FZ_Patios",
    "material": "Hielo",
    "tris": 1332
   },
   {
-   "name": "FZ__HieloOscuro__PT7",
+   "name": "FZ__HieloOscuro__PT8",
    "file": "FZ_Patios",
    "material": "HieloOscuro",
    "tris": 160
   },
   {
-   "name": "FZ__Neon_Cian__PT8",
+   "name": "FZ__Neon_Cian__PT9",
    "file": "FZ_Patios",
    "material": "Neon_Cian",
-   "tris": 2274
+   "tris": 2442
   },
   {
-   "name": "FZ__Neon_Naranja__PT9",
+   "name": "FZ__Neon_Naranja__PT10",
    "file": "FZ_Patios",
    "material": "Neon_Naranja",
-   "tris": 1338
+   "tris": 1506
   },
   {
-   "name": "FZ__Neon_Rojo__PT10",
+   "name": "FZ__Neon_Rojo__PT11",
    "file": "FZ_Patios",
    "material": "Neon_Rojo",
    "tris": 574
   },
   {
-   "name": "FZ__Nieve__PT11",
+   "name": "FZ__Nieve__PT12",
    "file": "FZ_Patios",
    "material": "Nieve",
    "tris": 3705
   },
   {
-   "name": "FZ__Panel__PT12",
+   "name": "FZ__Panel__PT13",
    "file": "FZ_Patios",
    "material": "Panel",
    "tris": 1680
   },
   {
-   "name": "FZ__PanelOcre__PT13",
+   "name": "FZ__PanelOcre__PT14",
    "file": "FZ_Patios",
    "material": "PanelOcre",
    "tris": 562
   },
   {
-   "name": "FZ__Peligro__PT14",
+   "name": "FZ__Peligro__PT15",
    "file": "FZ_Patios",
    "material": "Peligro",
-   "tris": 1756
+   "tris": 2140
   },
   {
-   "name": "FZ__Placa__PT15",
+   "name": "FZ__Placa__PT16",
    "file": "FZ_Patios",
    "material": "Placa",
-   "tris": 480
+   "tris": 1824
   },
   {
-   "name": "FZ__Tanque__PT16",
+   "name": "FZ__Tanque__PT17",
    "file": "FZ_Patios",
    "material": "Tanque",
-   "tris": 2622
+   "tris": 2982
   },
   {
-   "name": "FZ__Vidrio__PT17",
+   "name": "FZ__Vidrio__PT18",
    "file": "FZ_Patios",
    "material": "Vidrio",
    "tris": 20
@@ -237,100 +243,106 @@
    "name": "FZ__Acero__GL1",
    "file": "FZ_Glaciar",
    "material": "Acero",
-   "tris": 4468
+   "tris": 8502
   },
   {
-   "name": "FZ__Contenedor0__GL2",
+   "name": "FZ__Acero__GL2",
+   "file": "FZ_Glaciar",
+   "material": "Acero",
+   "tris": 2958
+  },
+  {
+   "name": "FZ__Contenedor0__GL3",
    "file": "FZ_Glaciar",
    "material": "Contenedor0",
    "tris": 1122
   },
   {
-   "name": "FZ__Contenedor1__GL3",
+   "name": "FZ__Contenedor1__GL4",
    "file": "FZ_Glaciar",
    "material": "Contenedor1",
    "tris": 502
   },
   {
-   "name": "FZ__Contenedor2__GL4",
+   "name": "FZ__Contenedor2__GL5",
    "file": "FZ_Glaciar",
    "material": "Contenedor2",
    "tris": 1000
   },
   {
-   "name": "FZ__Contenedor3__GL5",
+   "name": "FZ__Contenedor3__GL6",
    "file": "FZ_Glaciar",
    "material": "Contenedor3",
    "tris": 502
   },
   {
-   "name": "FZ__Hielo__GL6",
+   "name": "FZ__Hielo__GL7",
    "file": "FZ_Glaciar",
    "material": "Hielo",
    "tris": 1746
   },
   {
-   "name": "FZ__Neon_Cian__GL7",
+   "name": "FZ__Neon_Cian__GL8",
    "file": "FZ_Glaciar",
    "material": "Neon_Cian",
-   "tris": 4102
+   "tris": 4198
   },
   {
-   "name": "FZ__Neon_Naranja__GL8",
+   "name": "FZ__Neon_Naranja__GL9",
    "file": "FZ_Glaciar",
    "material": "Neon_Naranja",
-   "tris": 248
+   "tris": 344
   },
   {
-   "name": "FZ__Neon_Rojo__GL9",
+   "name": "FZ__Neon_Rojo__GL10",
    "file": "FZ_Glaciar",
    "material": "Neon_Rojo",
    "tris": 3804
   },
   {
-   "name": "FZ__Nieve__GL10",
+   "name": "FZ__Nieve__GL11",
    "file": "FZ_Glaciar",
    "material": "Nieve",
-   "tris": 2317
+   "tris": 3197
   },
   {
-   "name": "FZ__Panel__GL11",
+   "name": "FZ__Panel__GL12",
    "file": "FZ_Glaciar",
    "material": "Panel",
-   "tris": 668
+   "tris": 788
   },
   {
-   "name": "FZ__PanelOcre__GL12",
+   "name": "FZ__PanelOcre__GL13",
    "file": "FZ_Glaciar",
    "material": "PanelOcre",
    "tris": 30
   },
   {
-   "name": "FZ__Peligro__GL13",
+   "name": "FZ__Peligro__GL14",
    "file": "FZ_Glaciar",
    "material": "Peligro",
-   "tris": 502
+   "tris": 1078
   },
   {
-   "name": "FZ__Placa__GL14",
+   "name": "FZ__Placa__GL15",
    "file": "FZ_Glaciar",
    "material": "Placa",
-   "tris": 260
+   "tris": 1252
   },
   {
-   "name": "FZ__Tanque__GL15",
+   "name": "FZ__Tanque__GL16",
    "file": "FZ_Glaciar",
    "material": "Tanque",
-   "tris": 1394
+   "tris": 1514
   },
   {
-   "name": "FZ__Ventana__GL16",
+   "name": "FZ__Ventana__GL17",
    "file": "FZ_Glaciar",
    "material": "Ventana",
    "tris": 52
   },
   {
-   "name": "FZ__Vidrio__GL17",
+   "name": "FZ__Vidrio__GL18",
    "file": "FZ_Glaciar",
    "material": "Vidrio",
    "tris": 232
@@ -339,7 +351,7 @@
    "name": "FZ__Acero__GR1",
    "file": "FZ_Grieta",
    "material": "Acero",
-   "tris": 1758
+   "tris": 2606
   },
   {
    "name": "FZ__Contenedor0__GR2",
@@ -381,55 +393,61 @@
    "name": "FZ__Neon_Naranja__GR8",
    "file": "FZ_Grieta",
    "material": "Neon_Naranja",
-   "tris": 8592
+   "tris": 8502
   },
   {
-   "name": "FZ__Neon_Rojo__GR9",
+   "name": "FZ__Neon_Naranja__GR9",
+   "file": "FZ_Grieta",
+   "material": "Neon_Naranja",
+   "tris": 90
+  },
+  {
+   "name": "FZ__Neon_Rojo__GR10",
    "file": "FZ_Grieta",
    "material": "Neon_Rojo",
    "tris": 10
   },
   {
-   "name": "FZ__Nieve__GR10",
+   "name": "FZ__Nieve__GR11",
    "file": "FZ_Grieta",
    "material": "Nieve",
    "tris": 1219
   },
   {
-   "name": "FZ__Panel__GR11",
+   "name": "FZ__Panel__GR12",
    "file": "FZ_Grieta",
    "material": "Panel",
    "tris": 30
   },
   {
-   "name": "FZ__PanelOcre__GR12",
+   "name": "FZ__PanelOcre__GR13",
    "file": "FZ_Grieta",
    "material": "PanelOcre",
    "tris": 60
   },
   {
-   "name": "FZ__Peligro__GR13",
+   "name": "FZ__Peligro__GR14",
    "file": "FZ_Grieta",
    "material": "Peligro",
-   "tris": 254
+   "tris": 350
   },
   {
-   "name": "FZ__Placa__GR14",
+   "name": "FZ__Placa__GR15",
    "file": "FZ_Grieta",
    "material": "Placa",
    "tris": 124
   },
   {
-   "name": "FZ__Tanque__GR15",
+   "name": "FZ__Tanque__GR16",
    "file": "FZ_Grieta",
    "material": "Tanque",
-   "tris": 1540
+   "tris": 1660
   },
   {
    "name": "FZ__Acero__CE1",
    "file": "FZ_Centro",
    "material": "Acero",
-   "tris": 3270
+   "tris": 3678
   },
   {
    "name": "FZ__Hielo__CE2",
@@ -459,13 +477,13 @@
    "name": "FZ__Nieve__CE6",
    "file": "FZ_Centro",
    "material": "Nieve",
-   "tris": 144
+   "tris": 190
   },
   {
    "name": "FZ__Panel__CE7",
    "file": "FZ_Centro",
    "material": "Panel",
-   "tris": 164
+   "tris": 194
   },
   {
    "name": "FZ__Peligro__CE8",
@@ -477,7 +495,7 @@
    "name": "FZ__Placa__CE9",
    "file": "FZ_Centro",
    "material": "Placa",
-   "tris": 380
+   "tris": 436
   },
   {
    "name": "FZ__Tanque__CE10",
@@ -876,94 +894,173 @@
    "tris": 91
   }
  ],
+ "tri_cap": 8500,
  "materials": {
   "Nieve": {
    "color": "#E8EFF5",
-   "neon": false
+   "neon": false,
+   "texture": null
   },
   "Hielo": {
    "color": "#8FC9E4",
-   "neon": false
+   "neon": false,
+   "texture": null
   },
   "HieloOscuro": {
    "color": "#5E8FAE",
-   "neon": false
+   "neon": false,
+   "texture": null
   },
   "Panel": {
    "color": "#C9CED4",
-   "neon": false
+   "neon": false,
+   "texture": "Panel"
   },
   "Acero": {
    "color": "#2C333B",
-   "neon": false
+   "neon": false,
+   "texture": "Acero"
   },
   "Placa": {
    "color": "#5A6068",
-   "neon": false
+   "neon": false,
+   "texture": "Placa"
   },
   "Peligro": {
    "color": "#E2862A",
-   "neon": false
+   "neon": false,
+   "texture": "Peligro"
   },
   "Tanque": {
    "color": "#D7DEE4",
-   "neon": false
+   "neon": false,
+   "texture": "Tanque"
   },
   "Vidrio": {
    "color": "#1C2A34",
-   "neon": false
+   "neon": false,
+   "texture": null
   },
   "Ventana": {
    "color": "#FFD9A8",
-   "neon": false
+   "neon": false,
+   "texture": null
   },
   "Contenedor0": {
    "color": "#A84A35",
-   "neon": false
+   "neon": false,
+   "texture": "Corrugado"
   },
   "Contenedor1": {
    "color": "#3A6688",
-   "neon": false
+   "neon": false,
+   "texture": "Corrugado"
   },
   "Contenedor2": {
    "color": "#B98530",
-   "neon": false
+   "neon": false,
+   "texture": "Corrugado"
   },
   "Contenedor3": {
    "color": "#D4D9DD",
-   "neon": false
+   "neon": false,
+   "texture": "Corrugado"
   },
   "Neon_Cian": {
    "color": "#56DEFF",
-   "neon": true
+   "neon": true,
+   "texture": null
   },
   "Neon_Rojo": {
    "color": "#FF3B30",
-   "neon": true
+   "neon": true,
+   "texture": null
   },
   "Neon_Naranja": {
    "color": "#FF963C",
-   "neon": true
+   "neon": true,
+   "texture": null
   },
   "Neon_Equipo": {
    "color": "#00C8FF",
-   "neon": true
+   "neon": true,
+   "texture": null
   },
   "Neon_EquipoB": {
    "color": "#FF3CAA",
-   "neon": true
+   "neon": true,
+   "texture": null
   },
   "Roca": {
    "color": "#4E5664",
-   "neon": false
+   "neon": false,
+   "texture": null
   },
   "HieloMarino": {
    "color": "#B9DDEB",
-   "neon": false
+   "neon": false,
+   "texture": null
   },
   "PanelOcre": {
    "color": "#C98A4B",
-   "neon": false
+   "neon": false,
+   "texture": "Panel"
+  }
+ },
+ "textures": {
+  "Panel": {
+   "tile_m": 2.4,
+   "overlay": true,
+   "rough": 0.449,
+   "metal": 0.3,
+   "alpha": 0.096,
+   "seam": 0.0,
+   "inner": 0.0003
+  },
+  "Corrugado": {
+   "tile_m": 2.0,
+   "overlay": true,
+   "rough": 0.515,
+   "metal": 0.537,
+   "alpha": 0.047,
+   "seam": 0.0016,
+   "inner": 0.0003
+  },
+  "Acero": {
+   "tile_m": 2.0,
+   "overlay": false,
+   "rough": 0.526,
+   "metal": 0.501,
+   "alpha": 1.0,
+   "seam": 0.0001,
+   "inner": 0.0008
+  },
+  "Placa": {
+   "tile_m": 2.0,
+   "overlay": false,
+   "rough": 0.672,
+   "metal": 0.725,
+   "alpha": 1.0,
+   "seam": 0.0002,
+   "inner": 0.0007
+  },
+  "Tanque": {
+   "tile_m": 2.0,
+   "overlay": false,
+   "rough": 0.37,
+   "metal": 0.301,
+   "alpha": 1.0,
+   "seam": 0.0004,
+   "inner": 0.0007
+  },
+  "Peligro": {
+   "tile_m": 1.0,
+   "overlay": false,
+   "rough": 0.504,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "seam": 0.0015,
+   "inner": 0.0012
   }
  }
 }

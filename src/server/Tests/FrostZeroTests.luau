@@ -132,6 +132,24 @@ function FrostZeroTests.run(): { passed: number, total: number }
 		expect(FrostZero.TeamColors.A ~= FrostZero.TeamColors.B, "team trims differ")
 	end)
 
+	case("textures: every material's texture has its four maps, never on snow, ice or neon", function()
+		local materials = Data.Materials :: any
+		local textures = Data.Textures :: any
+		for stem, info in materials do
+			if info.texture then
+				local texture = textures[info.texture]
+				expect(texture ~= nil, stem .. ": texture " .. info.texture .. " in Data.Textures")
+				if texture then
+					for _, map in { "color", "normal", "roughness", "metalness" } do
+						expect(string.match(texture[map] or "", "^rbxassetid://%d+$") ~= nil, stem .. ": " .. map .. " map id")
+					end
+				end
+				expect(not info.neon and info.material ~= Enum.Material.Snow and info.material ~= Enum.Material.Glacier
+					and info.material ~= Enum.Material.Ice, stem .. ": only metal and paint carry textures")
+			end
+		end
+	end)
+
 	case("offered in matches and training, with its slot, dusk light and blizzard", function()
 		local info = (MapsConfig.Maps :: any).FrostZero
 		expect(info ~= nil and info.name == "FROST//ZERO" and info.id == "frost_zero", "MapsConfig entry")
@@ -209,9 +227,20 @@ function FrostZeroTests.run(): { passed: number, total: number }
 				end
 			end
 			expect(trims.A > 0 and trims.B > 0, "both team trims")
+			local materials = Data.Materials :: any
 			for _, part in visual:GetDescendants() do
 				if part:IsA("BasePart") then
 					expect(not part.CanCollide and not part.CanQuery, part:GetFullName() .. " must not collide")
+					-- a textured material's meshes carry its SurfaceAppearance; the rest carry none
+					local key = string.match(part.Name, "^FZ__(.-)__")
+					local info = key and materials[key]
+					local surface = part:FindFirstChildOfClass("SurfaceAppearance")
+					if info and info.texture then
+						local texture = (Data.Textures :: any)[info.texture]
+						expect(surface ~= nil and surface.ColorMap == texture.color, part.Name .. ": SurfaceAppearance " .. info.texture)
+					else
+						expect(surface == nil, part.Name .. ": no SurfaceAppearance")
+					end
 				end
 			end
 			expect(#built.Geometry:GetChildren() == #Data.Solids + 1, "every solid and the lid")

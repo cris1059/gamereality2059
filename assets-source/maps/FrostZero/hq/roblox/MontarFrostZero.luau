@@ -4,13 +4,13 @@
 
 local InsertService = game:GetService("InsertService")
 local IDS = {
-	Terreno = 84144983511226,
-	Hangar = 86494471827379,
-	Patios = 124997337488706,
-	Glaciar = 116731994733400,
-	Grieta = 123523331735161,
-	Centro = 131891872584701,
-	Fondo = 112519757010772,
+	Terreno = 137201104711121,
+	Hangar = 123221188199583,
+	Patios = 108905800273252,
+	Glaciar = 128861393697974,
+	Grieta = 123868520390780,
+	Centro = 104572674930598,
+	Fondo = 106039648278023,
 }
 for key, id in IDS do
 	local name = "FZ_" .. key

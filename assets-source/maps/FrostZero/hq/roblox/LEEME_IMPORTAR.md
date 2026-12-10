@@ -6,11 +6,24 @@ Desde la v3 (2026-12-08) tiene simetría especular, como El Aliviadero: la colis
 ## Archivos
 | Archivo | Para qué |
 |---|---|
-| `FZ_*.glb` (7) | Mallas HQ en studs, sin texturas. El aspecto lo ponen los materiales de Roblox: Snow, Glacier, Ice, Metal, DiamondPlate y Neon. |
+| `FZ_*.glb` (7) | Mallas HQ en studs, sin texturas embebidas. El aspecto lo ponen los materiales de Roblox (Snow, Glacier, Ice, Metal, DiamondPlate y Neon) y, desde la v4, una SurfaceAppearance PBR en los metales y la pintura que crea `Build()` a partir de `Data.Textures`. |
+| `../textures/FZ_*.png` (24) | Texturas PBR tileables de 1024 px horneadas por `../frost_materials.py`: Panel, Corrugado, Acero, Placa, Tanque y Peligro, cada una con Color, Normal, Roughness y Metalness. Panel y Corrugado son *overlay*: el alfa del color deja ver `Part.Color`, así una textura sirve para varios tintes. |
+| `FZ_texturas.json` | (Se crea al subir las texturas.) Ids de las imágenes, `{"Panel": {"Color": id, "Normal": id, ...}}`. `../make_frost_data.py` los lee. |
 | `FZ_manifest.json` | Referencia: mallas, materiales y triángulos. |
 | `MontarFrostZero.luau` | Montaje en un paso desde la barra de comandos. |
 | `../frost_hq.py` | Escena Blender, render y exportación: `blender -b --factory-startup --python frost_hq.py -- --render` |
 | `../make_frost_data.py` | Genera `src/server/Maps/FrostZeroData.luau` a partir de `../../planos/frost_layout.py`. |
+
+## Assets subidos v4 (Model, 2026-12-10)
+| Sector | Asset id |
+|---|---|
+| FZ_Terreno | 137201104711121 |
+| FZ_Hangar | 123221188199583 |
+| FZ_Patios | 108905800273252 |
+| FZ_Glaciar | 128861393697974 |
+| FZ_Grieta | 123868520390780 |
+| FZ_Centro | 104572674930598 |
+| FZ_Fondo | 106039648278023 |
 
 ## Assets subidos v3 (Model, 2026-12-08)
 | Sector | Asset id |
@@ -56,6 +69,28 @@ Desde la v3 cada sector contiene las dos mitades completas. `Build()` ya no clon
   - Si a las 5:00 nadie ha hackeado, entra la **VENTISCA CRÍTICA** (nivel 1) y dura hasta que alguien hackee: es tiempo extra (`OVERTIME`).
   - En entrenamiento hay una tarjeta aparte, `FrostZero_Hack` (slot −5): la misma ronda; tras un hackeo empieza otra a los 8 s. La tarjeta normal de FROST//ZERO no cambia.
   - Los clientes leen el estado de atributos del mapa (`MapEvent`, `HackEndsAt`…); `HUD/MapEventBanner` lo anuncia.
+
+## Estado v4 (2026-12-10): pasada de detalle y texturas
+- **Detalle de geometría (`frost_hq.py`, sección "pasada de detalle"):**
+  - Edificios: montantes cada ~3 m, impostas entre plantas, marcos y vierteaguas con nieve en cada ventanal, y un climatizador en la cubierta.
+  - HAB y casetas: rejillas de ventilación y apliques de luz.
+  - Contenedores: puertas con barras de cierre, manetas y junta.
+  - Cajas: asas y orejetas.
+  - Tanques: boca de hombre hacia el centro y una toma con brida.
+  - Nada de esto tiene colisión ni sobresale más de 6 cm de ella (salvo en las cubiertas). Todo está pegado a su superficie y con la base cerrada, así no se ve a través desde abajo.
+  - `MAX_TRIS` baja a 8500 por malla: 141 mallas, unos 130 000 triángulos en total. La colisión no cambia (878 sólidos).
+- **UV:** caja anclada al mundo con el tamaño de tesela de cada textura (`uv_box(me, tile_of(mat))`), así la textura tiene la misma escala en todo el mapa.
+- **Subido, construido y guardado:** los 7 GLB v4 (ids arriba) están en `ServerStorage.Maps.FrostZero` (141 mallas). El place está guardado como versión 233. No está publicado.
+- **Pruebas en Play:** 24 suites, 371/371. FROST//ZERO pasa 12/12. Hay un caso nuevo de texturas y, en el mapa construido, una comprobación de SurfaceAppearance por malla.
+- **Pendiente:** las texturas no se han subido. `hq/textures` no está en las carpetas aprobadas para subir (Studio > Assistant Settings > MCP Permissions). Para completarlo:
+  1. Sube las 24 PNG como **Image** (no Decal).
+  2. Escribe los ids en `FZ_texturas.json`.
+  3. `python -I ../make_frost_data.py`.
+  4. Reconstruye con copias nuevas de los módulos.
+  5. Pulsa Play.
+
+  Mientras `Data.Textures` esté vacío, el mapa se ve como en la v3 pero con el detalle nuevo.
+- Respaldo de la v3 en `hq/_v3` y `planos/_v3`.
 
 ## Estado v3 (2026-12-08)
 - **Subido, construido y guardado:** los 7 GLB están subidos (ids arriba). `ServerStorage.Maps.FrostZero` está reconstruido con sectores completos, sin copias `_B`, y tiene 879 sólidos. El place está guardado como versión 198. No está publicado.

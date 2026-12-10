@@ -1,0 +1,56 @@
+{
+ "Panel": {
+  "tile_m": 2.4,
+  "overlay": true,
+  "rough": 0.449,
+  "metal": 0.3,
+  "alpha": 0.096,
+  "seam": 0.0,
+  "inner": 0.0003
+ },
+ "Corrugado": {
+  "tile_m": 2.0,
+  "overlay": true,
+  "rough": 0.515,
+  "metal": 0.537,
+  "alpha": 0.047,
+  "seam": 0.0016,
+  "inner": 0.0003
+ },
+ "Acero": {
+  "tile_m": 2.0,
+  "overlay": false,
+  "rough": 0.526,
+  "metal": 0.501,
+  "alpha": 1.0,
+  "seam": 0.0001,
+  "inner": 0.0008
+ },
+ "Placa": {
+  "tile_m": 2.0,
+  "overlay": false,
+  "rough": 0.672,
+  "metal": 0.725,
+  "alpha": 1.0,
+  "seam": 0.0002,
+  "inner": 0.0007
+ },
+ "Tanque": {
+  "tile_m": 2.0,
+  "overlay": false,
+  "rough": 0.37,
+  "metal": 0.301,
+  "alpha": 1.0,
+  "seam": 0.0004,
+  "inner": 0.0007
+ },
+ "Peligro": {
+  "tile_m": 1.0,
+  "overlay": false,
+  "rough": 0.504,
+  "metal": 0.0,
+  "alpha": 1.0,
+  "seam": 0.0015,
+  "inner": 0.0012
+ }
+}
