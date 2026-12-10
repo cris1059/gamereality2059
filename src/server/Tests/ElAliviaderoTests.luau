@@ -41,7 +41,7 @@ function ElAliviaderoTests.run(): { passed: number, total: number }
 
 	case("data counts", function()
 		-- 200 of v8, plus the south collector's 8 pipe runs and their 16 pedestals (v5 geometry pass)
-		expect(#Data.Solids == 224, "224 collision solids, got " .. #Data.Solids)
+		expect(#Data.Solids == 234, "234 collision solids, got " .. #Data.Solids)
 		expect(#Data.Ring == 48, "48 ring segments, got " .. #Data.Ring)
 		expect(#Data.Lights == 26, "26 work lights, got " .. #Data.Lights)
 		expect(math.abs(Data.StudsPerMetre - 1 / 0.28) < 1e-6, "1 stud = 0.28 m")

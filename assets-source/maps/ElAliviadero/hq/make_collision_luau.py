@@ -142,7 +142,7 @@ for item in root.iter("Item"):
         look = (-r[2], -r[5], -r[8])  # LookVector = -Z column
         spawns[team].append((p, look))
 # v8: 200 sólidos; v5 de geometría: +8 tramos del colector sur y sus 16 pedestales (antes flotaban sin colisión)
-assert len(solids) == 224 and len(ring) == 48 and capture and len(spawns["A"]) == len(spawns["B"]) == 5, \
+assert len(solids) == 234 and len(ring) == 48 and capture and len(spawns["A"]) == len(spawns["B"]) == 5, \
     (len(solids), len(ring), capture, {k: len(v) for k, v in spawns.items()})
 mats = re.search(r"local MATS = \{\n(.*?)\n\}\n", open(MONTAR, encoding="utf-8").read(), re.S).group(1)
 

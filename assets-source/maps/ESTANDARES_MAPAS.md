@@ -34,6 +34,7 @@ Antes de rehacer una versión, respalda la anterior en `_vN/`.
    - Es la idea de `check_geometry` de blender-modeler, adaptada a mallas de sector con miles de piezas (rejilla espacial en lugar de comparar todas con todas).
    - Al estrenarlo encontró en la v4 57 piezas sueltas, de 6 tipos de fallo: asas de cajas, generador y tolva a 6 cm de su cuerpo; la tira de neón del generador a 5 cm; la nieve de las barreras de hielo de B 5 cm por encima del hielo; el rótulo CORE STORE a 9 cm de la fachada; la antena alta de la torre B por encima del mástil; y los pilotos de la torre a 5 cm de la pata.
    - Limitación: compara cajas envolventes, así que puede dar por buena una barra diagonal que no toca. Nunca acusa algo que sí toca.
+   - Limitación 2: **un contacto lateral basta**. Un tubo que roza una pared pasa aunque cuelgue a 1 m del suelo o acabe cortado en el aire. Por eso, desde El Aliviadero v9.1, hay una segunda comprobación: cada extremo de un tubo largo debe entrar en otra pieza (otro tubo, un macizo, un muro o el suelo). Tiene que dar `EXTREMOS DE TUBO AL AIRE 0` (`make_arena_blend.py`). La encontró el usuario jugando: líneas de impulsión colgando y colector cortado en los pasos del canal.
    - Tuberías, respiraderos, pasamanos, rótulos, vigas, antenas y escalerillas se conectan físicamente al suelo, a una pared, a la cubierta o a un poste.
    - Los soportes llegan al suelo.
    - Los rótulos van sobre un panel o bastidor pegado a su superficie.

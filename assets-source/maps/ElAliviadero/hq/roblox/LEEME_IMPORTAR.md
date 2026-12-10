@@ -74,11 +74,11 @@ El mapa es `ServerStorage.Maps.ElAliviadero` y se juega en **MODO ENTRENAMIENTO*
 | AL_ObraCivil | 76128100685934 (v9; v8 99882720690561) |
 | AL_Patio | 113643523254393 (v9; v8 132329811121165) |
 | AL_GaleriaNorte | 112292733232976 (v9; v8 98187716605951) |
-| AL_CanalDePurga | 112810174050934 (v9; v8 87907667733964) |
+| AL_CanalDePurga | 117382785939743 (v9.1; v9 112810174050934; v8 87907667733964) |
 | AL_SpawnA | 107394272168876 |
 | AL_SpawnB | 116551069018141 (v8; antes 105610577775326) |
 | AL_PuntoCentral | 110270683226046 |
-| AL_Compuertas | 117471675690231 (v9; v8 126674112931166) |
+| AL_Compuertas | 129863595009053 (v9.1; v9 117471675690231; v8 126674112931166) |
 | AL_Props | 87837595964253 (v9, nuevo: una copia de cada prop clonado; no es un sector, lo clona `Build()`) |
 
 Open Cloud no acepta `.rbxmx` como Model, por eso `AL_Colision.rbxmx` no se sube y la capa de juego se reconstruye desde los datos Luau.
@@ -122,3 +122,17 @@ Las herramientas comunes están en `scripts/mapgeo.py` (perfiles y comprobación
   - 24 suites, **374/374**; El Aliviadero 14/14, con el caso nuevo de los props.
   - Place guardado (versión 243).
   - Las capturas de Studio salían en negro, porque Studio pide reiniciarse. La revisión visual se hizo con `scripts/review_renders.py` (`--objeto "*PR_<Tipo>"`).
+
+## v9.1 (2026-12-10): extremos de tubo
+Fallos que encontró el usuario jugando. La comprobación de flotantes no los veía, porque un contacto lateral cuenta como apoyo.
+- **Líneas de impulsión (A y B):**
+  - Empezaban a 1 m del suelo, colgando junto al taller de ribera. Ahora nacen de un macizo de hormigón con brida.
+  - Acababan al aire junto a la compuerta 03, con los dos últimos tramos solapados. Ahora entran en una cámara de válvulas sobre un pilar, como los de x 52 y 69. Las diagonales bajan sin cambiar de y; antes se tocaban.
+- **Colector sur:** los 16 extremos de los tramos acababan cortados en los pasos del canal. Ahora cada tramo nace y muere dentro de un macizo de anclaje que llega al lecho. Los pasos no cambian.
+- **Comprobación nueva:** `make_arena_blend.py` exige `EXTREMOS DE TUBO AL AIRE 0`, además de `FLOTANTES 0`.
+- **Colisión:** 234 sólidos. Son 14 más (8 macizos, 2 bases, 2 cámaras y 2 pilares) y 4 menos (los tramos finales que sobraban).
+- **Subidos:** AL_CanalDePurga y AL_Compuertas. Los demás sectores no cambian.
+- **Validación:**
+  - `ARENA_GEOMETRY_OK`: 3498 muestras de ruta.
+  - Las bases quedan a ras de suelo, los macizos en el lecho (−4 m) y las cámaras sobre su pilar.
+  - Play: 375/375. Place v248.

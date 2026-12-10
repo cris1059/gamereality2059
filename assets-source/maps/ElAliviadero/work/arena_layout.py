@@ -206,12 +206,17 @@ for side_y in (-52.15,-19.10):
 for y in (-49,-46.9):
     # v5: tramos simétricos (x -> -x), con colisión y apoyados en pedestales sobre el lecho (antes flotaban 0.96 m)
     for j,(x0,x1) in enumerate(((-54,-28),(-26,-2),(2,26),(28,54))):
-        pipe(LOW,"Colector sur",(x0,y,-2.6),(x1,y,-2.6),.44,"óxido",True)
+        # v9.1: cada tramo nace y muere dentro de un macizo de anclaje (antes acababa cortado en el aire)
+        pipe(LOW,"Colector sur",(x0+.4,y,-2.6),(x1-.4,y,-2.6),.44,"óxido",True)
         for f in (.2,.8):
             box(LOW,"Pedestales del colector",(x0+(x1-x0)*f,y,-3.5),(.6,1.0,1.0),"hormigón")
         for k in range(4):
             x=x0+(x1-x0)*(k+.5)/4
             pipe(LOW,"Abrazaderas del colector",(x-.08,y,-2.6),(x+.08,y,-2.6),.53,"galva",detail=True)
+for x0,x1 in ((-54,-28),(-26,-2),(2,26),(28,54)):
+    for xe,dr in ((x0,1),(x1,-1)):     # macizos de anclaje: del lecho (-4) a 30 cm sobre los tubos, abrazan los dos
+        box(LOW,"Macizos de anclaje del colector",(xe+dr*.6,-47.95,-2.95),(1.2,3.7,2.1),"hormigón")
+        box(LOW,"Macizos de anclaje del colector",(xe+dr*.6,-47.95,-1.87),(1.32,3.82,.06),"galva",collide=False)
 for x in (-40,-27,0,27,40):
     yy=-43.8 if x==0 else -26 if abs(x)==27 else -42
     box(LOW,"Islas de lodos",(x,yy,-3.06),(5.8,3.6,1.88),"basamento")
@@ -430,12 +435,20 @@ for s,gr,letter,accent in ((-1,WEST,"A","cian"),(1,EAST,"B","magenta")):
             box(gr,"Franja de embarque "+letter,(s*(80+j*2.3),yy,.025),(1.25,.22,.045),accent,collide=False)
     # Pipe bridges and relay equipment remain behind the three playable corridors.
     name="Línea de impulsión "+letter
+    # v9.1: las dos líneas nacen de un macizo en el suelo (empezaban a 1 m de altura, colgando) y mueren en una
+    # cámara de válvulas sobre un pilar como los de x 52 y 69 (acababan al aire junto a la compuerta 03, con los
+    # últimos tramos solapados y las diagonales tocándose).
+    box(PLANT,name,(s*84,46.9,.3),(2.1,3.5,.6),"hormigón")
     for yoff in (0,1.9):
-        pts=[(s*84,46+yoff,1),(s*84,46+yoff,8.1),(s*79.5,46+yoff,11.7),(s*47.4,46+yoff,11.7),
-             (s*44.8,49+yoff,9.50),(s*44.8,52+yoff,9.5)]
+        pts=[(s*84,46+yoff,.6),(s*84,46+yoff,8.1),(s*79.5,46+yoff,11.7),(s*47.4,46+yoff,11.7),
+             (s*44.9,46+yoff,9.50)]
         for a,b in zip(pts,pts[1:]):pipe(PLANT,name,a,b,.75,"óxido",True)
+        pipe(PLANT,name,(s*84,46+yoff,.6),(s*84,46+yoff,.74),.88,"galva",detail=True)     # brida del pie
         for x in (49,54,59,64,69,74,79):
             pipe(PLANT,name,(s*(x-.12),46+yoff,11.7),(s*(x+.12),46+yoff,11.7),.85,"galva",detail=True)
+    box(PLANT,"Cámara de válvulas "+letter,(s*44.6,46.95,9.5),(2.0,3.6,2.2),"hormigón")
+    box(PLANT,"Cámara de válvulas "+letter,(s*44.6,46.95,10.63),(2.12,3.72,.06),"galva",collide=False)
+    box(PLANT,name,(s*44.6,46.9,4.2),(1.25,3.5,8.4),"hormigón")
     for x in (52,69):
         box(PLANT,name,(s*x,46.9,5.3),(1.25,3.5,10.6),"hormigón")
     n=unit((.32*s,-.65,.69));u=unit(cross((0,0,1),n));v=cross(n,u)

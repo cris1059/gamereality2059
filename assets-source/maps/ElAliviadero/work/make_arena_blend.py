@@ -222,6 +222,25 @@ for kind,info in A.PROPS.items():
     lo=[min(b[0][k] for b in boxes) for k in range(3)];hi=[max(b[1][k] for b in boxes) for k in range(3)]
     for pl in info['place']:check.add_rotated(lo,hi,pl['x'],pl['y'],pl['z'],pl['yaw'],"prop "+kind)
 floating+=check.run(str(work.parent/"hq"/"roblox"/"_revision"/"flotantes.json"))
+# v9.1 · Extremos de tubo al aire: un contacto lateral basta para no "flotar", así que un tubo que roza una pared
+# pasaba aunque acabase cortado en el aire (líneas de impulsión a 1 m del suelo, colector cortado en los pasos).
+# Cada extremo de un tubo largo debe entrar en otra pieza (otro tubo, un macizo, un muro o el suelo).
+def _dot(a,b):return sum(x*y for x,y in zip(a,b))
+def _inside(q,p,tol=.03):
+    if p['kind']=='mesh':
+        vs=p['verts'];return all(min(v[k] for v in vs)-tol<=q[k]<=max(v[k] for v in vs)+tol for k in range(3))
+    r=[q[k]-p['p'][k] for k in range(3)]
+    return all(abs(_dot(r,p['basis'][i]))<=p['d'][i]/2+tol for i in range(3))
+open_ends=[]
+for i,p in enumerate(A.PARTS):
+    if p['kind']!='cyl' or p['tag']=='solo_colision' or p['d'][2]<1.0 or p['d'][2]<1.5*p['d'][0]:continue
+    ax=p['basis'][2]
+    for sg in (-1,1):
+        q=[p['p'][k]+sg*ax[k]*(p['d'][2]/2+.06) for k in range(3)]
+        if not any(_inside(q,o) for j,o in enumerate(A.PARTS) if j!=i):
+            open_ends.append((p['asset'],tuple(round(p['p'][k]+sg*ax[k]*p['d'][2]/2,2) for k in range(3))))
+print("EXTREMOS DE TUBO AL AIRE",len(open_ends))
+assert not open_ends,open_ends[:12]
 if floating:
     import json as _json
     (work.parent/"hq"/"roblox"/"_revision").mkdir(parents=True,exist_ok=True)
