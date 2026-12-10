@@ -3,8 +3,8 @@
   "tile_m": 2.4,
   "overlay": true,
   "rough": 0.449,
-  "metal": 0.3,
-  "alpha": 0.096,
+  "metal": 0.05,
+  "alpha": 0.05,
   "seam": 0.0,
   "inner": 0.0003
  },
@@ -39,10 +39,10 @@
   "tile_m": 2.0,
   "overlay": false,
   "rough": 0.37,
-  "metal": 0.301,
+  "metal": 0.051,
   "alpha": 1.0,
-  "seam": 0.0004,
-  "inner": 0.0007
+  "seam": 0.0002,
+  "inner": 0.0005
  },
  "Peligro": {
   "tile_m": 1.0,

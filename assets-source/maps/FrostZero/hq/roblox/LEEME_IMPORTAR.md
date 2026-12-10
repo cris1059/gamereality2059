@@ -80,16 +80,19 @@ Desde la v3 cada sector contiene las dos mitades completas. `Build()` ya no clon
   - Nada de esto tiene colisión ni sobresale más de 6 cm de ella (salvo en las cubiertas). Todo está pegado a su superficie y con la base cerrada, así no se ve a través desde abajo.
   - `MAX_TRIS` baja a 8500 por malla: 141 mallas, unos 130 000 triángulos en total. La colisión no cambia (878 sólidos).
 - **UV:** caja anclada al mundo con el tamaño de tesela de cada textura (`uv_box(me, tile_of(mat))`), así la textura tiene la misma escala en todo el mapa.
-- **Subido, construido y guardado:** los 7 GLB v4 (ids arriba) están en `ServerStorage.Maps.FrostZero` (141 mallas). El place está guardado como versión 233. No está publicado.
-- **Pruebas en Play:** 24 suites, 371/371. FROST//ZERO pasa 12/12. Hay un caso nuevo de texturas y, en el mapa construido, una comprobación de SurfaceAppearance por malla.
-- **Pendiente:** las texturas no se han subido. `hq/textures` no está en las carpetas aprobadas para subir (Studio > Assistant Settings > MCP Permissions). Para completarlo:
-  1. Sube las 24 PNG como **Image** (no Decal).
-  2. Escribe los ids en `FZ_texturas.json`.
-  3. `python -I ../make_frost_data.py`.
-  4. Reconstruye con copias nuevas de los módulos.
-  5. Pulsa Play.
-
-  Mientras `Data.Textures` esté vacío, el mapa se ve como en la v3 pero con el detalle nuevo.
+- **Subido, construido y guardado:**
+  - Los 7 GLB v4 (ids arriba) y las 24 texturas (ids en `FZ_texturas.json`) están subidos.
+  - `ServerStorage.Maps.FrostZero` tiene 141 mallas, 56 de ellas con SurfaceAppearance (6 texturas).
+  - El place está guardado como versión 235. No está publicado.
+- **v4.1:** la suciedad de Panel y Tanque bajó a la mitad y la metalicidad de la pintura pasó de 0,3 a 0,05. En Studio los paneles blancos se veían manchados. Se resubieron 4 imágenes.
+- **Pruebas en Play:** 24 suites, 371/371. FROST//ZERO pasa 12/12. Hay un caso nuevo de texturas y, en el mapa construido, una comprobación de SurfaceAppearance por malla mediante `AlphaMode`, porque los mapas solo se leen con permisos de plugin.
+- **Para cambiar una textura:**
+  1. Edita `../frost_materials.py`.
+  2. `blender -b --factory-startup --python frost_materials.py`.
+  3. Resube solo las PNG que cambien (`git status` lo dice; el horneado es determinista).
+  4. Actualiza `FZ_texturas.json`.
+  5. `python -I ../make_frost_data.py`.
+  6. Reconstruye con copias de los módulos.
 - Respaldo de la v3 en `hq/_v3` y `planos/_v3`.
 
 ## Estado v3 (2026-12-08)

@@ -61,9 +61,9 @@ def panel_cladding(b):
     col = b.mixc(b.mul(frost, .9), col, lin("E6EEF4"))
     col = b.mixc(screw, col, lin("8C9298"))
     alpha = b.clamp01(b.mx(b.mx(b.mul(seam, .85), b.mul(screw, .95)),
-                           b.mx(b.add(b.mul(streak, .32), b.mul(grime, .22)), b.mul(frost, .55))))
+                           b.mx(b.add(b.mul(streak, .14), b.mul(grime, .10)), b.mul(frost, .55))))   # v4.1: suciedad suave (en Studio manchaba)
     rough = b.add(.42, b.add(b.mul(grime, .16), b.add(b.mul(frost, .25), b.mul(nc(b, mid), .05))))
-    metal = b.add(.3, b.mul(screw, .5))
+    metal = b.add(.05, b.mul(screw, .7))                          # pintura: dieléctrica; solo el tornillo es metal
     h = b.add(b.mul(seam, -.006), b.add(b.mul(rib, .0012), b.add(b.mul(screw, .0015), b.mul(frost, .0004))))
     return col, rough, metal, h, alpha
 
@@ -95,7 +95,8 @@ def dark_steel(b):
 
 def tank_steel(b):
     """Chapa pintada de blanco de un tanque: cordones de soldadura y chorretones bajo cada cordón."""
-    col, rough, metal, h = painted_steel(b, "D3DAE0", .3, .36, .68)
+    col, rough, metal, h = painted_steel(b, "D3DAE0", .05, .36, .68)
+    col = b.mixc(.5, col, lin("D3DAE0"))                           # v4.1: media suciedad sobre el blanco
     row = b.m("FLOOR", b.mul(b.y, .5))
     xs = b.add(b.x, b.mul(b.m("FLOORED_MODULO", row, 2.0), 1.0))
     weld = b.mx(b.groove(b.y, 2.0, .007, .005, 1.0), b.mul(b.groove(xs, 2.0, .007, .005, .5), b.smooth(b.linedist(b.y, 2.0, 1.0), .05, .08)))
@@ -103,7 +104,7 @@ def tank_steel(b):
     below = b.smooth(b.sub(b.m("FRACT", b.mul(b.sub(b.y, 1.0), .5)), 0.0), .0, .45)          # chorretón que baja desde cada cordón
     streak = b.mul(b.smooth(b.noise(2.2, 5, .6, ku=1.0, kv=.06, seed=221), .56, .7), b.inv(below))
     col = b.mixc(b.mul(weld, .5), col, lin("9AA1A6"))
-    col = b.mixc(b.mul(streak, .45), col, lin("8A7A68"))
+    col = b.mixc(b.mul(streak, .3), col, lin("8A7A68"))
     rough = b.add(rough, b.add(b.mul(weld, .15), b.mul(streak, .1)))
     h = b.add(h, b.mul(weld, b.add(.004, b.mul(bead, .0006))))
     return col, rough, metal, h

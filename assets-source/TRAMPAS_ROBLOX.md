@@ -66,3 +66,6 @@ Las marcadas con ✅ ya las cumple el proyecto.
 - El campo de duración del catálogo a menudo está mal: un sonido se acepta cuando, en Studio, `IsLoaded` es verdadero y `TimeLength` es mayor que 0.
 - Auditoría del 2026-12-10, en Play desde el cliente: los **24** sonidos de `CombatAudioConfig`, `AbilityConfig`, `WeatherConfig` y `ModeHUD` cargan y tienen duración real (de 0,26 a 53,5 s).
   El aviso `rbxassetid://203785492` es el ya conocido de `VALIDACION.md`: no es nuestro.
+
+## Cinemáticas
+Ver `CINEMATICAS.md`: actores R15 con animaciones (no `Motor6D.C0`), lente→FOV, montaje y trampas de cámara.

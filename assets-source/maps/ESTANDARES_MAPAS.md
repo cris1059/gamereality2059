@@ -42,7 +42,16 @@ Antes de rehacer una versión, respalda la anterior en `_vN/`.
    - los edificios están cerrados por todos sus lados.
 
 ## 5. Acabado visual
-- Sin texturas: el aspecto lo dan los materiales de Roblox (Snow, Glacier, Ice, Metal, DiamondPlate y Neon).
+- **Superficies:**
+  - Nieve, hielo, roca y neón usan los materiales de Roblox (Snow, Glacier, Ice, Slate y Neon), sin textura.
+  - Metales y pintura llevan, desde FROST//ZERO v4, texturas PBR procedurales de 1024 px:
+    - Se hornean con nuestra tubería: `hq/frost_materials.py`, sobre la de El Aliviadero (`hq_materials.py`).
+    - Se suben como **Image**.
+    - Las monta `Build()` como SurfaceAppearance; los GLB no llevan texturas embebidas.
+    - Las UV son de caja anclada al mundo, con la tesela de cada textura.
+    - Si una misma textura sirve para varios colores, usa *overlay*: el alfa del color deja ver `Part.Color`.
+  - Pintura: metalicidad cercana a 0 y suciedad suave. En Studio, una suciedad oscura por encima de ~0,1 de alfa mancha los paneles blancos.
+  - Los demás mapas siguen sin texturas hasta que el usuario lo decida.
 - Aristas achaflanadas en cajas, contenedores y edificios.
 - Relieve y estratos en las paredes del terreno; acumulación según el clima (nieve en los bordes, montones de nieve, carámbanos).
 - Neón de equipo: `Neon_Equipo` en cian para A y `Neon_EquipoB` en magenta para B.

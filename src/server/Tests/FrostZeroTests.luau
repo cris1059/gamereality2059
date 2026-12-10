@@ -236,8 +236,10 @@ function FrostZeroTests.run(): { passed: number, total: number }
 					local info = key and materials[key]
 					local surface = part:FindFirstChildOfClass("SurfaceAppearance")
 					if info and info.texture then
+						-- the maps themselves are plugin-only to read; the blend mode tells the texture kinds apart
 						local texture = (Data.Textures :: any)[info.texture]
-						expect(surface ~= nil and surface.ColorMap == texture.color, part.Name .. ": SurfaceAppearance " .. info.texture)
+						local mode = if texture.overlay then Enum.AlphaMode.Overlay else Enum.AlphaMode.Transparency
+						expect(surface ~= nil and surface.AlphaMode == mode, part.Name .. ": SurfaceAppearance " .. info.texture)
 					else
 						expect(surface == nil, part.Name .. ": no SurfaceAppearance")
 					end

@@ -973,6 +973,12 @@ Data.Training = {
 -- PBR textures baked by hq/frost_materials.py (uploaded as Image). The builder adds a SurfaceAppearance to the
 -- meshes whose material names one; overlay = the ColorMap's alpha lets Part.Color (the tint) show through.
 Data.Textures = {
+	Acero = { color = "rbxassetid://99042744134074", normal = "rbxassetid://122397474288213", roughness = "rbxassetid://109297919745005", metalness = "rbxassetid://115740509981115", overlay = false },
+	Corrugado = { color = "rbxassetid://136377654817130", normal = "rbxassetid://71960369843610", roughness = "rbxassetid://104586639362301", metalness = "rbxassetid://121530180681180", overlay = true },
+	Panel = { color = "rbxassetid://122295055451378", normal = "rbxassetid://88203000312764", roughness = "rbxassetid://119627575789993", metalness = "rbxassetid://85826414169390", overlay = true },
+	Peligro = { color = "rbxassetid://70972418917339", normal = "rbxassetid://131118305123094", roughness = "rbxassetid://111506287574732", metalness = "rbxassetid://133762150251954", overlay = false },
+	Placa = { color = "rbxassetid://87611662708464", normal = "rbxassetid://113450935017354", roughness = "rbxassetid://123362382361411", metalness = "rbxassetid://138492310975837", overlay = false },
+	Tanque = { color = "rbxassetid://78766883161072", normal = "rbxassetid://99328340986989", roughness = "rbxassetid://126959947502597", metalness = "rbxassetid://117858445532982", overlay = false },
 }
 -- Look of every HQ material (mesh name FZ__<Stem>__<code><n>): Roblox's material and colour, plus the texture of
 -- Data.Textures when it has one. Neon_Equipo (A) and Neon_EquipoB (B) take the team colours in the builder.
@@ -982,23 +988,23 @@ Data.Materials = {
 	HieloOscuro = { material = Enum.Material.Ice, color = Color3.fromHex("5E8FAE") },
 	HieloMarino = { material = Enum.Material.Glacier, color = Color3.fromHex("B9DDEB") },
 	Roca = { material = Enum.Material.Slate, color = Color3.fromHex("4E5664") },
-	Panel = { material = Enum.Material.Metal, color = Color3.fromHex("C9CED4") },
-	Acero = { material = Enum.Material.Metal, color = Color3.fromHex("2C333B") },
-	Placa = { material = Enum.Material.DiamondPlate, color = Color3.fromHex("5A6068") },
-	Peligro = { material = Enum.Material.SmoothPlastic, color = Color3.fromHex("E2862A") },
-	Tanque = { material = Enum.Material.Metal, color = Color3.fromHex("D7DEE4") },
+	Panel = { material = Enum.Material.Metal, color = Color3.fromHex("C9CED4"), texture = "Panel" },
+	Acero = { material = Enum.Material.Metal, color = Color3.fromHex("2C333B"), texture = "Acero" },
+	Placa = { material = Enum.Material.DiamondPlate, color = Color3.fromHex("5A6068"), texture = "Placa" },
+	Peligro = { material = Enum.Material.SmoothPlastic, color = Color3.fromHex("E2862A"), texture = "Peligro" },
+	Tanque = { material = Enum.Material.Metal, color = Color3.fromHex("D7DEE4"), texture = "Tanque" },
 	Vidrio = { material = Enum.Material.Glass, color = Color3.fromHex("1C2A34") },
-	Contenedor0 = { material = Enum.Material.Metal, color = Color3.fromHex("A84A35") },
-	Contenedor1 = { material = Enum.Material.Metal, color = Color3.fromHex("3A6688") },
-	Contenedor2 = { material = Enum.Material.Metal, color = Color3.fromHex("B98530") },
-	Contenedor3 = { material = Enum.Material.Metal, color = Color3.fromHex("D4D9DD") },
+	Contenedor0 = { material = Enum.Material.Metal, color = Color3.fromHex("A84A35"), texture = "Corrugado" },
+	Contenedor1 = { material = Enum.Material.Metal, color = Color3.fromHex("3A6688"), texture = "Corrugado" },
+	Contenedor2 = { material = Enum.Material.Metal, color = Color3.fromHex("B98530"), texture = "Corrugado" },
+	Contenedor3 = { material = Enum.Material.Metal, color = Color3.fromHex("D4D9DD"), texture = "Corrugado" },
 	Ventana = { material = Enum.Material.Neon, color = Color3.fromHex("FFD9A8"), neon = true },
 	Neon_Cian = { material = Enum.Material.Neon, color = Color3.fromHex("56DEFF"), neon = true },
 	Neon_Rojo = { material = Enum.Material.Neon, color = Color3.fromHex("FF3B30"), neon = true },
 	Neon_Naranja = { material = Enum.Material.Neon, color = Color3.fromHex("FF963C"), neon = true },
 	Neon_Equipo = { material = Enum.Material.Neon, color = Color3.fromHex("00C8FF"), neon = true },
 	Neon_EquipoB = { material = Enum.Material.Neon, color = Color3.fromHex("FF3CAA"), neon = true },
-	PanelOcre = { material = Enum.Material.Metal, color = Color3.fromHex("C98A4B") },
+	PanelOcre = { material = Enum.Material.Metal, color = Color3.fromHex("C98A4B"), texture = "Panel" },
 }
 
 return Data
