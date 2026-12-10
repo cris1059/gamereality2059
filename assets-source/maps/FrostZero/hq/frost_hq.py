@@ -12,6 +12,8 @@ Lee ../planos/frost_layout.py (la única descripción métrica) y construye, en 
     carámbanos, montoncitos de nieve, esquirlas de hielo, vallas de balizas;
   - el fondo polar (8 cuñas hasta 600 m: banco de nieve, crestas de presión, mar helado, montañas, torres GLACIUS).
 Simetría especular en la colisión (x -> -x); el aspecto se exporta entero (las dos mitades), sin copias en Roblox.
+v5: perfiles (lathe, prism, molding), props clonados (contenedor y caja: una copia en FZ_Props.glb, colocaciones en
+FZ_props.json) y comprobación de piezas flotantes (roblox/_revision/flotantes.json; tiene que salir FLOTANTES 0).
 
 Mallas `FZ__<Material>__<código><n>`, un material por malla, < 19 500 triángulos. Anclas `FZ_Ancla_0/X/N` en
 (0,0,0), (30,0,0) y (0,0,-30) studs. Escribe FrostZero_HQ.blend, roblox/FZ_<Sector>.glb, roblox/FZ_manifest.json y,
@@ -51,7 +53,8 @@ TEXTURED = {"Panel": "Panel", "PanelOcre": "Panel", "Contenedor0": "Corrugado", 
 with open(os.path.join(TEX_DIR, "texturas.json"), encoding="utf-8") as _f:
     TEX_INFO = json.load(_f)
 
-SECTORS = {"Terreno": "TE", "Hangar": "HG", "Patios": "PT", "Glaciar": "GL", "Grieta": "GR", "Centro": "CE", "Fondo": "FO"}
+SECTORS = {"Terreno": "TE", "Hangar": "HG", "Patios": "PT", "Glaciar": "GL", "Grieta": "GR", "Centro": "CE", "Fondo": "FO",
+           "Props": "PR"}   # v5: Props = una copia de cada prop clonado (FZ_Props.glb)
 MIRRORED = ()   # v3: todo se exporta entero
 
 # Material -> (color sRGB hex, metálico, rugosidad, emisión)
@@ -84,6 +87,39 @@ class Acc:
 
 BUCKETS = {}  # (sector, material) -> [Acc]
 
+# ── comprobación de piezas flotantes (idea de blender-modeler/check_geometry, adaptada a mallas por sector) ──
+# Cada llamada de nivel superior a un constructor (box, cyl, tube, lathe...) es una "pieza" con su caja
+# envolvente. Las piezas que se tocan (tolerancia FLOAT_TOL) quedan unidas; las que no llegan, por una cadena de
+# contactos, al terreno (semilla) se listan como flotantes. Cajas envolventes: puede dejar pasar algo (una barra
+# diagonal toca "de más"), pero nunca acusa una pieza que de verdad toca a otra.
+FLOAT_TOL = .04
+GROUPS = []          # [sector, x0, y0, z0, x1, y1, z1, etiqueta, semilla]
+_OPEN = [None, 0, ""]  # grupo abierto por la llamada de nivel superior, profundidad, etiqueta
+CUR = ["-"]          # pieza del trazado que se está dibujando
+SEED = [False]       # True mientras se dibuja el terreno
+
+
+def _new_group(sec, label):
+    GROUPS.append([sec, 1e9, 1e9, 1e9, -1e9, -1e9, -1e9, label, SEED[0]])
+    return GROUPS[-1]
+
+
+def part(fn):
+    """Decorador: todo lo que dibuja una llamada de nivel superior es una sola pieza."""
+    def wrap(*a, **k):
+        if _OPEN[1] == 0:
+            _OPEN[0] = None
+            _OPEN[2] = "%s · %s" % (CUR[0], fn.__name__)
+        _OPEN[1] += 1
+        try:
+            return fn(*a, **k)
+        finally:
+            _OPEN[1] -= 1
+            if _OPEN[1] == 0:
+                _OPEN[0] = None
+    wrap.__name__ = fn.__name__
+    return wrap
+
 
 def acc(sec, mat):
     lst = BUCKETS.setdefault((sec, mat), [Acc()])
@@ -101,11 +137,21 @@ def face(sec, mat, pts, normal=None, smooth=False):
             pts.reverse()
     a = acc(sec, mat)
     i = len(a.v)
+    if not sec.startswith(("Fondo", "Props")):
+        g = _OPEN[0] if _OPEN[1] > 0 else None
+        if g is None:
+            g = _new_group(sec, _OPEN[2] if _OPEN[1] > 0 else "%s · face" % CUR[0])
+            if _OPEN[1] > 0:
+                _OPEN[0] = g
+        for p in pts:
+            g[1], g[2], g[3] = min(g[1], p.x), min(g[2], p.y), min(g[3], p.z)
+            g[4], g[5], g[6] = max(g[4], p.x), max(g[5], p.y), max(g[6], p.z)
     a.v.extend(tuple(p) for p in pts)
     a.f.append(tuple(range(i, i + len(pts))))
     a.smooth.append(smooth)
 
 
+@part
 def box(sec, mat, x0, y0, x1, y1, z0, z1, top=None, bottom=False, sides=None):
     if x1 - x0 < 1e-4 or y1 - y0 < 1e-4 or z1 - z0 < 1e-4:
         return
@@ -119,6 +165,7 @@ def box(sec, mat, x0, y0, x1, y1, z0, z1, top=None, bottom=False, sides=None):
     face(sec, sm, [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], (1, 0, 0))
 
 
+@part
 def cbox(sec, mat, x0, y0, x1, y1, z0, z1, c=.06, top=None, sides=None):
     """Caja con las aristas verticales y las superiores achaflanadas (c m)."""
     c = min(c, (x1 - x0) / 3, (y1 - y0) / 3, (z1 - z0) / 3)
@@ -144,6 +191,7 @@ def cbox(sec, mat, x0, y0, x1, y1, z0, z1, c=.06, top=None, sides=None):
     face(sec, tm, [(p[0], p[1], z1) for p in r], (0, 0, 1))
 
 
+@part
 def sastrugi(sec, x, y, z, length, w, h, ang):
     """Cresta de nieve esculpida por el viento: prisma bajo y afilado en las puntas (sin colisión)."""
     u = Vector((math.cos(ang), math.sin(ang), 0))
@@ -156,6 +204,7 @@ def sastrugi(sec, x, y, z, length, w, h, ang):
         face(sec, "Nieve", [p, q, top], tuple(n + Vector((0, 0, .8))), True)
 
 
+@part
 def obox(sec, mat, cx, cy, w, d, a, z0, z1, top=None, bottom=False):
     u, v = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
     c = Vector((cx, cy, 0))
@@ -170,6 +219,7 @@ def obox(sec, mat, cx, cy, w, d, a, z0, z1, top=None, bottom=False):
         face(sec, mat, [p0 + zb, p1 + zb, p1 + zt, p0 + zt], n)
 
 
+@part
 def beam(sec, mat, p0, p1, w, h=None):
     """Barra de sección w x h entre dos puntos."""
     p0, p1 = Vector(p0), Vector(p1)
@@ -189,6 +239,7 @@ def beam(sec, mat, p0, p1, w, h=None):
     face(sec, mat, [p0 + x for x in c], -t)
 
 
+@part
 def cyl(sec, mat, cx, cy, r, z0, z1, seg=24, top=True, bottom=False, top_mat=None, r1=None, smooth=True):
     r1 = r if r1 is None else r1
     ring0 = [(cx + r * math.cos(i * math.tau / seg), cy + r * math.sin(i * math.tau / seg), z0) for i in range(seg)]
@@ -203,6 +254,7 @@ def cyl(sec, mat, cx, cy, r, z0, z1, seg=24, top=True, bottom=False, top_mat=Non
         face(sec, mat, ring0, (0, 0, -1))
 
 
+@part
 def tube(sec, mat, p0, p1, r, seg=8):
     p0, p1 = Vector(p0), Vector(p1)
     t = (p1 - p0).normalized()
@@ -217,6 +269,7 @@ def tube(sec, mat, p0, p1, r, seg=8):
     face(sec, mat, [p0 + x for x in rim], -t)
 
 
+@part
 def torus(sec, mat, cx, cy, z, R, r, n=48, m=8):
     for i in range(n):
         for j in range(m):
@@ -228,6 +281,7 @@ def torus(sec, mat, cx, cy, z, R, r, n=48, m=8):
             face(sec, mat, pts, (math.cos(v) * math.cos(u), math.cos(v) * math.sin(u), math.sin(v)), True)
 
 
+@part
 def dome(sec, mat, cx, cy, z0, r, seg=32, rings=10, squash=1.0):
     for k in range(rings):
         a0, a1 = k * math.pi / 2 / rings, (k + 1) * math.pi / 2 / rings
@@ -239,6 +293,7 @@ def dome(sec, mat, cx, cy, z0, r, seg=32, rings=10, squash=1.0):
             face(sec, mat, pts, (math.cos(am) * math.cos(um), math.cos(am) * math.sin(um), math.sin(am)), True)
 
 
+@part
 def cone(sec, mat, cx, cy, z, r, h, seg=5, rot=0.0):
     """Cono (h < 0: cuelga hacia abajo, como un carámbano)."""
     ring = [(cx + r * math.cos(rot + i * math.tau / seg), cy + r * math.sin(rot + i * math.tau / seg), z) for i in range(seg)]
@@ -251,6 +306,7 @@ def cone(sec, mat, cx, cy, z, r, h, seg=5, rot=0.0):
     face(sec, mat, ring, (0, 0, -sgn))
 
 
+@part
 def crystal(sec, mat, cx, cy, z0, r, h, lean=(0, 0), seg=6, rot=0.0):
     """Prisma de hielo facetado con punta (aguja / serac)."""
     top = z0 + h * .78
@@ -265,6 +321,7 @@ def crystal(sec, mat, cx, cy, z0, r, h, lean=(0, 0), seg=6, rot=0.0):
         face(sec, mat, [ring1[i], ring1[j], tip], (math.cos(ang), math.sin(ang), .7))
 
 
+@part
 def lump(sec, mat, cx, cy, z, r, h, seg=7):
     """Montoncito de nieve: casquete bajo."""
     ring = [(cx + r * math.cos(i * math.tau / seg), cy + r * .8 * math.sin(i * math.tau / seg), z - .02) for i in range(seg)]
@@ -277,6 +334,7 @@ def lump(sec, mat, cx, cy, z, r, h, seg=7):
         face(sec, mat, [mid[i], mid[j], top], (math.cos(ang), math.sin(ang), 1.5), True)
 
 
+@part
 def text_mesh(sec, mat, txt, loc, rot_z, size, depth=.04, facing=(0, -1, 0)):
     """Rótulo extruido (Bahnschrift) de pie, en el plano vertical."""
     cu = bpy.data.curves.new("txt", "FONT")
@@ -301,6 +359,308 @@ def text_mesh(sec, mat, txt, loc, rot_z, size, depth=.04, facing=(0, -1, 0)):
     bpy.data.objects.remove(ob)
     bpy.data.curves.remove(cu)
     bpy.data.meshes.remove(me)
+
+
+# ═════════════════════════ perfiles (v5: lathe / prism / molding, ideas de blender-modeler) ═════════════════════════
+@part
+def lathe(sec, mat, cx, cy, z0, prof, seg=28, smooth=True):
+    """Sólido de revolución: `prof` = [(radio, dz), ...] de abajo arriba. Un radio 0 cierra con un vértice
+    (fondo o tapa); un tramo horizontal hacia dentro es la cara de arriba de una brida."""
+    ang = [i * math.tau / seg for i in range(seg)]
+    rings = [[(cx + r * math.cos(a), cy + r * math.sin(a), z0 + dz) for a in ang] for r, dz in prof]
+    for k in range(len(prof) - 1):
+        (ra, za), (rb, zb) = prof[k], prof[k + 1]
+        nr, nz = zb - za, -(rb - ra)            # normal del tramo en el plano (r, z), hacia fuera
+        if abs(nr) + abs(nz) < 1e-9:
+            continue
+        for i in range(seg):
+            j = (i + 1) % seg
+            am = (i + .5) * math.tau / seg
+            n = (nr * math.cos(am), nr * math.sin(am), nz)
+            A, B, C, D = rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]
+            if ra < 1e-6:
+                face(sec, mat, [A, C, D], n, smooth)
+            elif rb < 1e-6:
+                face(sec, mat, [A, B, D], n, smooth)
+            else:
+                face(sec, mat, [A, B, C, D], n, smooth)
+
+
+def _frame(p0, p1, up):
+    p0, p1 = Vector(p0), Vector(p1)
+    t = (p1 - p0).normalized()
+    up = Vector(up)
+    if abs(up.normalized().dot(t)) > .99:
+        up = Vector((1, 0, 0)) if abs(t.x) < .9 else Vector((0, 1, 0))
+    B = (up - t * up.dot(t)).normalized()
+    A = B.cross(t)                              # A x B = t: el perfil CCW en (A, B) se ve CCW desde +t
+    return p0, p1, t, A, B
+
+
+@part
+def prism(sec, mat, prof, p0, p1, up=(0, 0, 1), caps=True):
+    """Extrusión de un perfil 2D (CCW, puede ser cóncavo) de p0 a p1. El perfil vive en el plano (A, B), con B lo
+    más parecido a `up` y A = B x t (para una barra horizontal hacia +x con up = z, A apunta a -y)."""
+    p0, p1, t, A, B = _frame(p0, p1, up)
+    P = [A * u + B * v for u, v in prof]
+    n = len(P)
+    for i in range(n):
+        j = (i + 1) % n
+        du, dv = prof[j][0] - prof[i][0], prof[j][1] - prof[i][1]
+        face(sec, mat, [p0 + P[i], p0 + P[j], p1 + P[j], p1 + P[i]], A * dv - B * du)
+    if caps:
+        tris = geometry.tessellate_polygon([[Vector((u, v, 0)) for u, v in prof]])
+        for a_, b_, c_ in tris:
+            face(sec, mat, [p1 + P[a_], p1 + P[b_], p1 + P[c_]], t)
+            face(sec, mat, [p0 + P[a_], p0 + P[b_], p0 + P[c_]], -t)
+
+
+@part
+def molding(sec, mat, loop, prof, z):
+    """Moldura alrededor de un contorno de planta `loop` (CCW): el perfil cerrado (u hacia fuera, v hacia arriba)
+    se lleva por cada vértice a inglete, así las esquinas no se solapan."""
+    loop = [Vector((x, y, 0)) for x, y in loop]
+    n = len(loop)
+    nrm = []
+    for i in range(n):
+        d = (loop[(i + 1) % n] - loop[i]).normalized()
+        nrm.append(Vector((d.y, -d.x, 0)))       # CCW: la normal exterior queda a la derecha
+    rings = []
+    for i in range(n):
+        a, b = nrm[i - 1], nrm[i]
+        m = (a + b).normalized()
+        k = 1 / max(m.dot(b), .2)
+        rings.append([loop[i] + m * (u * k) + Vector((0, 0, z + v)) for u, v in prof])
+    np_ = len(prof)
+    for i in range(n):
+        i2 = (i + 1) % n
+        for q in range(np_):
+            q2 = (q + 1) % np_
+            du, dv = prof[q2][0] - prof[q][0], prof[q2][1] - prof[q][1]
+            face(sec, mat, [rings[i][q], rings[i][q2], rings[i2][q2], rings[i2][q]], nrm[i] * dv + Vector((0, 0, -du)))
+
+
+def i_profile(w, h, tf, tw):
+    """Perfil en I (CCW): alas de ancho w (u), canto h (v), espesor de ala tf y de alma tw."""
+    a, b, c, d = w / 2, h / 2, tw / 2, h / 2 - tf
+    return [(-a, -b), (a, -b), (a, -d), (c, -d), (c, d), (a, d), (a, b), (-a, b), (-a, d), (-c, d), (-c, -d), (-a, -d)]
+
+
+def chamfer_profile(w, h, c):
+    """Rectángulo w x h con las esquinas achaflanadas c (CCW, centrado)."""
+    a, b = w / 2, h / 2
+    return [(-a + c, -b), (a - c, -b), (a, -b + c), (a, b - c), (a - c, b), (-a + c, b), (-a, b - c), (-a, -b + c)]
+
+
+def corrugated(L, depth, pitch, back=.02):
+    """Chapa grecada (trapecios) de largo L, en u de -L/2 a L/2; v de -back (dentro) a depth (fuera). CCW."""
+    n = max(1, int(round(L / pitch)))
+    p = L / n
+    pts = [(-L / 2, -back), (L / 2, -back)]
+    top = []
+    for i in range(n):
+        u = -L / 2 + i * p
+        top += [(u, 0), (u + p * .15, depth), (u + p * .5, depth), (u + p * .65, 0)]
+    top.append((L / 2, 0))
+    return pts + top[::-1]
+
+
+@part
+def tank_shell(sec, mat, cx, cy, rr, z0, zt, head=.24, seg=28, skirt=True):
+    """Tanque vertical: faldón con brida en la base, virola recta y cabeza toriesférica hasta zt."""
+    hb = zt - z0 - head
+    prof = ([(rr + .06, 0), (rr + .06, .12), (rr, .2)] if skirt else [(rr, 0)])
+    prof.append((rr, hb))
+    for q in range(1, 7):
+        a = q / 6 * math.pi / 2
+        prof.append((rr * math.cos(a) if q < 6 else 0, hb + head * math.sin(a)))
+    lathe(sec, mat, cx, cy, z0, prof, seg)
+
+
+@part
+def flange_ring(sec, mat, cx, cy, rr, z, h=.14, out=.04, seg=28):
+    """Anillo de refuerzo con canto achaflanado alrededor de una virola de radio rr."""
+    lathe(sec, mat, cx, cy, z, [(rr, 0), (rr + out, .02), (rr + out, h - .02), (rr, h)], seg)
+
+
+# ═════════════════════════ props clonados (v5) ═════════════════════════
+# Un prop repetido (contenedor, caja) se dibuja UNA vez, en el origen, en su propio sector "Props_<tipo>", y se
+# exporta en FZ_Props.glb. Cada aparición es solo una colocación (roblox/FZ_props.json -> Data.Props) y Build()
+# clona sus mallas: Roblox comparte la malla entre los clones, así cada prop puede llevar mucho más detalle que
+# si se fundiera en la malla del sector. `base` = material del cuerpo, que cada clon tiñe con su `tint`.
+PROPS = {}        # tipo -> dict(base, size, place=[...])
+
+
+def prop(kind, builder, base, x, y, z, yaw, tint=None):
+    if kind not in PROPS:
+        PROPS[kind] = dict(base=base, place=[])
+        keep, CUR[0] = CUR[0], "prop " + kind
+        builder("Props_" + kind)
+        CUR[0] = keep
+    PROPS[kind]["place"].append(dict(x=x, y=y, z=z, yaw=yaw, tint=tint or base))
+
+
+def prop_bounds(kind):
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    for (sec, mat), lst in BUCKETS.items():
+        if sec == "Props_" + kind:
+            for a in lst:
+                for v in a.v:
+                    for i in range(3):
+                        lo[i], hi[i] = min(lo[i], v[i]), max(hi[i], v[i])
+    return lo, hi
+
+
+def check_floating():
+    """Lista las piezas que no llegan al terreno por una cadena de contactos (ver GROUPS)."""
+    for kind, info in PROPS.items():   # cada colocación de un prop cuenta como una pieza con su caja girada
+        lo, hi = prop_bounds(kind)
+        for pl in info["place"]:
+            c, s_ = math.cos(pl["yaw"]), math.sin(pl["yaw"])
+            xs = [pl["x"] + c * u - s_ * v for u in (lo[0], hi[0]) for v in (lo[1], hi[1])]
+            ys = [pl["y"] + s_ * u + c * v for u in (lo[0], hi[0]) for v in (lo[1], hi[1])]
+            GROUPS.append(["Props", min(xs), min(ys), pl["z"] + lo[2], max(xs), max(ys), pl["z"] + hi[2], "prop " + kind, False])
+    gs = [g for g in GROUPS if g[1] < 1e8]
+    n = len(gs)
+    parent = list(range(n))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    CELL = 4.0
+    grid, big = {}, []
+    for i, g in enumerate(gs):
+        if (g[4] - g[1]) > 40 or (g[5] - g[2]) > 40:
+            big.append(i)
+            continue
+        for cx in range(int(math.floor((g[1] - FLOAT_TOL) / CELL)), int(math.floor((g[4] + FLOAT_TOL) / CELL)) + 1):
+            for cy in range(int(math.floor((g[2] - FLOAT_TOL) / CELL)), int(math.floor((g[5] + FLOAT_TOL) / CELL)) + 1):
+                grid.setdefault((cx, cy), []).append(i)
+
+    def touch(a, b):
+        return all(a[k] <= b[k + 3] + FLOAT_TOL and b[k] <= a[k + 3] + FLOAT_TOL for k in (1, 2, 3))
+    for cell in grid.values():
+        for x in range(len(cell)):
+            for y in range(x + 1, len(cell)):
+                i, j = cell[x], cell[y]
+                if find(i) != find(j) and touch(gs[i], gs[j]):
+                    parent[find(i)] = find(j)
+    for i in big:
+        for j in range(n):
+            if find(i) != find(j) and touch(gs[i], gs[j]):
+                parent[find(i)] = find(j)
+    grounded = {find(i) for i, g in enumerate(gs) if g[8]}
+    out = []
+    comps = {}
+    for i, g in enumerate(gs):
+        r_ = find(i)
+        if r_ not in grounded:
+            comps.setdefault(r_, []).append(g)
+    for members in comps.values():
+        lo = [min(g[k] for g in members) for k in (1, 2, 3)]
+        hi = [max(g[k] for g in members) for k in (4, 5, 6)]
+        out.append(dict(parts=len(members), labels=sorted({g[7] for g in members})[:6],
+                        centre=[round((a + b) / 2, 2) for a, b in zip(lo, hi)], size=[round(b - a, 2) for a, b in zip(lo, hi)]))
+    out.sort(key=lambda d: d["centre"])
+    os.makedirs(os.path.join(OUT_RBX, "_revision"), exist_ok=True)
+    with open(os.path.join(OUT_RBX, "_revision", "flotantes.json"), "w", encoding="utf-8") as f:
+        json.dump(dict(tolerance=FLOAT_TOL, pieces=n, floating=out), f, ensure_ascii=False, indent=1)
+    print("FLOTANTES %d (de %d piezas) -> roblox/_revision/flotantes.json" % (len(out), n))
+    for d in out[:40]:
+        print("  ", d["centre"], d["size"], d["labels"])
+    return out
+
+
+
+# ═════════════════════════ props v5: contenedor ISO y caja de muestras (una malla, muchos clones) ═════════════════════════
+def build_container(sec):
+    """Contenedor de 6 x 2,4 x 2,6 m en el origen (largo en x, puertas en +x). El cuerpo es Contenedor0: cada clon
+    lo tiñe con su color. Nada sale más de 5,5 cm de la caja de colisión."""
+    m, st = "Contenedor0", "Acero"
+    L2, W2, H = 3.0, 1.2, 2.6
+    zb, zt = .16, H - .16
+    for side in (-1, 1):   # paredes largas: chapa grecada
+        prism(sec, m, corrugated(2 * L2 - .3, .035, .28, .03), (0, side * W2, zb), (0, side * W2, zt), up=(0, side, 0))
+    prism(sec, m, corrugated(2 * W2 - .3, .035, .28, .03), (-L2, 0, zb), (-L2, 0, zt), up=(-1, 0, 0))   # testero
+    box(sec, m, -L2 + .03, -W2 + .03, L2 - .03, W2 - .03, zb, zt)                  # alma interior (cierra el volumen)
+    box(sec, m, -L2 + .16, -W2 + .1, L2 - .16, W2 - .1, zt, H)                     # techo
+    box(sec, st, -L2, -W2, L2, W2, 0, .02, bottom=True)                             # suelo (se ve si va apilado)
+    for sy in (-1, 1):   # largueros inferior y superior
+        y0_, y1_ = sorted((sy * (W2 - .1), sy * (W2 + .015)))
+        box(sec, st, -L2 + .16, y0_, L2 - .16, y1_, 0, zb)
+        box(sec, st, -L2 + .16, y0_, L2 - .16, y1_, zt, H)
+        for xf in (-1.05, 1.05):   # bocas de horquilla
+            ya_, yb_ = sorted((sy * (W2 + .015), sy * (W2 + .03)))
+            box(sec, "Placa", xf - .2, ya_, xf + .2, yb_, .02, .14)
+    for sx in (-1, 1):   # travesaños de los extremos
+        x0_, x1_ = sorted((sx * (L2 - .1), sx * (L2 + .015)))
+        box(sec, st, x0_, -W2 + .16, x1_, W2 - .16, 0, zb)
+        box(sec, st, x0_, -W2 + .16, x1_, W2 - .16, zt, H)
+    for sx in (-1, 1):   # postes de esquina y cantoneras (cajas de esquina un poco salientes)
+        for sy in (-1, 1):
+            xa, xb = sorted((sx * (L2 - .16), sx * L2))
+            ya, yb = sorted((sy * (W2 - .16), sy * W2))
+            box(sec, st, xa, ya, xb, yb, 0, H)
+            xa, xb = sorted((sx * (L2 - .18), sx * (L2 + .012)))
+            ya, yb = sorted((sy * (W2 - .18), sy * (W2 + .012)))
+            for z_, z2 in ((0, .13), (H - .13, H + .012)):
+                box(sec, st, xa, ya, xb, yb, z_, z2, bottom=True)
+                box(sec, "Placa", (xa + xb) / 2 - .04, (ya + yb) / 2 - .04, (xa + xb) / 2 + .04, (ya + yb) / 2 + .04, z2, z2 + .006)
+    # puertas (+x): dos hojas, junta central, nervios, cuatro barras de cierre con guías, levas y manetas
+    box(sec, m, L2 - .05, -W2 + .14, L2 + .005, W2 - .14, zb, zt)
+    box(sec, st, L2 + .005, -.012, L2 + .015, .012, zb, zt)
+    for zz in (.55, 1.25, 1.95):
+        for (ya, yb) in ((-W2 + .18, -.05), (.05, W2 - .18)):
+            box(sec, m, L2 + .005, ya, L2 + .02, yb, zz, zz + .08)
+    for y_ in (-.8, -.35, .35, .8):
+        tube(sec, st, (L2 + .035, y_, zb + .02), (L2 + .035, y_, zt - .02), .02, 8)
+        for zz in (zb + .02, .9, 1.7, zt - .1):
+            box(sec, st, L2 + .005, y_ - .04, L2 + .055, y_ + .04, zz, zz + .06)
+        zm = 1.15
+        box(sec, st, L2 + .005, y_ - .02, L2 + .05, y_ + .02, zm - .1, zm + .1)
+        hy0, hy1 = sorted((y_ + (.02 if y_ > 0 else -.02), y_ + (.14 if y_ > 0 else -.14)))
+        box(sec, "Peligro", L2 + .03, hy0, L2 + .055, hy1, zm - .025, zm + .025)
+    box(sec, "Placa", L2 + .005, -1.0, L2 + .015, -.55, 2.0, 2.2)                 # placa CSC
+    box(sec, "Nieve", -L2 + .04, -W2 + .04, L2 - .04, W2 - .04, H, H + .12)          # nieve en el techo
+
+
+def build_crate(sec):
+    """Caja de muestras de 2,4 m en el origen. Cuerpo Panel (los clones del bando B lo tiñen ocre)."""
+    st, c, R = "Acero", 1.14, 1.2
+    cbox(sec, "Panel", -c, -c, c, c, 0, 2.4, .05)
+    for zz in (0, 2.28):
+        box(sec, st, -R, -R, R, R, zz, zz + .12, bottom=zz == 0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            xa, xb = sorted((sx * (R - .14), sx * R))
+            ya, yb = sorted((sy * (R - .14), sy * R))
+            box(sec, st, xa, ya, xb, yb, 0, 2.4)
+    for (n, t) in (((0, -1), (1, 0)), ((0, 1), (1, 0)), ((-1, 0), (0, 1)), ((1, 0), (0, 1))):
+        def wb(mat, u0, u1, z0_, z1_, d0, d1):
+            pts = [(t[0] * u + n[0] * d, t[1] * u + n[1] * d) for u in (u0, u1) for d in (d0, d1)]
+            box(sec, mat, min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts), z0_, z1_, bottom=True)
+        for zz in (.8, 1.6):                       # nervios horizontales, de poste a poste
+            wb(st, -R + .14, R - .14, zz - .04, zz + .04, c - .01, c + .035)
+        if n[0] == 0:                              # asas en las caras largas: soportes metidos en el cuerpo
+            for u in (-.3, .3):
+                wb(st, u - .03, u + .03, 1.36, 1.42, c - .01, R)
+            wb(st, -.33, .33, 1.365, 1.415, R - .025, R)
+        else:                                      # cierres de palanca bajo la tapa
+            for u in (-.5, .5):
+                wb(st, u - .07, u + .07, 1.95, 2.2, c - .01, c + .045)
+                wb("Peligro", u - .03, u + .03, 2.05, 2.15, c + .045, c + .055)
+        wb(st, -R + .14, R - .14, 2.12, 2.15, c - .01, c + .02)   # junta de la tapa
+        for zz in (.06, 2.34):                                  # pernos en los bastidores
+            for u in (-.75, -.25, .25, .75):
+                p_ = (t[0] * u + n[0] * R, t[1] * u + n[1] * R)
+                tube(sec, st, (p_[0], p_[1], zz), (p_[0] + n[0] * .02, p_[1] + n[1] * .02, zz), .025, 6)
+    box(sec, "Placa", -.8, -c - .015, -.1, -c + .01, .95, 1.45)                      # placa de identificación
+    box(sec, "Peligro", .3, -c - .012, .9, -c + .01, .2, .62)                        # franja de peligro
+    for (xa, ya) in ((-.9, -.9), (.9, -.9), (.9, .9), (-.9, .9)):                       # orejetas de izado
+        box(sec, st, xa - .06, ya - .06, xa + .06, ya + .06, 2.4, 2.48)
+    box(sec, "Nieve", -R + .02, -R + .02, -.05, R - .02, 2.4, 2.5)                     # nieve en media tapa
 
 
 # ═════════════════════════ terreno (polígonos orgánicos del trazado, mapa entero) ═════════════════════════
@@ -771,6 +1131,14 @@ def piece(e):
         x0, y0, x1, y1 = g
         tint = e.get("tint", 0)
         m = "Contenedor%d" % ((tint + 2) % 4 if is_b(e) else tint)
+        along_x = (x1 - x0) > (y1 - y0)
+        Lc, Wc = ((x1 - x0), (y1 - y0)) if along_x else ((y1 - y0), (x1 - x0))
+        if abs(Lc - 6) < .01 and abs(Wc - 2.4) < .01 and abs(z1 - z0 - 2.6) < .01:   # v5: prop clonado
+            yaw = (0 if not is_b(e) else math.pi) if along_x else (math.pi / 2 if not is_b(e) else -math.pi / 2)
+            prop("Contenedor", build_container, "Contenedor0", (x0 + x1) / 2, (y0 + y1) / 2, z0, yaw, m)
+            if on_floor(z0):
+                drift(sec, x0, y0, x1, y1, z0, "N" if along_x else "W", .8, .22)
+            return
         cbox(sec, m, x0, y0, x1, y1, z0, z1, .07)
         if z0 > 0.01 and not on_floor(z0):
             face(sec, m, [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)], (0, 0, -1))
@@ -806,10 +1174,13 @@ def piece(e):
         return
     if r == "tanque":
         cx, cy, rr = g
-        cyl(sec, "Tanque", cx, cy, rr, z0, z1 - .2, 28, top=False)
-        dome(sec, "Tanque", cx, cy, z1 - .2, rr, 28, 5, .12 / max(rr, .1) * 2)
+        tank_shell(sec, "Tanque", cx, cy, rr, z0, z1 + .04, .24)          # v5: faldón con brida y cabeza toriesférica
         for zz in (z0 + .3, z0 + (z1 - z0) * .5, z1 - .6):
-            cyl(sec, "Acero", cx, cy, rr + .04, zz, zz + .14, 28, top=False)
+            flange_ring(sec, "Acero", cx, cy, rr, zz)
+        lathe(sec, "Acero", cx, cy, z1 - .02, [(.3, 0), (.3, .16), (.36, .16), (.36, .22), (0, .22)], 16)   # boca superior
+        for q in range(8):   # pernos de anclaje sobre la brida del faldón
+            a_ = q * math.tau / 8 + .2
+            cyl(sec, "Acero", cx + (rr + .03) * math.cos(a_), cy + (rr + .03) * math.sin(a_), .035, z0 + .12, z0 + .18, 6)
         cyl(sec, "Contenedor0" if is_b(e) else "Peligro", cx, cy, rr + .03, z0 + .9, z0 + 1.15, 28, top=False)
         if is_b(e):   # bando B: segunda franja y escalerilla
             cyl(sec, "Contenedor0", cx, cy, rr + .03, z0 + 1.35, z0 + 1.5, 28, top=False)
@@ -968,13 +1339,30 @@ def piece(e):
         if "Bajante" in name:                   # la dibuja el rack de tuberías
             return
         if "Viga del oleoducto" in name:        # viga del pórtico, riostras a las columnas y nieve
-            box(sec, "Acero", x0, y0, x1, y1, z0, z1)
+            cx_, zc_ = (x0 + x1) / 2, (z0 + z1) / 2   # v5: perfil en I (alma de 12 cm)
+            prism(sec, "Acero", i_profile(x1 - x0, z1 - z0, .045, .12), (cx_, y0, zc_), (cx_, y1, zc_), up=(0, 0, 1))
             snow_cap(sec, x0 + .02, y0 + .05, x0 + .12, y1 - .05, z1, .06)
             cx = (x0 + x1) / 2
             for ya, yb in ((y0 + .3, y0 + .9), (y1 - .3, y1 - .9)):
                 beam(sec, "Acero", (cx, ya, z0 - .7), (cx, yb, z0), .14)
             return
-        box(sec, "Acero", x0, y0, x1, y1, z0, z1)
+        cx_, cy_ = (x0 + x1) / 2, (y0 + y1) / 2
+        w_, d_ = x1 - x0, y1 - y0
+        if z1 > 10:   # v5: pata de la torre achaflanada con zunchos cada 2,5 m
+            prism(sec, "Acero", chamfer_profile(w_, d_, .1), (cx_, cy_, z0), (cx_, cy_, z1), up=(0, 1, 0))
+            for zz in [z0 + 2.5 * q for q in range(1, int((z1 - z0) / 2.5))]:
+                box(sec, "Placa", x0 - .025, y0 - .025, x1 + .025, y1 + .025, zz, zz + .12, bottom=True)
+        elif min(w_, d_) >= .2 and z1 - z0 > 2:   # v5: pilar en H con placa base de pernos y placa de cabeza
+            up_ = (0, 1, 0) if w_ >= d_ else (1, 0, 0)
+            ww, hh = (w_, d_) if w_ >= d_ else (d_, w_)
+            prism(sec, "Acero", i_profile(ww, hh, .04, max(.06, ww * .4)), (cx_, cy_, z0), (cx_, cy_, z1 - .05), up=up_)
+            box(sec, "Acero", x0, y0, x1, y1, z1 - .05, z1)
+            if on_floor(z0):
+                box(sec, "Placa", x0 - .1, y0 - .1, x1 + .1, y1 + .1, z0, z0 + .06)
+                for (bx, by) in ((x0 - .05, y0 - .05), (x1 + .05, y0 - .05), (x1 + .05, y1 + .05), (x0 - .05, y1 + .05)):
+                    cyl(sec, "Acero", bx, by, .03, z0 + .06, z0 + .12, 6)
+        else:
+            box(sec, "Acero", x0, y0, x1, y1, z0, z1)
         if z1 > 10:  # pata de la torre: placas de anclaje y peligro
             box(sec, "Peligro", x0 - .05, y0 - .05, x1 + .05, y1 + .05, z0, z0 + .6)
         elif on_floor(z0) and "oleoducto" in name:   # columna del rack: placa de anclaje
@@ -1025,12 +1413,19 @@ def piece(e):
         else:
             cbox(sec, "Acero", x0, y0, x1, y1, z0, z1 - .15, .06)
             box(sec, "Peligro", x0 + .05, y0 + .05, x1 - .05, y1 - .05, z1 - .15, z1)
-        snow_cap(sec, x0 + .1, y0 + .1, x1 - .1, y1 - .1, z1, .06)
+        snow_cap(sec, x0 + .1, y0 + .1, x1 - .1, y1 - .1, z1 - (.05 if is_b(e) and "Barrera" in name else 0), .06)   # v5: sobre el hielo
         if on_floor(z0):
             drift(sec, x0, y0, x1, y1, z0, "N" if (x1 - x0) > (y1 - y0) else "W", .6, .18)
         return
     if r == "cob_alta":
         x0, y0, x1, y1 = g
+        if "Caja" in name and abs(x1 - x0 - 2.4) < .01 and abs(y1 - y0 - 2.4) < .01 and abs(z1 - z0 - 2.4) < .01:
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2   # v5: prop clonado, girado a cuartos de vuelta para variar
+            prop("Caja", build_crate, "Panel", cx, cy, z0, (int(abs(cx * 7 + cy * 3)) % 4) * math.pi / 2,
+                 "PanelOcre" if is_b(e) else "Panel")
+            if on_floor(z0):
+                drift(sec, x0, y0, x1, y1, z0, "N", .7, .2)
+            return
         cbox(sec, "PanelOcre" if is_b(e) and "Caja" in name else "Panel", x0 + .06, y0 + .06, x1 - .06, y1 - .06, z0, z1, .05)
         for zz in (z0, z1 - .12):
             box(sec, "Acero", x0, y0, x1, y1, zz, zz + .12)
@@ -1045,12 +1440,12 @@ def piece(e):
         zh = z0 + (z1 - z0) * .58
         for (fa, fb, nrm) in sides:
             for u in (Lb / 2 - .3, Lb / 2 + .3):
-                wbox(sec, "Acero", fa, fb, nrm, u - .03, u + .03, zh - .03, zh + .03, 0, .045)
+                wbox(sec, "Acero", fa, fb, nrm, u - .03, u + .03, zh - .03, zh + .03, -.08, .045)   # v5: entra en el cuerpo
             wbox(sec, "Acero", fa, fb, nrm, Lb / 2 - .33, Lb / 2 + .33, zh - .025, zh + .025, .035, .06)
         for (xa, ya) in ((x0 + .3, y0 + .3), (x1 - .3, y0 + .3), (x1 - .3, y1 - .3), (x0 + .3, y1 - .3)):
             box(sec, "Acero", xa - .06, ya - .06, xa + .06, ya + .06, z1, z1 + .08)
         if "Generador" in name:
-            box(sec, "Neon_Naranja", x0 + .3, y0 - .03, x1 - .3, y0 + .01, z1 - .6, z1 - .5)
+            box(sec, "Neon_Naranja", x0 + .3, y0 - .03, x1 - .3, y0 + .07, z1 - .6, z1 - .5)   # v5: entra en el cuerpo
             cyl(sec, "Acero", x1 - .7, y1 - .7, .3, z1, z1 + .9, 10)
         elif "Repetidor" in name:
             cyl(sec, "Acero", (x0 + x1) / 2, (y0 + y1) / 2, .08, z1, z1 + 2.5, 6)
@@ -1251,7 +1646,7 @@ def building(e, sec):
         box(sec, "Acero", x0 + 3, y1, x1 - 3, y1 + .06, z0, z0 + 4.2)
         for t in range(int((x1 - x0 - 6) / .5)):
             box(sec, "Placa", x0 + 3.1 + t * .5, y1 + .06, x0 + 3.3 + t * .5, y1 + .1, z0 + .1, z0 + 4.1)
-        text_mesh(sec, "Neon_Naranja", "CORE STORE", Vector(((x0 + x1) / 2, y1 + .12, 5.0)), math.pi, .7, .03)
+        text_mesh(sec, "Neon_Naranja", "CORE STORE", Vector(((x0 + x1) / 2, y1 + .03, 5.0)), math.pi, .7, .03)   # v5: pegado
         icicles(sec, (x0 - .25, y1 + .25, 0), (x1 + .25, y1 + .25, 0), z1 - .6, (0, 1, 0), 1.6, .6)
         return
     if "Depósito" in name:
@@ -1259,8 +1654,7 @@ def building(e, sec):
         ym = (y0 + y1) / 2
         rr0 = min(1.65, (y1 - y0) / 2 - .05)
         for (cx, rr, h) in ((x0 + 2.0, rr0, 6.3), (x0 + 6.0, rr0, 6.3), (x0 + 10.0, rr0 * .85, 5.2)):
-            cyl(sec, "Tanque", cx, ym, rr, .4, h, 28, top=False)
-            dome(sec, "Tanque", cx, ym, h, rr, 28, 5, .25)
+            tank_shell(sec, "Tanque", cx, ym, rr, .4, h + rr * .25, rr * .25)   # v5
             cyl(sec, "Peligro", cx, ym, rr + .02, 1.2, 1.5, 28, top=False)
             cyl(sec, "Nieve", cx, ym, rr * .75, h + .3, h + .45, 20)
         beam(sec, "Acero", (x0 + 2.0, ym, 6.6), (x0 + 10.0, ym, 5.45), .25)
@@ -1271,8 +1665,11 @@ def building(e, sec):
     isb = is_b(e)
     main = "PanelOcre" if isb and "Laboratorio" in name else "Panel"
     cbox(sec, main, x0, y0, x1, y1, z0 + .8, z1, .12)
-    box(sec, "Acero", x0 - .06, y0 - .06, x1 + .06, y1 + .06, z0, z0 + .8)
-    box(sec, "Acero", x0 - .3, y0 - .3, x1 + .3, y1 + .3, z1, z1 + .35)
+    loop = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    # v5: zócalo con vierteaguas inclinado y cornisa con talón y goterón (molduras a inglete)
+    molding(sec, "Acero", loop, [(-.3, 0), (.06, 0), (.06, .62), (0, .8), (-.3, .8)], z0)
+    molding(sec, "Acero", loop, [(-.3, 0), (0, 0), (.07, .05), (.11, .13), (.2, .17), (.3, .22), (.3, .35), (-.3, .35)], z1)
+    box(sec, "Acero", x0 + .25, y0 + .25, x1 - .25, y1 - .25, z1 + .3, z1 + .35)
     cbox(sec, "Nieve", x0 - .2, y0 - .2, x1 + .2, y1 + .2, z1 + .35, z1 + .62, .18)
     fac = toward_centre(x0, y0, x1, y1)
     rows = [z0 + 2.2 + q * 3.2 for q in range(int((z1 - z0 - 2.5) / 3.2))]
@@ -1342,19 +1739,27 @@ def building(e, sec):
                 beam(sec, "Acero", (a_[0], a_[1], zz), (b_[0], b_[1], zz + 3), .05)
         box(sec, "Acero", mx - .75, my - .75, mx + .75, my + .75, hgt - .2, hgt)
         box(sec, "Neon_Rojo", mx - .2, my - .2, mx + .2, my + .2, hgt, hgt + .4)
-        for (zz, ang, rr) in ((z1 + 9, -.6, 1.6), (z1 + 14, .9, 1.2), (z1 + 19, -.2, 1.0)):
+        lv = list(range(int(z1) + 3, int(hgt), 3))   # v5: las antenas salen de un aro de la celosía (la alta flotaba)
+        for (zz, ang, rr) in ((lv[2], -.6, 1.6), (lv[4], .9, 1.2), (lv[-1], -.2, 1.0)):
             d = Vector((math.cos(ang), math.sin(ang), 0))
             c = Vector((mx, my, zz)) + d * 1.4
             beam(sec, "Acero", (mx, my, zz), tuple(c), .08)
-            cone(sec, "Panel", c.x + d.x * .2, c.y + d.y * .2, zz - rr * .6, rr, rr * .5, 14, ang)
+            cone(sec, "Panel", c.x + d.x * .2, c.y + d.y * .2, zz - rr * .5, rr, rr * .5, 14, ang)   # v5: el vértice llega al brazo
         for t in range(4):   # armarios de radio en la cubierta
             box(sec, "Acero", x0 + 2 + t * 2.4, y1 - 3, x0 + 3.6 + t * 2.4, y1 - 1.6, z1 + .35, z1 + 2.0)
             box(sec, "Neon_Cian", x0 + 2.1 + t * 2.4, y1 - 3.02, x0 + 3.5 + t * 2.4, y1 - 2.98, z1 + 1.6, z1 + 1.7)
     elif "Refinería" in name:
         for (cx, cy, rr, h) in ((x0 + 4, y1 - 4, 1.6, 26), (x0 + 9, y1 - 5, 1.2, 22), (x0 + 15, y1 - 3.5, 2.4, 17)):
-            cyl(sec, "Acero", cx, cy, rr, z1, h, 20, r1=rr * .85)
+            H_, rt = h - z1, rr * .85   # v5: chimenea por revolución: base con brida, dos juntas, boca hueca
+            prof = [(rr + .2, 0), (rr + .2, .3), (rr, .42)]
+            for f_ in (.35, .7):
+                r_ = rr - (rr - rt) * f_
+                prof += [(r_, H_ * f_ - .12), (r_ + .08, H_ * f_ - .07), (r_ + .08, H_ * f_ + .07), (r_, H_ * f_ + .12)]
+            prof += [(rt, H_ - .3), (rt + .1, H_ - .24), (rt + .1, H_), (rt * .8, H_), (rt * .8, H_ - .6), (0, H_ - .6)]
+            lathe(sec, "Acero", cx, cy, z1, prof, 20)
             cyl(sec, "Peligro", cx, cy, rr * .9, h - 2.2, h - 1.6, 20, top=False)
-            box(sec, "Neon_Rojo", cx - .2, cy - .2, cx + .2, cy + .2, h, h + .35)
+            bx = cx + rr * .85 * .9               # baliza sobre el borde de la boca (el centro está hueco)
+            box(sec, "Neon_Rojo", bx - .1, cy - .15, bx + .1, cy + .15, h, h + .35)
         box(sec, "Acero", x1 - 6, y0 + 1, x1 - 1, y0 + 6, z1 + .35, z1 + 2.2)
     elif "Laboratorio" in name and isb:
         # Módulo médico (B): cruz roja luminosa en la fachada y cúpula de observación
@@ -1374,7 +1779,7 @@ def building(e, sec):
         box(sec, "Neon_Rojo", x1 - 2.1, y1 - 1.6, x1 - 1.9, y1 - 1.4, z1 + 5, z1 + 5.25)
         if "central" in name:   # estación de bombeo: depósitos verticales y rótulo
             for t in (-1, 1):
-                cyl(sec, "Tanque", t * 3.2, y1 - 2.2, 1.1, z1 + .35, z1 + 4.5, 20)
+                tank_shell(sec, "Tanque", t * 3.2, y1 - 2.2, 1.1, z1 + .35, z1 + 4.75, .25, 20)   # v5
                 cyl(sec, "Peligro", t * 3.2, y1 - 2.2, 1.12, z1 + 3.2, z1 + 3.45, 20, top=False)
             text_mesh(sec, "Neon_Cian", "PUMP-0", Vector(((x0 + x1) / 2, y0 - .06, z1 - 1.6)), 0, .9, .03)
 
@@ -1623,7 +2028,7 @@ def uv_box(me, tile=4.0):
 def realize():
     made = []
     coll = {}
-    for sec in list(SECTORS) + ["Fondo_%d" % w for w in range(8)]:
+    for sec in list(SECTORS) + ["Fondo_%d" % w for w in range(8)] + ["Props_" + k for k in PROPS]:
         c = bpy.data.collections.new("FZ_" + sec)
         bpy.context.scene.collection.children.link(c)
         coll[sec] = c
@@ -1631,6 +2036,8 @@ def realize():
     for (sec, mat), lst in sorted(BUCKETS.items()):
         base = sec.split("_")[0]
         code = SECTORS[base]
+        if base == "Props":   # FZ__<Material>__PR_<tipo>_<n>: Build() sabe de qué prop es cada malla
+            code = "PR_%s_" % sec.split("_", 1)[1]
         for a in lst:
             if not a.f:
                 continue
@@ -1652,6 +2059,24 @@ def realize():
             coll[sec].objects.link(ob)
             made.append((ob, base, mat, sum(len(f) - 2 for f in a.f)))
     return made, coll
+
+
+def props_preview(coll):
+    """Coloca copias enlazadas de cada prop en la escena, solo para los renders (no se exportan); oculta la copia
+    del origen, que caería sobre la plataforma del taladro."""
+    c = bpy.data.collections.new("FZ_Props_vista")
+    bpy.context.scene.collection.children.link(c)
+    for kind, info in PROPS.items():
+        src = coll.get("Props_" + kind)
+        if src is None:
+            continue
+        src.hide_render = True
+        for ob in src.objects:
+            for pl in info["place"]:
+                o2 = bpy.data.objects.new(ob.name + "_v", ob.data)
+                o2.matrix_world = Matrix.Translation((pl["x"], pl["y"], pl["z"])) @ Matrix.Rotation(pl["yaw"], 4, "Z")
+                c.objects.link(o2)
+    return c
 
 
 def mirror_preview(coll):
@@ -1731,8 +2156,13 @@ def export(made):
                files=report, objects=objects, tri_cap=MAX_TRIS,
                materials={k: dict(color="#" + v[0], neon=k in NEON, texture=TEXTURED.get(k)) for k, v in MATS.items()},
                textures=TEX_INFO)
+    man["props"] = {k: dict(base=v["base"], count=len(v["place"])) for k, v in PROPS.items()}
     with open(os.path.join(OUT_RBX, "FZ_manifest.json"), "w", encoding="utf-8") as f:
         json.dump(man, f, ensure_ascii=False, indent=1)
+    # v5: colocaciones de los props clonados (metros del plano; yaw en radianes, CCW visto desde arriba)
+    with open(os.path.join(OUT_RBX, "FZ_props.json"), "w", encoding="utf-8") as f:
+        json.dump({k: dict(base=v["base"], place=[{q: (round(x, 4) if isinstance(x, float) else x) for q, x in pl.items()}
+                                                  for pl in v["place"]]) for k, v in PROPS.items()}, f, ensure_ascii=False, indent=1)
     print("EXPORT", json.dumps(report))
 
 
@@ -1918,11 +2348,17 @@ def render_all():
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    SEED[0], CUR[0] = True, "terreno"
     build_terrain()
+    SEED[0] = False
     for e in L.EL:
+        CUR[0] = e["name"]
         piece(e)
+    CUR[0] = "scatter"
     scatter()
+    CUR[0] = "fondo"
     build_backdrop(None)
+    check_floating()
     made, coll = realize()
     tot = {}
     for _, sec, _, t in made:
@@ -1931,6 +2367,7 @@ def main():
     if DO_EXPORT:
         export(made)
     if DO_RENDER:
+        props_preview(coll)
         render_all()
     bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND, compress=True)
     print("HQ OK")

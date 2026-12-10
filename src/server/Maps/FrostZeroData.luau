@@ -980,6 +980,56 @@ Data.Textures = {
 	Placa = { color = "rbxassetid://87611662708464", normal = "rbxassetid://113450935017354", roughness = "rbxassetid://123362382361411", metalness = "rbxassetid://138492310975837", overlay = false },
 	Tanque = { color = "rbxassetid://78766883161072", normal = "rbxassetid://99328340986989", roughness = "rbxassetid://126959947502597", metalness = "rbxassetid://117858445532982", overlay = false },
 }
+-- Cloned props (v5): FZ_Props holds one copy of each kind at the origin (meshes FZ__<Stem>__PR_<Kind>_<n>); the
+-- builder clones it to every placement. base = the body material, which each clone tints with its own tint.
+Data.Props = {
+	Caja = { base = "Panel", place = {
+		{ cframe = CFrame.new(-231.429, 0, 45.714), tint = "Panel" },
+		{ cframe = CFrame.new(231.429, 0, 45.714, 0, 0, -1, 0, 1, 0, 1, 0, 0), tint = "PanelOcre" },
+		{ cframe = CFrame.new(-174.286, 0, 110, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Panel" },
+		{ cframe = CFrame.new(174.286, 0, 110, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "PanelOcre" },
+		{ cframe = CFrame.new(-181.429, 0, 17.143, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "Panel" },
+		{ cframe = CFrame.new(181.429, 0, 17.143, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "PanelOcre" },
+		{ cframe = CFrame.new(-88.571, 0, 102.857), tint = "Panel" },
+		{ cframe = CFrame.new(88.571, 0, 102.857, 0, 0, -1, 0, 1, 0, 1, 0, 0), tint = "PanelOcre" },
+		{ cframe = CFrame.new(-88.571, 0, 38.571, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Panel" },
+		{ cframe = CFrame.new(88.571, 0, 38.571, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "PanelOcre" },
+		{ cframe = CFrame.new(-45.714, 0, 199.286, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "Panel" },
+		{ cframe = CFrame.new(45.714, 0, 199.286, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "PanelOcre" },
+		{ cframe = CFrame.new(-81.429, 0, -22.143, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "Panel" },
+		{ cframe = CFrame.new(81.429, 0, -22.143, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "PanelOcre" },
+		{ cframe = CFrame.new(-45.714, 0, -41.786, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Panel" },
+		{ cframe = CFrame.new(45.714, 0, -41.786), tint = "PanelOcre" },
+		{ cframe = CFrame.new(-17.143, 0, 85, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "Panel" },
+		{ cframe = CFrame.new(17.143, 0, 85, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "PanelOcre" },
+		{ cframe = CFrame.new(-10, 0, 129.643), tint = "Panel" },
+		{ cframe = CFrame.new(10, 0, 129.643, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "PanelOcre" },
+	} },
+	Contenedor = { base = "Contenedor0", place = {
+		{ cframe = CFrame.new(-246.429, 0, 102.857), tint = "Contenedor0" },
+		{ cframe = CFrame.new(246.429, 0, 102.857, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Contenedor2" },
+		{ cframe = CFrame.new(-246.429, 0, 94.286), tint = "Contenedor1" },
+		{ cframe = CFrame.new(246.429, 0, 94.286, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Contenedor3" },
+		{ cframe = CFrame.new(-246.429, 9.286, 102.857), tint = "Contenedor2" },
+		{ cframe = CFrame.new(246.429, 9.286, 102.857, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Contenedor0" },
+		{ cframe = CFrame.new(-132.143, 0, 52.857), tint = "Contenedor1" },
+		{ cframe = CFrame.new(132.143, 0, 52.857, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Contenedor3" },
+		{ cframe = CFrame.new(-239.286, 0, 192.143), tint = "Contenedor3" },
+		{ cframe = CFrame.new(239.286, 0, 192.143, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Contenedor1" },
+		{ cframe = CFrame.new(-225, 12.5, -100.714), tint = "Contenedor1" },
+		{ cframe = CFrame.new(225, 12.5, -100.714, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Contenedor3" },
+		{ cframe = CFrame.new(-153.571, 12.5, -161.429), tint = "Contenedor2" },
+		{ cframe = CFrame.new(153.571, 12.5, -161.429, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Contenedor0" },
+		{ cframe = CFrame.new(-153.571, 21.786, -161.429), tint = "Contenedor3" },
+		{ cframe = CFrame.new(153.571, 21.786, -161.429, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Contenedor1" },
+		{ cframe = CFrame.new(-272.5, 12.5, -88.571, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "Contenedor0" },
+		{ cframe = CFrame.new(272.5, 12.5, -88.571, 0, 0, -1, 0, 1, 0, 1, 0, 0), tint = "Contenedor2" },
+		{ cframe = CFrame.new(-88.571, 12.5, -121.429, 0, 0, 1, 0, 1, 0, -1, 0, 0), tint = "Contenedor2" },
+		{ cframe = CFrame.new(88.571, 12.5, -121.429, 0, 0, -1, 0, 1, 0, 1, 0, 0), tint = "Contenedor0" },
+		{ cframe = CFrame.new(-67.857, 12.5, -182.857), tint = "Contenedor0" },
+		{ cframe = CFrame.new(67.857, 12.5, -182.857, -1, 0, 0, 0, 1, 0, 0, 0, -1), tint = "Contenedor2" },
+	} },
+}
 -- Look of every HQ material (mesh name FZ__<Stem>__<code><n>): Roblox's material and colour, plus the texture of
 -- Data.Textures when it has one. Neon_Equipo (A) and Neon_EquipoB (B) take the team colours in the builder.
 Data.Materials = {

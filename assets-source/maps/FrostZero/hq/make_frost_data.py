@@ -216,6 +216,20 @@ for tex in sorted(TEX_IDS):
       "metalness = \"rbxassetid://%s\", overlay = %s }," % (tex, ids["Color"], ids["Normal"], ids["Roughness"],
                                                           ids["Metalness"], "true" if TEX_INFO[tex]["overlay"] else "false"))
 w("}")
+# v5: props clonados (frost_hq.py escribe roblox/FZ_props.json): una malla por tipo en FZ_Props, muchas colocaciones
+PROPS_PATH = os.path.join(HERE, "roblox", "FZ_props.json")
+PROPS = json.load(open(PROPS_PATH, encoding="utf-8")) if os.path.exists(PROPS_PATH) else {}
+w("-- Cloned props (v5): FZ_Props holds one copy of each kind at the origin (meshes FZ__<Stem>__PR_<Kind>_<n>); the")
+w("-- builder clones it to every placement. base = the body material, which each clone tints with its own tint.")
+w("Data.Props = {")
+for kind in sorted(PROPS):
+    info = PROPS[kind]
+    w("\t%s = { base = \"%s\", place = {" % (kind, info["base"]))
+    for pl in info["place"]:
+        c_, s_ = math.cos(pl["yaw"]), math.sin(pl["yaw"])
+        w("\t\t{ cframe = %s, tint = \"%s\" }," % (cf(rb(pl["x"], pl["y"], pl["z"]), (c_, 0, -s_), (0, 1, 0), (s_, 0, c_)), pl["tint"]))
+    w("\t} },")
+w("}")
 w("-- Look of every HQ material (mesh name FZ__<Stem>__<code><n>): Roblox's material and colour, plus the texture of")
 w("-- Data.Textures when it has one. Neon_Equipo (A) and Neon_EquipoB (B) take the team colours in the builder.")
 w("Data.Materials = {")
@@ -228,4 +242,5 @@ w("return Data")
 
 with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
     fh.write("\n".join(out) + "\n")
-print("FrostZeroData.luau: %d sólidos, %d segmentos, %d luces, %d bytes" % (len(solids), len(ring), len(lights), os.path.getsize(OUT)))
+print("FrostZeroData.luau: %d sólidos, %d segmentos, %d luces, %d props, %d bytes" % (len(solids), len(ring), len(lights),
+      sum(len(v["place"]) for v in PROPS.values()), os.path.getsize(OUT)))

@@ -6,6 +6,9 @@ Desde la v3 (2026-12-08) tiene simetría especular, como El Aliviadero: la colis
 ## Archivos
 | Archivo | Para qué |
 |---|---|
+| `FZ_Props.glb` (v5) | Una copia de cada prop clonado (contenedor ISO y caja de muestras), en el origen, con sus anclas `FZ_Ancla_*_Props`. Mallas `FZ__<Material>__PR_<Tipo>_<n>`. |
+| `FZ_props.json` (v5) | Colocaciones de los props en metros del plano (x, y, z, yaw y tinte). `../make_frost_data.py` las pasa a `Data.Props`. |
+| `_revision/flotantes.json` (v5) | Piezas que no tocan nada (debe estar vacío). |
 | `FZ_*.glb` (7) | Mallas HQ en studs, sin texturas embebidas. El aspecto lo ponen los materiales de Roblox (Snow, Glacier, Ice, Metal, DiamondPlate y Neon) y, desde la v4, una SurfaceAppearance PBR en los metales y la pintura que crea `Build()` a partir de `Data.Textures`. |
 | `../textures/FZ_*.png` (24) | Texturas PBR tileables de 1024 px horneadas por `../frost_materials.py`: Panel, Corrugado, Acero, Placa, Tanque y Peligro, cada una con Color, Normal, Roughness y Metalness. Panel y Corrugado son *overlay*: el alfa del color deja ver `Part.Color`, así una textura sirve para varios tintes. |
 | `FZ_texturas.json` | (Se crea al subir las texturas.) Ids de las imágenes, `{"Panel": {"Color": id, "Normal": id, ...}}`. `../make_frost_data.py` los lee. |
@@ -13,6 +16,16 @@ Desde la v3 (2026-12-08) tiene simetría especular, como El Aliviadero: la colis
 | `MontarFrostZero.luau` | Montaje en un paso desde la barra de comandos. |
 | `../frost_hq.py` | Escena Blender, render y exportación: `blender -b --factory-startup --python frost_hq.py -- --render` |
 | `../make_frost_data.py` | Genera `src/server/Maps/FrostZeroData.luau` a partir de `../../planos/frost_layout.py`. |
+
+## Assets subidos v5 (Model, 2026-12-10)
+Solo cambian Patios, Glaciar, Grieta y Centro; Props es nuevo. Terreno, Hangar y Fondo siguen con los ids v4.
+| Sector | Asset id |
+|---|---|
+| FZ_Patios | 130855386563105 |
+| FZ_Glaciar | 136454611360305 |
+| FZ_Grieta | 83314180887361 |
+| FZ_Centro | 103710890163069 |
+| FZ_Props | 105831584918703 |
 
 ## Assets subidos v4 (Model, 2026-12-10)
 | Sector | Asset id |
@@ -40,7 +53,7 @@ Desde la v3 cada sector contiene las dos mitades completas. `Build()` ya no clon
 
 ## Pasos
 1. Abre REALIDAD 2059 en Studio, en modo Edit, con Rojo conectado.
-2. Pega `MontarFrostZero.luau` en View > Command Bar y pulsa Enter. El script:
+2. Pega `MontarFrostZero.luau` en View > Command Bar y pulsa Enter. El script (desde la v5 carga también `FZ_Props`):
    - carga los modelos que falten;
    - crea `ServerStorage.Maps.FrostZero`;
    - quita las copias de Workspace.
@@ -69,6 +82,33 @@ Desde la v3 cada sector contiene las dos mitades completas. `Build()` ya no clon
   - Si a las 5:00 nadie ha hackeado, entra la **VENTISCA CRÍTICA** (nivel 1) y dura hasta que alguien hackee: es tiempo extra (`OVERTIME`).
   - En entrenamiento hay una tarjeta aparte, `FrostZero_Hack` (slot −5): la misma ronda; tras un hackeo empieza otra a los 8 s. La tarjeta normal de FROST//ZERO no cambia.
   - Los clientes leen el estado de atributos del mapa (`MapEvent`, `HackEndsAt`…); `HUD/MapEventBanner` lo anuncia.
+
+## Estado v5 (2026-12-10): más geometría
+Se tomó lo útil de blender-modeler (comprobar con números, perfiles y una sola copia editable de cada prop) y se adaptó a nuestra tubería. Su `forge3d` no se usa: sus motores útiles son servicios de pago de texto a 3D.
+- **Comprobación de flotantes** en `frost_hq.py` (ver ESTANDARES_MAPAS §4.1):
+  - La v4 tenía 57 piezas sueltas de 6 tipos; todas están corregidas.
+  - Los pilotos de la torre se pegaron a la pata en `../../planos/frost_layout.py`. No tienen colisión.
+  - Ahora sale `FLOTANTES 0`.
+- **Perfiles:**
+  - Los tanques son sólidos de revolución: faldón con brida y 8 pernos, cabeza toriesférica, anillos con chaflán y boca superior.
+  - También el depósito de combustible A y los depósitos de la estación de bombeo.
+  - Chimeneas de la refinería con base, dos juntas y boca hueca. La baliza va sobre el borde.
+  - Pilares en H con placa base de pernos y placa de cabeza, y vigas del oleoducto en I.
+  - Patas de la torre achaflanadas con zunchos.
+  - Edificios con zócalo de vierteaguas inclinado y cornisa con talón y goterón, a inglete.
+- **Props clonados:**
+  - **Contenedores (22, ~1600 triángulos):** chapa grecada de verdad, largueros, postes y cantoneras, bocas de horquilla, puertas con barras de cierre, guías, levas y manetas, y placa CSC.
+  - **Cajas de muestras (20, ~1100 triángulos):** nervios, asas con soportes metidos en el cuerpo, cierres de palanca, junta de tapa, pernos y orejetas.
+  - `Build()` clona `FZ_Props` a cada colocación de `Data.Props` (`Visual.Props`, un Model por colocación) y tiñe el cuerpo: los 4 colores de contenedor, y Panel u ocre en las cajas.
+  - LOD automático en los clones.
+- **Triángulos:** los sectores suman ~130 000. Los props se dibujan ~57 000 veces en total, pero en memoria son solo ~2700, porque los clones comparten la malla.
+- **Subido, construido y guardado:**
+  - 5 GLB (ids arriba). `ServerStorage.Maps.FrostZero` tiene 343 mallas: 133 de sector y 210 de props en 42 colocaciones.
+  - Cada prop coincide con su sólido de colisión (desvío máximo de 0,32 studs: chapa y cantoneras).
+  - El place está guardado como versión 240. No está publicado.
+- **Pruebas en Play:** 24 suites, 373/373. FROST//ZERO pasa 13/13; hay un caso nuevo de los datos de los props, y el mapa construido comprueba cada colocación, su posición y su tinte.
+- Respaldo de la v4 en `hq/_v4`.
+- **No verificado:** no hay capturas de Studio. El visor salía negro, y Studio avisa de que se reinicie porque cambió la versión del plugin Assistant. Los renders de Blender (`../../planos/render_*.png`) sí muestran los props colocados.
 
 ## Estado v4 (2026-12-10): pasada de detalle y texturas
 - **Detalle de geometría (`frost_hq.py`, sección "pasada de detalle"):**

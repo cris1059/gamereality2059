@@ -11,6 +11,11 @@
 --     FZ_Ancla_0/X/N markers. Every sector holds both halves, each with its own
 --     look (B is not a copy); the trims Neon_Equipo / Neon_EquipoB take the team
 --     colours (cyan A, magenta B).
+--   * the cloned props (v5): FZ_Props holds one copy of each repeated prop
+--     (containers, sample crates) at the origin; Build clones it to every
+--     placement in Data.Props (Roblox shares each mesh between its clones, so
+--     a prop can carry far more detail than if it were baked into a sector)
+--     and tints each clone's body.
 --   * everything else from FrostZeroData (generated from the same layout):
 --     invisible collision, the capture ring and zone, spawns, lights, training.
 -- After inserting the models, run once in Studio's Command Bar (edit mode):
@@ -34,6 +39,8 @@ local ORIGIN = Vector3.new(0, 40, 4000)
 -- Anchor markers exported with every GLB: origin, 30 studs east, 30 north.
 local ANCHOR_SPAN = 30
 local SECTORS = { "Terreno", "Hangar", "Patios", "Glaciar", "Grieta", "Centro", "Fondo" }
+-- The cloned props' model (FZ_Props) and their folder in Visual.
+local PROPS = "Props"
 -- Sectors exported as one half and cloned turned for team B (none since v3:
 -- every sector is exported whole).
 local MIRRORED: { [string]: boolean } = {}
@@ -197,6 +204,63 @@ local function adopt(entry: { key: string, model: Instance }, target: Folder, ta
 	return moved, nil
 end
 
+-- Clones every prop of FZ_Props (meshes FZ__<Stem>__PR_<Kind>_<n>, exported at the
+-- origin) to its placements in Data.Props, one Model per placement in `target`.
+-- The body (the kind's base material) takes the placement's tint; the clones use
+-- automatic LOD, since there are many of them.
+local function buildProps(template: Instance, target: Folder, origin: CFrame): (number, string?)
+	local frame, scale, problem = frameOf(template, PROPS)
+	if not frame then
+		return 0, problem
+	end
+	local kinds: { [string]: { { part: BasePart, offset: CFrame } } } = {}
+	for _, item in template:GetDescendants() do
+		if not item:IsA("BasePart") then
+			continue
+		end
+		local kind = string.match(item.Name, "__PR_(.-)_%d+$")
+		if kind then
+			local relative = frame:ToObjectSpace(item.CFrame)
+			if math.abs(scale - 1) > 1e-3 then
+				item.Size /= scale
+			end
+			kinds[kind] = kinds[kind] or {}
+			table.insert(kinds[kind], { part = item, offset = CFrame.new(relative.Position / scale) * relative.Rotation })
+		end
+	end
+	local made = 0
+	local materials = Data.Materials :: any
+	for kind, info in Data.Props :: any do
+		local parts = kinds[kind]
+		if not parts then
+			warn("[REALITY 2059] FROST//ZERO: FZ_Props no tiene el prop " .. kind)
+			continue
+		end
+		for index, place in info.place do
+			local holder = Instance.new("Model")
+			holder.Name = kind .. "_" .. index
+			for _, entry in parts do
+				local copy = entry.part:Clone()
+				copy.CFrame = origin * place.cframe * entry.offset
+				paint(copy, false, false)
+				if string.match(copy.Name, "^FZ__(.-)__") == info.base and materials[place.tint] then
+					copy.Color = materials[place.tint].color
+				end
+				if copy:IsA("MeshPart") then
+					pcall(function()
+						copy.RenderFidelity = Enum.RenderFidelity.Automatic
+					end)
+				end
+				copy.Parent = holder
+				made += 1
+			end
+			holder.Parent = target
+		end
+	end
+	template:Destroy()
+	return made, nil
+end
+
 -- Builds ServerStorage.Maps.FrostZero. With `overwrite` an existing map is
 -- rebuilt: the sectors found again replace their old meshes, the rest are kept.
 function FrostZero.Build(overwrite: boolean?): Model?
@@ -215,7 +279,7 @@ function FrostZero.Build(overwrite: boolean?): Model?
 		end
 		existing:Destroy()
 	end
-	if #imports == 0 and not oldVisual then
+	if #imports == 0 and not oldVisual and not Workspace:FindFirstChild("FZ_" .. PROPS) then
 		warn("[REALITY 2059] No encuentro los modelos FZ_* de FROST//ZERO: insértalos (ids en assets-source/maps/FrostZero/hq/roblox/LEEME_IMPORTAR.md).")
 	end
 
@@ -250,7 +314,22 @@ function FrostZero.Build(overwrite: boolean?): Model?
 		end
 		total += moved
 	end
+	local propsTemplate = Workspace:FindFirstChild("FZ_" .. PROPS)
+	if propsTemplate then
+		local old = visual:FindFirstChild(PROPS)
+		if old then
+			old:Destroy()
+		end
+		local made, problem = buildProps(propsTemplate, folder(visual, PROPS), origin)
+		if problem then
+			warn("[REALITY 2059] FROST//ZERO " .. problem)
+		end
+		total += made
+	end
 	for _, sector in visual:GetChildren() do
+		if sector.Name == PROPS then
+			continue -- already painted and tinted by buildProps
+		end
 		local teamB = string.sub(sector.Name, -#B_SUFFIX) == B_SUFFIX
 		for _, part in sector:GetDescendants() do
 			if part:IsA("BasePart") then

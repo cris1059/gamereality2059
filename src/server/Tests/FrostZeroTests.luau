@@ -150,6 +150,23 @@ function FrostZeroTests.run(): { passed: number, total: number }
 		end
 	end)
 
+	case("cloned props (v5): containers and sample crates placed inside the map, each tint a material", function()
+		local materials = Data.Materials :: any
+		local props = Data.Props :: any
+		expect(props.Contenedor ~= nil and #props.Contenedor.place == 22, "22 containers")
+		expect(props.Caja ~= nil and #props.Caja.place == 20, "20 sample crates")
+		local half = Data.Footprint / 2
+		for kind, info in props do
+			expect(materials[info.base] ~= nil, kind .. ": base material")
+			for index, place in info.place do
+				local p = place.cframe.Position
+				expect(math.abs(p.X) < half.X and math.abs(p.Z) < half.Z and p.Y > -12 and p.Y < Data.LidHeight, kind .. " " .. index .. " inside the map")
+				expect(math.abs(place.cframe.UpVector.Y - 1) < 1e-3, kind .. " " .. index .. " stands upright")
+				expect(materials[place.tint] ~= nil, kind .. " " .. index .. ": tint " .. tostring(place.tint))
+			end
+		end
+	end)
+
 	case("offered in matches and training, with its slot, dusk light and blizzard", function()
 		local info = (MapsConfig.Maps :: any).FrostZero
 		expect(info ~= nil and info.name == "FROST//ZERO" and info.id == "frost_zero", "MapsConfig entry")
@@ -243,6 +260,26 @@ function FrostZeroTests.run(): { passed: number, total: number }
 					else
 						expect(surface == nil, part.Name .. ": no SurfaceAppearance")
 					end
+				end
+			end
+			-- v5: every prop placement is a Model of clones where Data.Props puts it, its body tinted
+			local propsFolder = visual:FindFirstChild("Props")
+			expect(propsFolder ~= nil, "Props folder")
+			for kind, info in Data.Props :: any do
+				for index, place in info.place do
+					local holder = propsFolder and propsFolder:FindFirstChild(kind .. "_" .. index)
+					expect(holder ~= nil and #holder:GetChildren() > 0, kind .. "_" .. index .. ": placed")
+					local tinted, near = false, false
+					local at = (built:GetPivot() * place.cframe).Position
+					for _, part in (holder :: Instance):GetChildren() do
+						if part:IsA("BasePart") then
+							near = near or (part.Position - at).Magnitude < 12
+							if string.match(part.Name, "^FZ__(.-)__") == info.base then
+								tinted = part.Color == materials[place.tint].color
+							end
+						end
+					end
+					expect(tinted and near, kind .. "_" .. index .. ": at its placement, body in " .. place.tint)
 				end
 			end
 			expect(#built.Geometry:GetChildren() == #Data.Solids + 1, "every solid and the lid")
