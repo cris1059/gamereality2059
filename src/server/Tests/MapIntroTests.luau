@@ -164,10 +164,16 @@ function MapIntroTests.run(): { passed: number, total: number }
 			then PlazaDesveloData.Footprint
 			elseif key == "ElAliviadero" then ElAliviaderoData.Footprint
 			else Vector3.new(1e4, 1e4, 1e4)
+		-- the ceiling: Plaza Desvelo's roofs (40); the lidded yards (El
+		-- Aliviadero, FROST//ZERO: lid at 64) keep 8 studs under the lid, where
+		-- the cinema lenses need some height to clear the gallery's cabinets
+		local ceiling = if key == "ElAliviadero" then ElAliviaderoData.LidHeight - 8
+			elseif key == "FrostZero" then 64 - 8
+			else 40
 		for _, item in spec.shots do
 			for _, v in { item.from, item.to } do
 				expect(math.abs(v.X) <= footprint.X / 2 and math.abs(v.Z) <= footprint.Z / 2, key .. "/" .. item.name .. " leaves the play area")
-				expect(v.Y >= 3 and v.Y <= 40, key .. "/" .. item.name .. " camera height out of 3..40 (street level, under the roofs)")
+				expect(v.Y >= 3 and v.Y <= ceiling, string.format("%s/%s camera height out of 3..%d (under the roofs or the lid)", key, item.name, ceiling))
 			end
 			expect(item.duration >= MapIntroShots.Timing.minShot, key .. "/" .. item.name .. " too short")
 		end
@@ -213,7 +219,29 @@ function MapIntroTests.run(): { passed: number, total: number }
 	expect(MapIntroShots.Timing.warmup > 0 and MapIntroShots.Timing.maxLoad >= MapIntroShots.Timing.warmup, "the loading screen waits for the map's lights")
 	passed += 1
 
-	return { passed = passed, total = 10 }
+	-- 11. Cinema lenses (assets-source/CINEMATICAS.md): the flyovers use 44-55
+	-- (Roblox's 70 is the gameplay look); only the reveal, which hands over to
+	-- the gameplay camera, stays wider. The narrower aerial was pulled back
+	-- (it never framed the whole floor: the near corner sits below the frame)
+	-- so the map's centre stays well inside the frame through the orbit.
+	for key, spec in MapIntroConfig :: { [string]: any } do
+		for _, item in spec.shots do
+			expect(item.fov >= 40 and item.fov <= 56, string.format("%s/%s: FOV %d is not a cinema lens", key, item.name, item.fov))
+		end
+	end
+	for _, shot in shots do
+		expect(shot.fov <= 55, string.format("procedural %s: FOV %d is not a cinema lens", shot.name, shot.fov))
+	end
+	local tanHalf = math.tan(math.rad(shots[1].fov / 2))
+	for _, alpha in { 0, 0.5, 1 } do
+		local relative = MapIntroShots.sample(shots[1], alpha):PointToObjectSpace(floor)
+		expect(relative.Z < 0 and math.abs(relative.Y / -relative.Z) <= tanHalf * 0.6, string.format("the aerial keeps the map's centre in frame at %.1f", alpha))
+	end
+	local halfLong = math.max(size.X, size.Z) / 2
+	expect((shots[1].orbit :: any).radius >= halfLong * 1.15 * 1.3, "the narrower aerial stands farther back")
+	passed += 1
+
+	return { passed = passed, total = 11 }
 end
 
 return MapIntroTests

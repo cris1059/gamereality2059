@@ -103,7 +103,7 @@ El aspecto de cine vive entre FOV 6 y 46. Nuestras intros usan entre 60 y 72, qu
 - **Studio sin foco:** limita la velocidad del playtest, así que las grabaciones y los FPS salen mal (ver `CLAUDE.md`). `screen_capture` no puede alabear la cámara y usa el FOV de la cámara de Edit.
 - **`Lighting.Technology`:** no se puede cambiar desde un plugin ni desde MCP.
 
-## 9. Cómo aplica a nuestras intros de mapa (pendiente de decisión)
+## 9. Cómo aplica a nuestras intros de mapa
 `MapIntro` ya cumple:
 - reproducción en el cliente;
 - entrada bloqueada;
@@ -111,7 +111,12 @@ El aspecto de cine vive entre FOV 6 y 46. Nuestras intros usan entre 60 y 72, qu
 - cortes ocultos con fundido a negro;
 - duración de establecimiento (2,5–3 s por plano).
 
-Mejoras posibles, sin aplicar:
-1. **FOV de cine:** los planos usan 62–72, que es aspecto de juego. Con 40–50 los generales se verían más cinematográficos; habría que recalcular la distancia con `d = h / (2·tan(FOV/2))`.
-2. **Saltar la intro:** hoy solo el panel de admin puede. La regla §6 dice que debería poder saltarla cualquier jugador. Es una decisión de diseño.
+Estado (2026-12-10):
+1. **FOV de cine — APLICADO.**
+   - Planos con autor (`MapIntroConfig`): 44–48 en FROST//ZERO y El Aliviadero, 52–55 en Plaza Desvelo (calles estrechas: con un teleobjetivo solo se ve pared).
+   - Planos procedurales (`MapIntroShots.build`): aéreo 45, barrido 50, órbitas 45, casa 55. La cámara se aleja en proporción `tan(FOV_viejo/2)/tan(FOV_nuevo/2)` para mantener el encuadre.
+   - El `reveal` sigue en 60 porque entrega a la cámara de juego.
+   - Cada plano se revisó en Studio con capturas; los que entraban en geometría al alejarse se recolocaron.
+   - `MapIntroTests` caso 11 exige FOV 40–56. El techo de cámara es 40 en Plaza y la tapa − 8 en los mapas con tapa.
+2. **Saltar la intro — NO aplicar** (decisión del usuario): solo el panel de admin puede saltarla.
 3. **Continuidad entre planos:** con el fundido a negro no se nota ahora. Si algún día se quita, habría que aplicar §5.

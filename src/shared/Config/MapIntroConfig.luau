@@ -9,6 +9,12 @@
 --           mirrored (X -> -X) for the east side.
 --   reveal  last shot: an orbit round the player from their face to behind
 --           them, kept off the walls by a ray (spawns can be indoors).
+--   fov     cinema lenses (assets-source/CINEMATICAS.md): 44-48 on open maps
+--           (about a 24 mm lens), 52-55 in Plaza Desvelo's narrow streets, where
+--           a longer lens only shows a wall. Roblox's 70 is the gameplay look.
+--           Narrowing a shot means pulling the camera back to keep its framing
+--           (d = h / (2 tan(fov/2))); each one checked in Studio 2026-12-10.
+--           The reveal keeps 60: it hands over to the gameplay camera.
 -- The map keeps its own lighting (MapsConfig); the loading screen stays up
 -- until the first shot's lights have loaded (FreeRoamController:PlayIntro).
 
@@ -53,13 +59,14 @@ local MapIntroConfig: { [string]: MapIntro } = {
 		shots = table.freeze({
 			-- The plaza: down on the compass mosaic, rising to show the shops
 			-- and the billboards round it.
-			shot("plaza", 4.0, 70, V(0, 16, 16), V(0, 34, 34), V(0, 1, -6), V(0, 6, -12)),
-			-- The way to the rival: along the neon street towards the far spawn.
-			-- (Ends before the planter and kiosk at the end of the street.)
-			shot("rival", 3.2, 70, V(20, 7, -3), V(44, 8, -2), V(125, 9, 0), V(125, 8, 0)),
+			shot("plaza", 4.0, 55, V(0, 23.5, 27), V(0, 38, 41), V(0, 1, -6), V(0, 6, -12)),
+			-- The way to the rival: a push down the shop street towards the kiosk
+			-- at its end (starts inside the street: from x = 20 the camera began
+			-- in front of the plaza's east facade and went through it).
+			shot("rival", 3.2, 52, V(40, 10, -2), V(52, 9.5, -2), V(93, 5, -2), V(93, 4, -2)),
 			-- The own side: towards the plaza, starting past the planter (it
 			-- filled the bottom of the frame) and a little off the middle.
-			shot("home", 3.0, 70, V(-68, 9.5, -4), V(-50, 9, -3), V(0, 7, 0), V(0, 6, 0)),
+			shot("home", 3.0, 55, V(-68, 9.5, -4), V(-50, 9, -3), V(0, 7, 0), V(0, 6, 0)),
 		}),
 		reveal = table.freeze({
 			duration = 3.0,
@@ -83,16 +90,16 @@ local MapIntroConfig: { [string]: MapIntro } = {
 		shots = table.freeze({
 			-- Over the gallery's west arm (deck at 21, its cabinets up to 32),
 			-- gliding towards the ramp that drops to the point.
-			shot("galeria", 2.5, 70, V(-175, 39, -134), V(-85, 37, -126), V(0, 6, -10), V(0, 2, 10)),
+			shot("galeria", 2.5, 46, V(-175, 46, -134), V(-85, 39, -126), V(0, 6, -10), V(0, 2, 10)),
 			-- Skimming the dry canal eastwards, just over the yard's edge.
-			shot("canal", 2.5, 72, V(-250, 6, 125), V(-150, 5, 122), V(40, -10, 120), V(140, -12, 124)),
+			shot("canal", 2.5, 48, V(-250, 6, 125), V(-150, 5, 122), V(40, -10, 120), V(140, -12, 124)),
 			-- Reverse angle from in front of the rival spawn, back over the yard
 			-- towards the point and the gallery.
-			shot("rival", 2.5, 65, V(250, 30, 80), V(200, 34, 40), V(0, 6, 0), V(-40, 6, -20)),
+			shot("rival", 2.5, 44, V(250, 30, 80), V(200, 34, 40), V(0, 6, 0), V(-40, 6, -20)),
 			-- Low by the point, looking up past the capture disc at the gallery.
-			shot("punto", 2.5, 66, V(-70, 4, 52), V(-48, 6, 38), V(0, 8, -15), V(0, 16, -70)),
+			shot("punto", 2.5, 46, V(-70, 4, 52), V(-48, 6, 38), V(0, 8, -15), V(0, 16, -70)),
 			-- Low over the point, rising: the dam lifts over the gate houses.
-			shot("presa", 3.2, 62, V(-30, 10, 120), V(10, 38, 50), V(0, 330, -1600), V(0, 260, -1600)),
+			shot("presa", 3.2, 44, V(-30, 10, 120), V(10, 38, 50), V(0, 330, -1600), V(0, 260, -1600)),
 		}),
 		reveal = table.freeze({
 			duration = 3.0,
@@ -113,13 +120,13 @@ local MapIntroConfig: { [string]: MapIntro } = {
 		shots = table.freeze({
 			-- Over the west end of the glacier shelf, past the pipe rack, gliding
 			-- east with the derrick ahead.
-			shot("glaciar", 2.6, 68, V(-286, 34, -132), V(-221, 36, -129), V(0, 20, 0), V(0, 26, 0)),
+			shot("glaciar", 2.6, 46, V(-286, 34, -132), V(-221, 36, -129), V(0, 20, 0), V(0, 26, 0)),
 			-- Skimming the crevasse eastwards towards its stairs and ice bridge.
-			shot("grieta", 2.6, 72, V(-271, 5, 155), V(-236, 5, 155), V(-143, -5.4, 157), V(-114, -3.6, 161)),
+			shot("grieta", 2.6, 48, V(-271, 5, 155), V(-236, 5, 155), V(-143, -5.4, 157), V(-114, -3.6, 161)),
 			-- Reverse angle from in front of the rival hangar, back to the point.
-			shot("rival", 2.5, 64, V(257, 29, -29), V(207, 30, -18), V(0, 10, 0), V(-30, 8, 10)),
+			shot("rival", 2.5, 44, V(257, 29, -29), V(207, 30, -18), V(0, 10, 0), V(-30, 8, 10)),
 			-- Low by the platform, rising up the derrick.
-			shot("torre", 3.0, 62, V(-50, 6, 50), V(-30, 20, 30), V(0, 8, 0), V(0, 50, 0)),
+			shot("torre", 3.0, 46, V(-70, 6, 70), V(-44, 22, 44), V(0, 8, 0), V(0, 50, 0)),
 		}),
 		reveal = table.freeze({
 			duration = 3.0,

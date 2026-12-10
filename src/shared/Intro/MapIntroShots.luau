@@ -90,6 +90,9 @@ local function orbitShot(name: string, duration: number, fov: number, orbit: Orb
 	return shot
 end
 
+-- The spawn orbits went from FOV 55 to 45: this much farther keeps their framing.
+local ORBIT_PULL = math.tan(math.rad(27.5)) / math.tan(math.rad(22.5))
+
 function MapIntroShots.build(area: Area): { Shot }
 	local timing = MapIntroShots.Timing
 	local size = area.size
@@ -108,13 +111,16 @@ function MapIntroShots.build(area: Area): { Shot }
 	local shots: { Shot } = {}
 
 	-- 1. Aerial: the whole map, turning slowly. Starts over the rival side.
+	-- Cinema lens (FOV 45): the camera stands PULL times farther than it did
+	-- at FOV 60 so the map still fills the frame (assets-source/CINEMATICAS.md).
 	local centre = floor + Vector3.new(0, height * 0.15, 0)
 	local startDir = if area.rival then flat(area.rival - floor) else axis
 	local start = angleOf(startDir) + math.rad(35)
-	table.insert(shots, orbitShot("aerial", timing.aerial, 60, {
+	local pull = math.tan(math.rad(30)) / math.tan(math.rad(22.5))
+	table.insert(shots, orbitShot("aerial", timing.aerial, 45, {
 		center = centre,
-		radius = halfLong * 1.15,
-		height = top + height * 0.8,
+		radius = halfLong * 1.15 * pull,
+		height = centre.Y + (top + height * 0.8 - centre.Y) * pull,
 		fromAngle = start,
 		toAngle = start + math.rad(50),
 	}))
@@ -124,16 +130,16 @@ function MapIntroShots.build(area: Area): { Shot }
 	local offset = side * halfShort * 0.35
 	local from = Vector3.new(floor.X, sweepY, floor.Z) - axis * halfLong * 1.05 + offset
 	local to = Vector3.new(floor.X, sweepY, floor.Z) + axis * halfLong * 0.55 + offset
-	table.insert(shots, dolly("sweep", timing.sweep, 70, from, to, floor - axis * halfLong * 0.3, floor + axis * halfLong))
+	table.insert(shots, dolly("sweep", timing.sweep, 50, from, to, floor - axis * halfLong * 0.3, floor + axis * halfLong))
 
 	-- 3. Rival: their spawns, from the middle of the map.
 	if area.rival then
 		local rival = area.rival
 		local toward = flat(floor - rival)
 		local a = angleOf(toward) - math.rad(20)
-		table.insert(shots, orbitShot("rival", timing.rival, 55, {
+		table.insert(shots, orbitShot("rival", timing.rival, 45, {
 			center = rival + Vector3.new(0, 2, 0),
-			radius = math.max(halfShort * 0.55, 30),
+			radius = math.max(halfShort * 0.55, 30) * ORBIT_PULL,
 			height = top + height * 0.1,
 			fromAngle = a,
 			toAngle = a + math.rad(40),
@@ -147,13 +153,13 @@ function MapIntroShots.build(area: Area): { Shot }
 		local feet = player.Position
 		local high = feet - look * 30 + Vector3.new(0, math.max(top - feet.Y, 0) + height * 0.5, 0)
 		local behind = feet - look * 12 + Vector3.new(0, 5, 0)
-		table.insert(shots, dolly("home", timing.home, 70, high, behind, feet, feet + look * 20 + Vector3.new(0, 2, 0)))
+		table.insert(shots, dolly("home", timing.home, 55, high, behind, feet, feet + look * 20 + Vector3.new(0, 2, 0)))
 	elseif area.home then
 		local home = area.home
 		local a = angleOf(flat(floor - home)) + math.rad(20)
-		table.insert(shots, orbitShot("home", timing.home, 55, {
+		table.insert(shots, orbitShot("home", timing.home, 45, {
 			center = home + Vector3.new(0, 2, 0),
-			radius = math.max(halfShort * 0.55, 30),
+			radius = math.max(halfShort * 0.55, 30) * ORBIT_PULL,
 			height = top + height * 0.1,
 			fromAngle = a,
 			toAngle = a - math.rad(40),
