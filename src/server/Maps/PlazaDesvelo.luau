@@ -13,6 +13,10 @@
 -- importer's position and unit setting do not matter), paints them, adds the
 -- gameplay pieces and stores the map in ServerStorage.Maps.PlazaDesvelo,
 -- where MatchService picks it up. Save the place afterwards.
+-- Cloned props (v5 geometry pass): PD_Clones.glb holds one balcony and two AC
+-- units drawn at the map origin (meshes PD__<Material>__PR_<Kind>_<n>); Build
+-- clones them to every frame of Data.Clones (Visual.Clones, one Model each, so
+-- Roblox shares the mesh). Re-import PD_Clones when those frames change.
 
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
@@ -188,6 +192,50 @@ local function adopt(holder: Instance, visual: Folder, origin: CFrame): (number,
 	return moved, nil
 end
 
+local CLONES = "Clones"
+
+-- Clones the adopted PD_Clones meshes (at origin * their offset) to every frame
+-- of Data.Clones, then drops the originals.
+local function buildClones(templates: { BasePart }, target: Folder, origin: CFrame): number
+	local kinds: { [string]: { { part: BasePart, offset: CFrame } } } = {}
+	for _, part in templates do
+		local kind = string.match(part.Name, "__PR_(.-)_%d+$")
+		if kind then
+			kinds[kind] = kinds[kind] or {}
+			table.insert(kinds[kind], { part = part, offset = origin:ToObjectSpace(part.CFrame) })
+		end
+	end
+	local made = 0
+	for kind, places in Data.Clones :: any do
+		local parts = kinds[kind]
+		if not parts then
+			warn("[REALITY 2059] Plaza Desvelo: PD_Clones no tiene el clon " .. kind)
+			continue
+		end
+		for index, place in places do
+			local holder = Instance.new("Model")
+			holder.Name = kind .. "_" .. index
+			for _, entry in parts do
+				local copy = entry.part:Clone()
+				copy.CFrame = origin * place * entry.offset
+				paint(copy)
+				if copy:IsA("MeshPart") then
+					pcall(function()
+						copy.RenderFidelity = Enum.RenderFidelity.Automatic
+					end)
+				end
+				copy.Parent = holder
+				made += 1
+			end
+			holder.Parent = target
+		end
+	end
+	for _, part in templates do
+		part:Destroy()
+	end
+	return made
+end
+
 local function boxes(list: { { number } }, name: string, parent: Instance, origin: CFrame, kind: string)
 	for _, b in list do
 		local part = invisible(name, Vector3.new(b[4], b[5], b[6]), origin * CFrame.new(b[1], b[2], b[3]), parent, true)
@@ -228,7 +276,7 @@ function PlazaDesvelo.Build(overwrite: boolean?): Model?
 		existing:Destroy()
 	end
 	if #imports == 0 and not oldVisual then
-		warn("[REALITY 2059] No encuentro los GLB de Plaza Desvelo: impórtalos con File > Import 3D (PD_Suelo, PD_Fachadas, PD_Anuncios, PD_Props, PD_Fondo).")
+		warn("[REALITY 2059] No encuentro los GLB de Plaza Desvelo: impórtalos con File > Import 3D (PD_Suelo, PD_Fachadas, PD_Anuncios, PD_Props, PD_Fondo, PD_Clones).")
 	end
 
 	local model = Instance.new("Model")
@@ -269,7 +317,21 @@ function PlazaDesvelo.Build(overwrite: boolean?): Model?
 		end
 		total += moved
 	end
+	-- cloned props: rebuilt when PD_Clones was imported again, else repainted
+	local templates: { BasePart } = {}
 	for _, part in visual:GetChildren() do
+		if part:IsA("BasePart") and string.match(part.Name, "__PR_.-_%d+$") then
+			table.insert(templates, part)
+		end
+	end
+	if #templates > 0 then
+		local old = visual:FindFirstChild(CLONES)
+		if old then
+			old:Destroy()
+		end
+		buildClones(templates, folder(visual, CLONES), origin)
+	end
+	for _, part in visual:GetDescendants() do
 		if part:IsA("BasePart") then
 			paint(part)
 		end

@@ -58,4 +58,22 @@ PLAZA DESVELO es para otro modo de juego, más rápido y frenético. Por eso es 
   - `Build(true)` con módulos recién copiados: 563 mallas.
   - En Play pasan las 20 suites (PLAZA DESVELO 9/9).
   - Place guardado (versión 205).
+- **Geometría v5 (2026-12-10, place v245):** reglas de FROST//ZERO v5 (`ESTANDARES_MAPAS.md` §4.1, §5 y §9). Copia de las fuentes anteriores en `_antes_v5/`.
+  - **Flotantes:** `build_plaza.py` termina con `scripts/blend_floatcheck.py`. Parte cada malla en islas y exige que todas lleguen al suelo por contactos. Escribe `roblox/_revision/flotantes.json`. Daba 32 grupos sueltos y ahora da `FLOTANTES 0` (44 423 piezas):
+    - los 22 banderines de las puertas colgaban 5 cm bajo su brazo: ahora llevan dos tirantes;
+    - el rótulo CINE LUMEN del vestíbulo estaba 15 cm delante de su pared;
+    - las antenas parabólicas de las azoteas flotaban 7,5 cm sobre su mástil.
+  - **Perfiles:** las 114 cornisas son un prisma con perfil (friso, bocel, gola y goterón; `CORNICE_PROFILE`) en vez de dos cajas. Usa `scripts/mapgeo.py`.
+  - **Props clonados:** balcones (32) y aires acondicionados (25, en dos tipos: `Aire` y `AireSoporte`, con ménsulas) se dibujan una vez, en el origen, con losa con goterón, pasamanos tubular y bases torneadas. Salen en `roblox/PD_Clones.glb`, con sus posiciones en `Data.Clones`. `Build()` los clona a `Visual.Clones`, con un Model por copia y RenderFidelity Automatic. Cada clon se comprueba también por dentro (0 flotantes). La ropa, las plantas y la gente de los balcones siguen en sus acumuladores. La secuencia del RNG no cambia.
+  - **Subidos:**
+    - PD_Clones `84383717917377`;
+    - PD_Anuncios `83651047267420`;
+    - PD_Fachadas `102571238465225` (286 879 → 277 020 triángulos).
+    - Suelo, Props y Fondo no cambiaron.
+  - **Validación:**
+    - `plaza_check.py`: OK.
+    - Renders: `review_renders.py` de cada clon.
+    - Ningún clon entra en un muro (máximo 0,03 studs).
+    - Play: 24 suites, 375/375 (PLAZA DESVELO 10/10, con el caso nuevo de clones).
+  - **Sin texturas PBR** hasta que el usuario lo decida.
 - **Diferencia con el estándar:** la colisión sale de una rejilla de 0,2 m sobre las zonas caminables del trazado (`export_roblox.py`), no de un trazado con roles como en FROST//ZERO.

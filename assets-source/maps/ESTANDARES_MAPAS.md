@@ -104,11 +104,12 @@ Antes de rehacer una versión, respalda la anterior en `_vN/`.
 | Mapa | Estado | Detalle |
 |---|---|---|
 | FROST//ZERO v5 | Cumple (es la referencia) | v4: detalle y texturas PBR. v5: perfiles, props clonados y comprobación de flotantes. Ver `FrostZero/hq/roblox/LEEME_IMPORTAR.md`. |
-| El Aliviadero v8 | Cumple | Revisado y corregido: barandales con colisión desde el suelo, marcas pegadas a su pared, bomba de B reflejada y equipo B en magenta. Su flujo es `work/arena_layout.py`, `make_arena_*`, `hq_build.py` y `make_collision_*`. Ver `ElAliviadero/hq/roblox/LEEME_IMPORTAR.md`. |
-| PLAZA DESVELO | Cumple (salvo el formato, por decisión) | Es para otro modo de juego, más rápido y frenético. Por eso es más pequeña (96 × 64 m, 3 studs/m, una cota), y su tamaño y escala no se tocan. Todo lo demás cumple:<br>• simetría especular, salvo los muebles de los vestíbulos de spawn<br>• comprobador `plaza_check.py`<br>• coherencia<br>• colores de equipo<br>• suite de pruebas.<br>Ver `PlazaDesvelo/README.md`. |
+| El Aliviadero v9 | Cumple, con la geometría v5 | v8: barandales con colisión desde el suelo, marcas pegadas a su pared, bomba de B reflejada y equipo B en magenta. v9: `FLOTANTES 0`, perfiles (vigas en I, cornisas y zócalos de las naves, albardillas, silos y bombas torneados) y props clonados (Pila 12, Poste 6, Silo 4). Su flujo es `work/arena_layout.py`, `make_arena_*`, `hq_build.py` y `make_collision_*`. Ver `ElAliviadero/hq/roblox/LEEME_IMPORTAR.md`. |
+| PLAZA DESVELO | Cumple (salvo el formato, por decisión) | Es para otro modo de juego, más rápido y frenético. Por eso es más pequeña (96 × 64 m, 3 studs/m, una cota), y su tamaño y escala no se tocan. Todo lo demás cumple:<br>• simetría especular, salvo los muebles de los vestíbulos de spawn<br>• comprobador `plaza_check.py`<br>• coherencia<br>• colores de equipo<br>• suite de pruebas<br>• geometría v5: `FLOTANTES 0`, cornisas con perfil y clones (Balcon 32, Aire 12, AireSoporte 13).<br>Sigue sin texturas PBR hasta que el usuario lo decida. Ver `PlazaDesvelo/README.md`. |
 
 ## 9. Pendiente en los demás mapas: geometría v5 (anotado 2026-12-10)
 Lo de FROST//ZERO v5 que falta llevar a los otros mapas. Se hace mapa por mapa y solo cuando el usuario lo pida, como con las texturas.
+**Hecho (2026-12-10):** El Aliviadero v9 y PLAZA DESVELO. Distrito Nexus se borró del juego. Las piezas comunes ya están en `scripts/`: `mapgeo.py` (perfiles y `FloatCheck`, Python puro) y `blend_floatcheck.py` (flotantes por islas de malla, para constructores que no apuntan cada pieza, como el de Plaza). Sube los GLB grandes de uno en uno: en paralelo Open Cloud devolvió "Unknown Error".
 
 **Para todos:**
 1. **Comprobación de flotantes.**
@@ -128,7 +129,6 @@ Lo de FROST//ZERO v5 que falta llevar a los otros mapas. Se hace mapa por mapa y
 **Por mapa:**
 | Mapa | Constructor | Qué hacer |
 |---|---|---|
-| El Aliviadero v8 | `ElAliviadero/hq/hq_build.py`, que lee las mallas de `work/make_arena_*`. La geometría nace en `work/` y no en un acumulador. | **Flotantes:** el registro de piezas va en los `make_arena_*`, donde se crea cada pieza.<br>**Props:** candidatos son lo repetido del canal (barandales, farolas, bolardos, cajas). Hay que contarlos en `work/arena_layout.py`.<br>**Construcción:** `ElAliviadero.luau` necesita `buildProps` y su `Data.Props`. |
-| PLAZA DESVELO | `PlazaDesvelo/build_plaza.py`, con acumuladores (`acc`, `fbox`) y piezas como `ac_unit`, `balcony`, `fire_escape`, `cornice` y `window`. | **Flotantes:** el registro va en `fbox` y `fquad`, y en el acumulador de `build`.<br>**Props:** candidatos claros son las piezas repetidas por fachada (`ac_unit`, `balcony`, `fire_escape`, jardineras, farolas). Ya repiten medidas.<br>**Perfiles:** `cornice` puede pasar a `molding`.<br>**Escala:** su escala es de 3 studs/m, distinta de la de FROST: la tolerancia de 4 cm se queda en metros. |
-| Distrito Nexus | `src/server/Maps/DistritoNexus.luau`: partes de Roblox, sin Blender. | **Flotantes:** se pueden medir en Luau, con una prueba que compruebe que cada parte toca otra o el suelo.<br>**Perfiles y props:** exigen pasarlo antes a la tubería de Blender. Lo decide el usuario. |
+| El Aliviadero v9 | Hecho. | Nada pendiente de geometría v5. Texturas PBR: cuando el usuario lo decida. |
+| PLAZA DESVELO | Hecho. `build_plaza.py` llama a `blend_floatcheck` al final; los clones salen en `PD_Clones.glb` y `Data.Clones` (su `Data.Props` ya eran los mostradores de colisión). | Quedan como candidatos `fire_escape` (5) y las jardineras y farolas. Las 324 ventanas no se clonan: cuestan más instancias de las que ahorran. Texturas PBR: cuando el usuario lo decida. |
 | Nexus Data Vault | `src/server/Maps/NexusDataVault.luau`: *blockout* del modo Táctico, en desarrollo por otra persona. | Nada mientras sea *blockout*. Cuando pase al arte, se hace con esta tubería desde el principio. |

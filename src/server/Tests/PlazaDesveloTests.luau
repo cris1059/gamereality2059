@@ -167,6 +167,27 @@ function PlazaDesveloTests.run(): { passed: number, total: number }
 		end
 	end)
 
+	case("cloned props (v5): on a facade wall, upright, above the street", function()
+		local counts = {}
+		for kind, places in (Data :: any).Clones do
+			counts[kind] = #places
+			for index, place in places do
+				local at = place.Position
+				local name = kind .. " " .. index
+				expect(inside(at, 0) and at.Y >= 9, name .. " inside the map, above the shops")
+				expect(place.UpVector.Y > 0.999, name .. " upright")
+				local near = math.huge
+				for _, w in Data.Walls do
+					local dx = math.max(math.abs(at.X - w[1]) - w[4] / 2, 0)
+					local dz = math.max(math.abs(at.Z - w[3]) - w[6] / 2, 0)
+					near = math.min(near, math.sqrt(dx * dx + dz * dz))
+				end
+				expect(near < 0.5, name .. " against a facade wall")
+			end
+		end
+		expect(counts.Balcon == 32 and (counts.Aire or 0) + (counts.AireSoporte or 0) == 25, "32 balconies, 25 AC units")
+	end)
+
 	-- The built map (only once its models are inserted and Build() has run).
 	local maps = ServerStorage:FindFirstChild("Maps")
 	local built = maps and maps:FindFirstChild("PlazaDesvelo")
@@ -188,6 +209,18 @@ function PlazaDesveloTests.run(): { passed: number, total: number }
 				end
 			end
 			expect(trims.A > 0 and trims.B > 0, "both team trims")
+			local lid = built.Geometry:FindFirstChild("Techo") :: BasePart
+			local origin = CFrame.new(lid.Position - Vector3.new(0, Data.WallHeight + 0.5, 0))
+			local clones = visual:FindFirstChild("Clones")
+			expect(clones ~= nil and #clones:GetChildren() == 57, "57 cloned props in Visual.Clones")
+			for _, holder in (clones :: Instance):GetChildren() do
+				local kind, index = string.match(holder.Name, "^(%a+)_(%d+)$")
+				local place = kind and ((Data :: any).Clones[kind] or {})[tonumber(index)]
+				expect(place ~= nil, holder.Name .. " has a frame in Data.Clones")
+				local centre = (holder :: Model):GetBoundingBox().Position
+				local offset = (origin * place).Position - centre
+				expect(Vector3.new(offset.X, 0, offset.Z).Magnitude < 6, holder.Name .. " at its frame")
+			end
 			expect(#built.Spawns.TeamA:GetChildren() == 5 and #built.Spawns.TeamB:GetChildren() == 5, "spawn pads")
 			expect(built.Objectives:FindFirstChild("CaptureZone") ~= nil, "capture zone")
 		end)

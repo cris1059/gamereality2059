@@ -3,8 +3,10 @@
 # Run inside Blender: exec(open(r"...\build_plaza.py", encoding="utf-8").read())
 # It wipes the scene and rebuilds everything (deterministic seed).
 
-import bpy, json, math, random, os
+import bpy, json, math, random, os, sys
 from mathutils import Vector
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "scripts"))
+import mapgeo as MG   # perfiles comunes a los mapas (ESTANDARES_MAPAS §5)
 
 ROOT = os.path.dirname(os.path.abspath(__file__))   # assets-source/maps/PlazaDesvelo
 G = json.load(open(os.path.join(ROOT, "Bocetos", "04_Geometria_metrica.json"), encoding="utf-8"))
@@ -298,6 +300,12 @@ class Acc:
             self.poly([bot, pts[-1][k1], pts[-1][k]], mn)
             for i in range(rings - 2):
                 self.poly([pts[i][k], pts[i + 1][k], pts[i + 1][k1], pts[i][k1]], mn)
+
+    def mesh(self, vm, mn):
+        """Adds a mapgeo mesh (verts, faces) in metres."""
+        verts, faces = vm
+        for f in faces:
+            self.poly([verts[i] for i in f], mn)
 
     def tris(self):
         return sum(len(f) - 2 for f in self.f)
@@ -709,6 +717,9 @@ build(wet, "Charcos", COLL["Suelo"])
 class Lot:
     pass
 
+L0 = Lot()   # the clones' frame: origin, x along the facade, y out of it
+L0.c, L0.t, L0.n = Vector((0, 0, 0)), Vector((1, 0, 0)), Vector((0, 1, 0))
+
 edges = {}
 DIRS = ((0, 1), (0, -1), (1, 0), (-1, 0))
 for i in range(W):
@@ -866,7 +877,8 @@ def rooftop(x0, y0, x1, y1, h):
             roof.sphere(Vector((x, y, h + mast + 0.06)), 0.08, "Baliza", seg=8, rings=5)
         elif r < 0.75:
             roof.cyl(Vector((x, y, h)), 0.06, 0.8, "Acero", seg=6)
-            roof.sphere(Vector((x, y, h + 1.05)), 0.5, "Acero", seg=14, rings=6, sz=0.35)
+            # the dish sits on its mast (it floated 7.5 cm above it: ESTANDARES_MAPAS §4.1)
+            roof.sphere(Vector((x, y, h + 0.95)), 0.5, "Acero", seg=14, rings=6, sz=0.35)
         elif r < 0.88:
             roof.abox(x - 1.0, y - 1.0, h, x + 1.0, y + 1.0, h + 2.4, "Hormigon")
             roof.abox(x - 1.08, y - 1.08, h + 2.4, x + 1.08, y + 1.08, h + 2.5, "Cornisa")
@@ -973,14 +985,67 @@ def person2(acc, base, facing, shirt, seated=False, scale=1.0):
     acc.sphere(base + Z * (hip + 0.78 * k), 0.12 * k, "Piel", seg=8, rings=5, sz=1.15)
 
 
+# Cornice profile (u out of the wall, v from the top of the lot): frieze, bead and cove, a recessed band
+# for the dentils and the corona's drip edge. Was two stacked boxes (v5 geometry pass).
+CORNICE_PROFILE = [(-0.05, -0.8), (0.2, -0.8), (0.2, -0.64), (0.26, -0.58), (0.26, -0.53), (0.2, -0.5), (0.2, -0.3),
+                   (0.36, -0.3), (0.42, -0.25), (0.42, -0.18), (-0.05, -0.18)]
+
+
 def cornice(l, top):
     L = l.L
-    fbox(fac, l, 0, top - 0.8, 0, L, 0.5, 0.2, "Cornisa")
-    fbox(fac, l, 0, top - 0.3, 0, L, 0.12, 0.42, "Cornisa")
+    fac.mesh(MG.prism(CORNICE_PROFILE, tuple(P(l, -L / 2, top, 0)), tuple(P(l, L / 2, top, 0))), "Cornisa")
     fbox(fac, l, 0, top - 0.18, 0, L, 0.18, 0.3, "Hormigon")
     n = max(1, int(L / 0.34))
     for k in range(n):
         fbox(fac, l, -L / 2 + (k + 0.5) * L / n, top - 0.46, 0, 0.14, 0.16, 0.32, "Cornisa")
+
+
+# ------------------------------------------------------------------ cloned props (v5)
+# A balcony or an AC unit is drawn ONCE, at the origin, in the lot frame of L0 (x along the facade, y out of it,
+# z up), into CLONE_ACC[kind]; every appearance is only a placement (point on the facade, yaw). export_roblox.py
+# writes the copies to PD_Clones.glb and Data.Clones, and PlazaDesvelo.Build() clones them (Roblox shares the mesh).
+CLONE_ACC, CLONES = {}, {}
+
+
+def place_clone(kind, builder, l, s, z):
+    if kind not in CLONE_ACC:
+        CLONE_ACC[kind] = Acc()
+        builder(CLONE_ACC[kind])
+        CLONES[kind] = []
+    p = P(l, s, z, 0)
+    CLONES[kind].append((tuple(p), math.atan2(l.t.y, l.t.x)))
+
+
+def balcony_frame(acc):
+    l = L0
+    # slab with a drip-edge front (profile), its soffit and a tubular handrail
+    acc.mesh(MG.prism([(-0.02, -0.12), (0.95, -0.12), (0.95, -0.03), (0.92, 0.0), (-0.02, 0.0)],
+                      (-0.95, 0, 0.0), (0.95, 0, 0.0), (0, 0, 1)), "Cornisa")
+    fbox(acc, l, 0, -0.2, 0.05, 1.8, 0.08, 0.86, "Hormigon")
+    acc.cyl(P(l, -0.93, 1.0, 0.88), 0.03, 1.86, "Barandilla", seg=10, axis=l.t)
+    fbox(acc, l, 0, 0.18, 0.86, 1.86, 0.04, 0.04, "Barandilla")
+    for b in range(11):
+        acc.cyl(P(l, -0.86 + b * 0.172, 0.0, 0.88), 0.018, 0.98, "Barandilla", seg=6, cap=False)
+    for e in (-0.9, 0.9):
+        fbox(acc, l, e, 0.98, 0.08, 0.06, 0.06, 0.8, "Barandilla")
+        acc.cyl(P(l, e, 0.0, 0.88), 0.03, 1.03, "Barandilla", seg=8)
+        acc.mesh(MG.lathe([(0, 0), (0.05, 0), (0.05, 0.02), (0.035, 0.04), (0, 0.04)], 8, tuple(P(l, e, 0.0, 0.88))), "Barandilla")
+
+
+def ac_frame(acc, brackets):
+    l = L0
+    acc.mesh(MG.prism(MG.chamfer_profile(0.42, 0.5, 0.04), (-0.4, 0.21, 0.25), (0.4, 0.21, 0.25), (0, 0, 1)), "Maquina")
+    for k in range(6):
+        fbox(acc, l, 0.1, 0.06 + k * 0.065, 0.42, 0.45, 0.02, 0.02, "Marco")
+    acc.mesh(MG.lathe([(0, 0), (0.15, 0), (0.15, 0.015), (0.13, 0.02), (0.04, 0.02), (0.04, 0.035), (0, 0.035)], 14,
+                      tuple(P(l, -0.24, 0.25, 0.42)), (0, 1, 0)), "Marco")
+    for k in range(3):
+        a = k * math.tau / 3
+        fbox(acc, l, -0.24 + 0.08 * math.cos(a), 0.25 + 0.08 * math.sin(a), 0.42, 0.04, 0.03, 0.012, "Acero")
+    fbox(acc, l, 0.3, 0.12, 0.42, 0.08, 0.08, 0.02, "Marco")     # service cover
+    if brackets:   # wall brackets under the unit, with a rust run
+        for e in (-0.3, 0.3):
+            fbox(acc, l, e, -0.08, 0, 0.04, 0.08, 0.4, "Oxido")
 
 
 def window(l, s, z0, w, h, st, base):
@@ -1002,24 +1067,15 @@ def window(l, s, z0, w, h, st, base):
 
 
 def ac_unit(l, s, z):
-    fbox(fac, l, s, z, 0, 0.8, 0.5, 0.42, "Maquina")
-    for k in range(6):
-        fbox(fac, l, s + 0.1, z + 0.06 + k * 0.065, 0.42, 0.45, 0.02, 0.02, "Marco")
-    fac.cyl(P(l, s - 0.24, z + 0.25, 0.42), 0.15, 0.015, "Marco", seg=14, axis=l.n)
-    if RNG.random() < 0.5:  # drip stain / bracket
-        fbox(fac, l, s - 0.3, z - 0.08, 0, 0.04, 0.08, 0.4, "Oxido")
-        fbox(fac, l, s + 0.3, z - 0.08, 0, 0.04, 0.08, 0.4, "Oxido")
+    # v5: a cloned prop (two kinds: with and without wall brackets); same RNG draw as before
+    if RNG.random() < 0.5:
+        place_clone("AireSoporte", lambda acc: ac_frame(acc, True), l, s, z)
+    else:
+        place_clone("Aire", lambda acc: ac_frame(acc, False), l, s, z)
 
 
 def balcony(l, s, base):
-    fbox(fac, l, s, base - 0.06, 0, 1.9, 0.12, 0.95, "Cornisa")
-    fbox(fac, l, s, base - 0.14, 0.05, 1.8, 0.08, 0.86, "Hormigon")
-    fbox(fac, l, s, base + 0.98, 0.84, 1.86, 0.06, 0.08, "Barandilla")
-    for b in range(11):
-        fac.cyl(P(l, s - 0.86 + b * 0.172, base + 0.06, 0.88), 0.018, 0.92, "Barandilla", seg=6, cap=False)
-    for e in (-0.9, 0.9):
-        fbox(fac, l, s + e, base + 0.98, 0.08, 0.06, 0.06, 0.8, "Barandilla")
-        fac.cyl(P(l, s + e, base + 0.06, 0.88), 0.03, 0.95, "Barandilla", seg=8)
+    place_clone("Balcon", balcony_frame, l, s, base)   # v5: cloned prop; clothes, plants and people stay here
     if RNG.random() < 0.6:
         for cl in range(RNG.randint(2, 4)):
             cs = s - 0.7 + cl * 0.42 + RNG.uniform(-0.05, 0.05)
@@ -1657,6 +1713,8 @@ def ground_floor(l):
         p0 = P(l, ps, 3.85, 0.0)
         fbox(signs, l, ps, 3.9, 0.0, 0.05, 0.05, 0.85, "Acero")
         fbox(signs, l, ps, 3.25, 0.25, 0.06, 0.6, 0.55, "Letrero_Base")
+        for hd in (0.3, 0.75):   # hangers: the board hung 5 cm under its arm with nothing holding it
+            fbox(signs, l, ps, 3.84, hd, 0.02, 0.07, 0.02, "Acero")
         word = name.split(" ")[0]
         for sd in (1, -1):
             text(word, P(l, ps + sd * 0.04, 3.55, 0.525), l.t * sd, 0.14, nm, COLL["Anuncios"], maxw=0.48,
@@ -1856,7 +1914,8 @@ props.abox(91.15, 29.3, 1.1, 92.6, 34.7, 1.16, "Laton")
 props.abox(92.75, 29.0, 0, 92.98, 35.0, 3.0, "Maquina")  # shuttered stand behind
 for k in range(14):
     props.abox(92.6, 29.1 + k * 0.42, 1.25, 92.75, 29.3 + k * 0.42, 2.8, "Persiana")
-text("CINE LUMEN", Vector((92.95 - 0.1, 32, 3.55)), west, 0.5, "Neon_Cian", COLL["Anuncios"], name="Vestibulo_Rotulo")
+# flat lettering 1 cm off the lobby's east wall (x 93): at 92.85 it hung 15 cm in front of it
+text("CINE LUMEN", Vector((92.99, 32, 3.55)), west, 0.5, "Neon_Cian", COLL["Anuncios"], name="Vestibulo_Rotulo")
 # red sofas: two beside the counter, two against the west wall (two used to stand in the exits)
 for y in (27.2, 36.8):
     y0_, y1_ = (y - 0.45 if y < 30 else y - 0.4), y + 0.4
@@ -1996,6 +2055,20 @@ for r in G["low_1m"]:
 build(dress, "Coberturas_Vestido", COLL["Props"])
 
 build(fac, "Fachadas_Detalle", COLL["Fachadas"])
+# v5: one copy of each cloned prop (collection "Clones", hidden: it sits at the origin) and, for the renders and the
+# .blend, linked copies at every placement ("Clones_Vista", not exported).
+for _name in ("Clones", "Clones_Vista"):
+    _c = bpy.data.collections.new(_name)
+    scene.collection.children.link(_c)
+    COLL[_name] = _c
+COLL["Clones"].hide_render = True   # (not hidden in the viewport: the export needs it evaluated)
+for _kind, _acc in CLONE_ACC.items():
+    _tpl = build(_acc, "PR_" + _kind, COLL["Clones"], {"clon": _kind}, split=False)
+    for _i, (_p, _yaw) in enumerate(CLONES[_kind]):
+        _copy = bpy.data.objects.new("%s_%02d" % (_kind, _i + 1), _tpl.data)
+        _copy.location = _p
+        _copy.rotation_euler = (0, 0, _yaw)
+        COLL["Clones_Vista"].objects.link(_copy)
 build(interior, "Locales_Interior", COLL["Fachadas"])
 build(glass_acc, "Vidrios", COLL["Fachadas"], {"roblox_transparencia": 0.8})
 build(people, "Vida_Personas", COLL["Vida"])
@@ -2153,3 +2226,14 @@ json.dump([list(b) for b in COLLIDE], open(os.path.join(ROOT, "qa_collision_extr
 json.dump(ROOMS, open(os.path.join(ROOT, "qa_rooms.json"), "w"))
 print("lots", len(lots), "runs", len(runs), "eviction posters", eviction_posters)
 print("objects", len(bpy.data.objects))
+
+
+# ------------------------------------------------------------------ v5: nothing floats (ESTANDARES_MAPAS §4.1)
+# Every mesh is split into connected islands; those that do not reach the ground (z 0) through a chain of contacts
+# go to roblox/_revision/flotantes.json. The clones are checked inside their copy and at every placement.
+import blend_floatcheck as BF
+_skip = {"Fondo", "Colisiones", "Juego", "Plantilla", "Camaras", "Iluminacion", "Clones", "Export_Roblox"}
+_obs = [o for c in bpy.data.collections if c.name not in _skip for o in c.objects]
+BF.islands(_obs, seed=lambda lo, hi, ob: lo[2] <= 0.05).run(os.path.join(ROOT, "roblox", "_revision", "flotantes.json"))
+for _kind in CLONE_ACC:
+    BF.islands([bpy.data.objects["PR_" + _kind]], seed=lambda lo, hi, ob: lo[1] <= 0.05).run(title="clon " + _kind)

@@ -49,15 +49,14 @@ scene.collection.children.link(EXP)
 M_TO = Matrix.Scale(S, 4) @ Matrix.Translation(-O)
 
 
-def gather(colls):
-    """All polygons of the visible geometry in these collections, in studs: per material lists of
-    (verts Nx3, faces as list of index arrays)."""
+def gather(colls, objects=None, to=None):
+    """All polygons of the visible geometry in these collections (or these objects), in studs: per material
+    lists of (verts Nx3, faces as list of index arrays). `to` replaces the map frame (the clones: origin)."""
     per = {}
-    for cname in colls:
-        coll = bpy.data.collections.get(cname)
-        if not coll:
-            continue
-        for ob in coll.all_objects:
+    obs = objects if objects is not None else [ob for cname in colls if bpy.data.collections.get(cname)
+                                               for ob in bpy.data.collections[cname].all_objects]
+    if True:
+        for ob in obs:
             if ob.type not in ("MESH", "FONT") or ob.name.startswith(SKIP_OBJ_PREFIX):
                 continue
             ev = ob.evaluated_get(dg)
@@ -65,7 +64,7 @@ def gather(colls):
             if not me or not len(me.polygons):
                 ev.to_mesh_clear()
                 continue
-            mw = M_TO @ ev.matrix_world
+            mw = (to or M_TO) @ ev.matrix_world
             nv = len(me.vertices)
             co = np.empty(nv * 3, dtype=np.float64)
             me.vertices.foreach_get("co", co)
@@ -198,6 +197,40 @@ for fname, colls in FILES.items():
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_materials="NONE",
                               export_apply=True, export_yup=True, export_normals=True)
     report[fname] = (len(objs) - 3, tri_total, round(os.path.getsize(path) / 1e6, 1))
+
+# ---------------------------------------------------------------- v5: cloned props (PD_Clones.glb)
+# One copy of each (build_plaza.py: collection "Clones", objects PR_<Kind>, drawn at the origin in the facade's
+# frame) in studs around the origin; meshes PD__<Material>__PR_<Kind>_<n>. Data.Clones holds every placement.
+clone_lines = []
+clone_coll = bpy.data.collections.get("Clones")
+if clone_coll:
+    objs, n, tri_total = [], 0, 0
+    for tpl in sorted(clone_coll.objects, key=lambda o: o.name):
+        kind = tpl["clon"]
+        per = gather((), [tpl], Matrix.Scale(S, 4))
+        scene_mats |= set(per)
+        for mn in sorted(per):
+            n += 1
+            ob, t = make_object("PD__%s__PR_%s_%d" % (mn, kind, n), per[mn])
+            objs.append(ob)
+            tri_total += t
+            usage[mn] = usage.get(mn, 0) + t
+        places = []
+        for copy in sorted(bpy.data.collections["Clones_Vista"].objects, key=lambda o: o.name):
+            if copy.data == tpl.data:
+                lx, ly, lz = copy.location
+                x, y, z = (lx - O.x) * S, lz * S, -(ly - O.y) * S     # = R() below
+                places.append("CFrame.new(%.2f, %.2f, %.2f) * CFrame.Angles(0, %.4f, 0)" % (x, y, z, copy.rotation_euler.z))
+        clone_lines.append("\t%s = { %s }," % (kind, ", ".join(places)))
+    objs += anchors("PD_Clones")
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in objs:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    path = os.path.join(OUT, "PD_Clones.glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_materials="NONE",
+                              export_apply=True, export_yup=True, export_normals=True)
+    report["PD_Clones"] = (len(objs) - 3, tri_total, round(os.path.getsize(path) / 1e6, 1))
 
 # ---------------------------------------------------------------- data for the game (Luau)
 def R(x, y, z):
@@ -401,6 +434,10 @@ for nm, arr in (("Walls", walls), ("Floors", floors), ("LowCover", low), ("HighC
     for a in arr:
         lines.append("\t" + a + ",")
     lines.append("}")
+lines.append("-- Cloned props (v5): PD_Clones.glb holds one copy of each; Build() clones it to these frames (Visual.Clones).")
+lines.append("Data.Clones = {")
+lines += clone_lines
+lines.append("}")
 lines.append("Data.Spawns = {")
 for team in ("A", "B"):
     pts, face = spawns[team]
