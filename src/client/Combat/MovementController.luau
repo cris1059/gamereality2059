@@ -11,7 +11,8 @@
 -- smoothly (HipHeight eases to its target). Walk speed follows
 -- a priority: slide > crouch > aiming > sprint > walk. Firing or aiming stops
 -- the sprint. The stance is posed by ShooterAnimation (and shared with others
--- through it).
+-- through it). On maps that allow it (ArenaRulesConfig, demo) a second jump in
+-- the air: DoubleJump, with a short ring of light under the feet.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
@@ -19,7 +20,9 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Profiled = require(script.Parent.Parent.Debug.Profiled)
+local DoubleJump = require(script.Parent.DoubleJump)
 local AbilityConfig = require(ReplicatedStorage:WaitForChild("CyberpunkOnline").Config.AbilityConfig)
 
 -- CORREDOR's PULSO (AbilityConfig.adrenaline): from the contact until the
@@ -51,6 +54,37 @@ local SLIDE = table.freeze({
 -- the controls), so it does not pull towards the keys; the keys are read
 -- directly for steering (_inputDirection).
 local CROUCH_DROP = 0.55
+
+-- Ring of light under the feet on the second jump (local only: the others see
+-- the jump itself). Short and soft on purpose.
+local function jumpRing(humanoid: Humanoid)
+	local root = humanoid.RootPart
+	if not root then
+		return
+	end
+	local ring = Instance.new("Part")
+	ring.Name = "DoubleJumpRing"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.CastShadow = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = Color3.fromRGB(120, 230, 255)
+	ring.Transparency = 0.35
+	ring.Size = Vector3.new(0.12, 1.6, 1.6)
+	ring.CFrame = CFrame.new(root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = Workspace
+	local tween = TweenService:Create(ring, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.05, 5.5, 5.5),
+		Transparency = 1,
+	})
+	tween:Play()
+	tween.Completed:Once(function()
+		ring:Destroy()
+	end)
+end
 local HEIGHT_EASE = 16 -- how fast the hips go down / up
 
 function MovementController.new(playerGui: PlayerGui, animation: any, isAiming: () -> boolean)
@@ -102,6 +136,7 @@ function MovementController.new(playerGui: PlayerGui, animation: any, isAiming: 
 		_humanoid = nil :: Humanoid?,
 		_connection = nil :: RBXScriptConnection?,
 		_driveConnection = nil :: RBXScriptConnection?,
+		_doubleJump = DoubleJump.new(jumpRing),
 	}, MovementController)
 end
 
@@ -363,6 +398,7 @@ function MovementController:Enable()
 	self._connection = RunService.Heartbeat:Connect(Profiled("R2059 Movement", function(deltaTime: number)
 		self:_step(deltaTime)
 	end))
+	self._doubleJump:Enable()
 end
 
 function MovementController:Disable()
@@ -371,6 +407,7 @@ function MovementController:Disable()
 	end
 	self._enabled = false
 	self._screen.Enabled = false
+	self._doubleJump:Disable()
 	ContextActionService:UnbindAction(SPRINT_ACTION)
 	ContextActionService:UnbindAction(CROUCH_ACTION)
 	if self._connection then

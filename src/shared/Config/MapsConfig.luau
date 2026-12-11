@@ -48,6 +48,24 @@ local MapsConfig = {
 				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0.4, 0), facing = Vector3.new(0, 0, 1) }),
 			}),
 		}),
+		-- DEMO (2026-12-10): the frantic El Aliviadero, to try next to it. Same
+		-- storm; compact, with the double jump and a deadly spillway
+		-- (ArenaRulesConfig, attributes set by Maps/AliviaderoDesborde).
+		AliviaderoDesborde = table.freeze({
+			id = "aliviadero_desborde",
+			name = "EL ALIVIADERO · DESBORDE",
+			timeOfDay = "day",
+			lighting = "tormenta",
+			weather = "tormenta",
+			mode = "ZONE CONTROL · DEMO",
+			size = "128 × 84",
+			district = "COTA MUERTA · OVERFLOW",
+			description = "DEMO. The spillway is overflowing: take the valve fast. Double jump onto the gate deck, the roofs and the containers; mind the drop, the water kills.",
+			accent = Color3.fromRGB(255, 172, 98),
+			props = table.freeze({
+				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0.4, 0), facing = Vector3.new(0, 0, 1) }),
+			}),
+		}),
 		FrostZero = table.freeze({
 			id = "frost_zero",
 			name = "FROST//ZERO",
@@ -72,7 +90,7 @@ local MapsConfig = {
 			}),
 		}),
 	}),
-	Order = table.freeze({ "PlazaDesvelo", "ElAliviadero", "FrostZero" }),
+	Order = table.freeze({ "PlazaDesvelo", "ElAliviadero", "AliviaderoDesborde", "FrostZero" }),
 	-- Presets: lighting (Lighting properties), atmosphere, and optionally
 	-- bloom (the existing BloomEffect, restored afterwards) and colorCorrection
 	-- (a ColorCorrectionEffect added while the map is played).

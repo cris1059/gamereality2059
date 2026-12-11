@@ -298,6 +298,8 @@ function CombatService:_onFire(player: Player, origin: any, directions: any, sho
 		if targetHumanoid then
 			-- Who hit last gets the kill (MatchService reads it on death).
 			targetHumanoid:SetAttribute("LastAttacker", player.UserId)
+			-- and when (Match/HazardZones: a fall long after the hit is no one's kill)
+			targetHumanoid:SetAttribute("LastAttackedAt", Workspace:GetServerTimeNow())
 			targetHumanoid:TakeDamage(damage)
 			if targetHumanoid.Health <= 0 then
 				killed = true

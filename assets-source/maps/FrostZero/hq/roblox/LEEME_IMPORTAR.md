@@ -17,6 +17,18 @@ Desde la v3 (2026-12-08) tiene simetría especular, como El Aliviadero: la colis
 | `../frost_hq.py` | Escena Blender, render y exportación: `blender -b --factory-startup --python frost_hq.py -- --render` |
 | `../make_frost_data.py` | Genera `src/server/Maps/FrostZeroData.luau` a partir de `../../planos/frost_layout.py`. |
 
+## Assets subidos v5.1 (Model, 2026-12-10) · sin z-fighting
+`frost_hq.py` pasa `scripts/blend_zfight.py` antes de exportar: separa 4 mm las caras coplanares de materiales
+distintos que se solapaban (88 piezas; tapas de cajas Acero/Panel, nieve sobre placas, bajos de neón del hangar).
+Cambian Centro, Glaciar, Hangar, Patios y Props; Terreno, Grieta y Fondo siguen igual.
+| Sector | Asset id |
+|---|---|
+| FZ_Centro | 88728238009265 |
+| FZ_Glaciar | 136669413023034 |
+| FZ_Hangar | 82627031983298 |
+| FZ_Patios | 72553760081654 |
+| FZ_Props | 111046893801724 |
+
 ## Assets subidos v5 (Model, 2026-12-10)
 Solo cambian Patios, Glaciar, Grieta y Centro; Props es nuevo. Terreno, Hangar y Fondo siguen con los ids v4.
 | Sector | Asset id |

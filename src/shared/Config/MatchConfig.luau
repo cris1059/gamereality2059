@@ -27,7 +27,7 @@ local MatchConfig = {
 	-- Maps in rotation (models in ServerStorage.Maps or Workspace.MapWorkshop).
 	-- Missing maps are skipped (Plaza Desvelo exists once its GLBs are imported
 	-- and Maps/PlazaDesvelo.Build() has run).
-	Maps = table.freeze({ "PlazaDesvelo", "ElAliviadero", "FrostZero" }),
+	Maps = table.freeze({ "PlazaDesvelo", "ElAliviadero", "FrostZero", "AliviaderoDesborde" }), -- last: DEMO
 	-- Where match copies of a map are placed (one slot per running match),
 	-- far past the city and the map workshop (z 2500). Slots are 7000 studs
 	-- apart so each map's backdrop (El Aliviadero's hills reach 3036 studs
@@ -57,6 +57,19 @@ local MatchConfig = {
 			table.freeze({ map = "PlazaDesvelo", slot = -2 }),
 			table.freeze({ map = "ElAliviadero", slot = -3 }),
 			table.freeze({ map = "FrostZero", slot = -4 }),
+			-- DEMO El Aliviadero · DESBORDE: free practice (double jump, the
+			-- spillway kills) and real matches of two modes on it for the squad.
+			table.freeze({ map = "AliviaderoDesborde", slot = -6 }),
+			table.freeze({
+				key = "AliviaderoDesborde_Deathmatch", map = "AliviaderoDesborde", gameMode = "team_deathmatch",
+				label = "DUELO · DEMO",
+				description = "Demo frenética: Duelo por Equipos con reaparición, doble salto y caída mortal al rebosadero.",
+			}),
+			table.freeze({
+				key = "AliviaderoDesborde_Control", map = "AliviaderoDesborde", gameMode = "fracture_control",
+				label = "CONTROL · DEMO",
+				description = "Demo frenética: domina la válvula central hasta el 100 %, con doble salto.",
+			}),
 			table.freeze({
 				key = "FrostZero_Hack", map = "FrostZero", slot = -5, variant = "hack",
 				label = "HACK · TEST",

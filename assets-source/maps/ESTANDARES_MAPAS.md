@@ -46,6 +46,14 @@ Antes de rehacer una versión, respalda la anterior en `_vN/`.
    - las paredes del terreno coinciden con el suelo y con la parte de arriba
    - el borde del mapa se une al fondo sin huecos ni escalones abiertos
    - los edificios están cerrados por todos sus lados.
+4. **Nada parpadea (z-fighting, 2026-12-10):**
+   - Dos caras en el mismo plano, mirando al mismo lado y de materiales distintos, parpadean en Roblox.
+     Ejemplo: la tapa de una caja que coincide con la tapa de su banda de acero (FROST, cajas vistas desde arriba).
+   - El build HQ de cada mapa llama a `scripts/blend_zfight.py` (`resolve`) antes de exportar.
+     Ese paso separa 4 mm la pieza más pequeña, hacia fuera, y el build se detiene si queda algún par.
+   - Los props clonados se agrupan por tipo, porque todos están dibujados en el origen.
+   - Lo usan FROST//ZERO (`frost_hq.py`) y El Aliviadero · DESBORDE (`hq_build.py`).
+     Pendiente en El Aliviadero y Plaza Desvelo.
 
 ## 5. Acabado visual
 - **Superficies:**

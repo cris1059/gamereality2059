@@ -32,6 +32,8 @@ from mathutils import Matrix, Vector, geometry, noise
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLANOS = os.path.join(os.path.dirname(HERE), "planos")
 sys.path.insert(0, PLANOS)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "..", "scripts"))   # blend_zfight (común a los mapas)
+import re  # noqa: E402
 import frost_layout as L  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -2360,6 +2362,11 @@ def main():
     build_backdrop(None)
     check_floating()
     made, coll = realize()
+    # v5.1 · Nada parpadea (ESTANDARES_MAPAS §4.3): caras coplanares solapadas de materiales distintos (la tapa de una
+    # caja a ras de su marco, placas a ras de la nieve, neones a ras de las vigas) se separan 4 mm; debe quedar 0.
+    import blend_zfight as ZF
+    assert ZF.resolve([m[0] for m in made if m[1] != "Fondo"],
+                      lambda ob: (re.search(r"__PR_([A-Za-z]+)", ob.name) or [None, ""])[1]) == 0
     tot = {}
     for _, sec, _, t in made:
         tot[sec] = tot.get(sec, 0) + t

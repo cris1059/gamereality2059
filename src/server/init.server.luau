@@ -89,6 +89,7 @@ if RunService:IsStudio() then
 	runStudioTests("Weather", script.Tests.WeatherTests :: ModuleScript)
 	runStudioTests("Abilities", script.Tests.AbilityTests :: ModuleScript)
 	runStudioTests("Admin", script.Tests.AdminTests :: ModuleScript)
+	runStudioTests("DESBORDE (demo)", script.Tests.AliviaderoDesbordeTests :: ModuleScript)
 end
 
 -- "Auto": real DataStores when they answer. Only in Studio without API
@@ -153,6 +154,8 @@ require(script.Maps.ElAliviadero).RepaintBackdrop()
 -- weapon loadouts.
 local matchService = MatchService.new(runtime, freeRoamService, weaponService)
 matchService:Run()
+-- Kill volumes of maps that use them (ArenaRulesConfig.Hazards; demo: El Aliviadero · DESBORDE).
+require(script.Match.HazardZones).new():Start()
 -- MODO ENTRENAMIENTO: a shared practice map with every weapon and dummies.
 local trainingService = TrainingService.new(runtime, freeRoamService, weaponService, combatService, matchService)
 trainingService:Run()
