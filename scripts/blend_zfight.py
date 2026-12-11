@@ -130,6 +130,9 @@ def _islands(objects, data, group):
 
 def resolve(objects, group=lambda ob: "", offset=.004, passes=4, verbose=True):
     """Separa las piezas que pelean por el mismo plano. Devuelve cuántos pares quedan (debe ser 0)."""
+    # matrix_world de los objetos recién creados con ob.location no está al día hasta actualizar la escena: sin esto
+    # se comparan coordenadas locales (pares falsos entre piezas lejanas y pares reales sin ver).
+    __import__("bpy").context.view_layer.update()
     objects = [ob for ob in objects if ob.type == "MESH"]
     moved_total = 0
     for _ in range(passes):

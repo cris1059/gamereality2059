@@ -2,8 +2,10 @@
 
 -- Double jump (demo, ArenaRulesConfig.DoubleJump): a second jump in the air,
 -- once per air time, on a NEW jump press (JumpRequest repeats while the key is
--- held, so a press needs a short gap). Only inside a placed match map whose
--- model has DoubleJump = true (Workspace.Matches/<map>, its Bounds.PlayArea).
+-- held, so a press needs a short gap). Only for the classes in
+-- ArenaRulesConfig.DoubleJump.classes (the character's ClassId: CORREDOR) and
+-- only inside a placed match map whose model has DoubleJump = true
+-- (Workspace.Matches/<map>, its Bounds.PlayArea).
 -- Uses the Humanoid's own jump (ChangeState(Jumping)), so it works with the
 -- current movement stack (sprint, slide, crouch) and on touch / gamepad too.
 -- `onJump` (optional) gets the humanoid after each second jump (effects).
@@ -36,6 +38,11 @@ export type DoubleJump = typeof(setmetatable(
 	},
 	DoubleJump
 ))
+
+-- Whether a character of class `classId` has the double jump.
+function DoubleJump.hasClass(classId: any): boolean
+	return type(classId) == "string" and table.find(RULE.classes, classId) ~= nil
+end
 
 -- Whether `position` is inside a placed match map that allows the double jump.
 function DoubleJump.allowedAt(position: Vector3): boolean
@@ -107,6 +114,9 @@ function DoubleJump._request(self: DoubleJump)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not humanoid or not root or not root:IsA("BasePart") or humanoid.Health <= 0 then
+		return
+	end
+	if not DoubleJump.hasClass((character :: Model):GetAttribute("ClassId")) then
 		return
 	end
 	if not AIR[humanoid:GetState()] or not DoubleJump.allowedAt(root.Position) then

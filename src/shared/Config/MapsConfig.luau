@@ -48,8 +48,8 @@ local MapsConfig = {
 				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0.4, 0), facing = Vector3.new(0, 0, 1) }),
 			}),
 		}),
-		-- DEMO (2026-12-10): the frantic El Aliviadero, to try next to it. Same
-		-- storm; compact, with the double jump and a deadly spillway
+		-- DEMO (v2, 2026-12-11): El Aliviadero with more structures, height
+		-- changes, double-jump shortcuts (CORREDOR) and deadly pits all over
 		-- (ArenaRulesConfig, attributes set by Maps/AliviaderoDesborde).
 		AliviaderoDesborde = table.freeze({
 			id = "aliviadero_desborde",
@@ -58,9 +58,9 @@ local MapsConfig = {
 			lighting = "tormenta",
 			weather = "tormenta",
 			mode = "ZONE CONTROL · DEMO",
-			size = "128 × 84",
+			size = "192 × 120",
 			district = "COTA MUERTA · OVERFLOW",
-			description = "DEMO. The spillway is overflowing: take the valve fast. Double jump onto the gate deck, the roofs and the containers; mind the drop, the water kills.",
+			description = "DEMO. The works are flooding: open wells and sinkholes all over the yard, the gallery and the canal. Stairs for everyone; a CORREDOR double jumps the shortcuts.",
 			accent = Color3.fromRGB(255, 172, 98),
 			props = table.freeze({
 				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0.4, 0), facing = Vector3.new(0, 0, 1) }),

@@ -56,7 +56,7 @@ local MATS = {
 	Neon_Violeta = { material = Enum.Material.Neon, color = Color3.fromHex("B39AC8"), neon = true },
 }
 
-local SECTORS = { "ObraCivil", "Patio", "Galeria", "Rebosadero", "Spawns", "PuntoCentral" }
+local SECTORS = { "ObraCivil", "Patio", "GaleriaNorte", "CanalDePurga", "SpawnA", "SpawnB", "PuntoCentral", "Compuertas" }
 
 local recording = ChangeHistoryService:TryBeginRecording("Montar El Aliviadero HQ")
 local root = workspace:FindFirstChild("ElAliviadero_HQ") or Instance.new("Model")

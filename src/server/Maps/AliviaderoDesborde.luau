@@ -1,10 +1,11 @@
 --!strict
 
--- EL ALIVIADERO · DESBORDE — DEMO (2026-12-10). The frantic version of El
--- Aliviadero, to try next to it before deciding which one stays:
--- 128 x 84 m (El Aliviadero: 192 x 120), dense cover in three heights made for
--- the double jump, a gate deck at +3 m, and the spillway (el rebosadero) to
--- the south: falling in kills. Modelled in Blender
+-- EL ALIVIADERO · DESBORDE — DEMO v2 (2026-12-11). El Aliviadero (192 x 120 m,
+-- same routes) with more structures, height changes everyone reaches by
+-- stairs, double-jump shortcuts for the CORREDOR class (a 5 m gap in the
+-- gallery, container stacks up to it, roofs, ledges out of the canal) and ten
+-- deadly pits spread over the map (gallery, yard wells, gate chambers, canal
+-- sinkholes), to try next to El Aliviadero. Modelled in Blender
 -- (assets-source/maps/AliviaderoDesborde, same pipeline and textures as El
 -- Aliviadero). The model carries the demo's arena rules
 -- (ArenaRulesConfig): DoubleJump = true (client Combat/DoubleJump) and
@@ -37,7 +38,7 @@ local NAME = "AliviaderoDesborde"
 local ORIGIN = Vector3.new(0, 40, 4600)
 -- Anchor markers exported with every GLB: origin, 30 studs east, 30 north.
 local ANCHOR_SPAN = 30
-local SECTORS = { "ObraCivil", "Patio", "Galeria", "Rebosadero", "Spawns", "PuntoCentral" }
+local SECTORS = { "ObraCivil", "Patio", "GaleriaNorte", "CanalDePurga", "SpawnA", "SpawnB", "PuntoCentral", "Compuertas" }
 -- The backdrop is borrowed from El Aliviadero's built template.
 local BACKDROP_SOURCE = "ElAliviadero"
 -- The backdrop past the walls (hq/fondo_build.py: dam, plants, river, hills):
@@ -357,6 +358,14 @@ function AliviaderoDesborde.Build(overwrite: boolean?): Model?
 		end
 		total += moved
 	end
+	if #imports == #SECTORS then
+		-- a full import: drop sectors of an older layout (demo v1: Galeria, Rebosadero, Spawns)
+		for _, sector in visual:GetChildren() do
+			if sector.Name ~= PROPS and sector.Name ~= BACKDROP and not table.find(SECTORS, sector.Name) then
+				sector:Destroy()
+			end
+		end
+	end
 	local propsTemplate = Workspace:FindFirstChild("AD_" .. PROPS)
 	if propsTemplate then
 		local old = visual:FindFirstChild(PROPS)
@@ -468,8 +477,7 @@ function AliviaderoDesborde.Build(overwrite: boolean?): Model?
 	end
 
 	-- MODO ENTRENAMIENTO spots (invisible), in the plan's metres (x east, y
-	-- north), all in team A's half: the weapons in the north-west yard under the
-	-- deck ramp, dummies east of them, the pads by the spawn's two doors.
+	-- north): El Aliviadero's, all in team A's yard out of the routes.
 	local spm = Data.StudsPerMetre
 	local function plan(x: number, y: number): Vector3
 		return origin.Position + Vector3.new(x * spm, 0, -y * spm)
@@ -483,16 +491,16 @@ function AliviaderoDesborde.Build(overwrite: boolean?): Model?
 	for row = 0, 9 do
 		for column = 0, 2 do
 			n += 1
-			spot(weaponSpots, string.format("Arma%02d", n), plan(-47 + column * 1.5, 13.8 + row * 1.4), Vector3.new(1, 0, 0))
+			spot(weaponSpots, string.format("Arma%02d", n), plan(-73 + column * 1.5, -6.3 + row * 1.4), Vector3.new(0, 0, 1))
 		end
 	end
 	local dummySpots = folder(model, "DummySpawns")
-	for k, y in { 14, 17, 20, 23, 26 } do
-		spot(dummySpots, "Maniqui" .. k, plan(-24, y), Vector3.new(-1, 0, 0))
+	for k, y in { -6, -3, 0, 3, 6 } do
+		spot(dummySpots, "Maniqui" .. k, plan(-58, y), Vector3.new(-1, 0, 0))
 	end
 	local zoneSpots = folder(model, "PracticeZoneSpots")
-	spot(zoneSpots, "ZonaDano", plan(-54, 22), Vector3.new(1, 0, 0))
-	spot(zoneSpots, "EstacionMedica", plan(-55, -20), Vector3.new(1, 0, 0))
+	spot(zoneSpots, "ZonaDano", plan(-80, 26), Vector3.new(1, 0, 0))
+	spot(zoneSpots, "EstacionMedica", plan(-68, -15), Vector3.new(1, 0, 0))
 
 	local lights = folder(model, "Lights")
 	for _, l in Data.Lights :: { any } do

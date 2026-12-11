@@ -265,7 +265,13 @@ for (si, k, kind), polys in sorted(buckets.items(), key=lambda kv: (kv[0][0], kv
 
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "..", "scripts"))
 import blend_zfight as ZF
-assert ZF.resolve([m[0] for m in made], lambda ob: (re.search(r"__PR_([A-Za-z]+)", ob.name) or [None, ""])[1]) == 0
+bpy.context.view_layer.update()   # the new objects' matrix_world (they were placed with ob.location)
+_zg = lambda ob: (re.search(r"__PR_([A-Za-z]+)", ob.name) or [None, ""])[1]
+if ZF.resolve([m[0] for m in made], _zg, passes=8):
+    for fa, fb, ax, sgn in ZF.find([m[0] for m in made], _zg)[0][:16]:
+        oa, ob_ = [m[0] for m in made if m[0].type == "MESH"][fa[0]], [m[0] for m in made if m[0].type == "MESH"][fb[0]]
+        print("ZFIGHT_PAR", oa.name, ob_.name, ax, sgn, tuple(round(v, 2) for v in oa.matrix_world @ oa.data.polygons[fa[1]].center))
+    raise SystemExit("quedan caras coplanares")
 scene["Versión"] = "HQ: PBR 1024 px, mallas de un material, UV en metros"
 txt = bpy.data.texts.get("El Aliviadero · orientación") or bpy.data.texts.new("El Aliviadero · orientación")
 txt.write("\nVERSIÓN HQ\nCada objeto AD__<Material>__<sector><n> tiene un solo material y como máximo %d triángulos.\n"

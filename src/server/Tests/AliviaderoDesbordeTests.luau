@@ -1,8 +1,9 @@
 --!strict
 
--- El Aliviadero · DESBORDE (demo): its generated data, the arena rules it
--- turns on (double jump, kill volumes: Match/HazardZones, client
--- Combat/DoubleJump) and how the game offers it.
+-- El Aliviadero · DESBORDE (demo v2): its generated data (El Aliviadero's size,
+-- pits all over, double-jump shortcuts with a way round on foot), the arena
+-- rules it turns on (double jump for the CORREDOR class, kill volumes:
+-- Match/HazardZones, client Combat/DoubleJump) and how the game offers it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
@@ -36,47 +37,78 @@ function Tests.run(): { passed: number, total: number }
 	end
 	local spm = Data.StudsPerMetre
 
-	case("compact: 128 x 84 m, five spawns a side close to the point", function()
-		expect(math.abs(Data.Footprint.X - 128 * spm) < 0.01 and math.abs(Data.Footprint.Z - 84 * spm) < 0.01, "footprint")
+	-- the highest collidable top over the plan point (x east, y north, metres), or nil
+	local function topAt(x: number, y: number): number?
+		local best: number? = nil
+		local at = Vector3.new(x * spm, 0, -y * spm)
+		for _, solid in Data.Solids do
+			local cf, size = solid.cframe, solid.size
+			local flat = CFrame.new(cf.Position.X, 0, cf.Position.Z) * cf.Rotation
+			local o = flat:PointToObjectSpace(at)
+			if math.abs(o.X) <= size.X / 2 and math.abs(o.Z) <= size.Z / 2 and math.abs(cf.UpVector.Y) > 0.99 then
+				local top = (cf.Position.Y + size.Y / 2) / spm
+				if not best or top > (best :: number) then
+					best = top
+				end
+			end
+		end
+		return best
+	end
+	local function near(value: number?, target: number, tolerance: number): boolean
+		return value ~= nil and math.abs((value :: number) - target) <= tolerance
+	end
+
+	case("El Aliviadero's size: 192 x 120 m, five spawns a side", function()
+		expect(math.abs(Data.Footprint.X - 192 * spm) < 0.01 and math.abs(Data.Footprint.Z - 120 * spm) < 0.01, "footprint")
 		for _, team in { "A", "B" } do
 			local info = Data.Spawns[team]
 			expect(#info.points == 5, "five spawns " .. team)
 			for _, p in info.points do
 				local d = Vector3.new(p[1], 0, p[3]).Magnitude / spm
-				expect(d > 50 and d < 62, "spawn " .. d .. " m from the point")
+				expect(d > 75 and d < 95, "spawn " .. d .. " m from the point")
 			end
 		end
 		expect(math.abs(Data.Capture.radius - 9 * spm) < 0.01, "capture radius 9 m")
-		expect(#Data.Solids == 183 and #Data.Ring == 48, "183 solids, 48 ring segments")
+		expect(#Data.Solids == 422 and #Data.Ring == 48, "422 solids, 48 ring segments")
 	end)
 
-	case("the spillway kill volume: across the map, below the rims", function()
-		expect(#Data.Hazards == 1, "one kill volume")
-		local h = Data.Hazards[1]
-		local top = h.cframe.Y + h.size.Y / 2
-		expect(top < -1.5 * spm and top > -3 * spm, "its top 1.5-3 m under the floor")
-		expect(h.size.X >= Data.Footprint.X - 0.01, "spans the whole width")
-		expect(h.cframe.Z > 0, "to the south (+Z)")
-		for _, team in { "A", "B" } do
-			for _, p in Data.Spawns[team].points do
-				local spawn = Vector3.new(p[1], 3, p[3])
-				expect(math.abs(spawn.Z - h.cframe.Z) > h.size.Z / 2, "no spawn over the spillway")
+	case("deadly pits spread over the whole map, none under a spawn", function()
+		expect(#Data.Hazards == 10, "ten kill volumes")
+		local west, east, north, south = 0, 0, 0, 0
+		for _, h in Data.Hazards do
+			local top = h.cframe.Y + h.size.Y / 2
+			expect(top <= -1.9 * spm, h.name .. ": its top 2 m under the rim or lower")
+			west += if h.cframe.X < 0 then 1 else 0
+			east += if h.cframe.X > 0 then 1 else 0
+			north += if h.cframe.Z < -20 * spm then 1 else 0
+			south += if h.cframe.Z > 20 * spm then 1 else 0
+			expect((topAt(h.cframe.X / spm, -h.cframe.Z / spm) or -99) < -10, h.name .. ": open over its centre")
+			for _, team in { "A", "B" } do
+				for _, p in Data.Spawns[team].points do
+					local o = h.cframe:PointToObjectSpace(Vector3.new(p[1], h.cframe.Y, p[3]))
+					expect(math.abs(o.X) > h.size.X / 2 + 10 or math.abs(o.Z) > h.size.Z / 2 + 10, "a spawn 3 m+ from " .. h.name)
+				end
 			end
 		end
+		expect(west == 5 and east == 5 and north >= 4 and south >= 4, "both sides, north and south")
 	end)
 
-	case("heights made for the double jump", function()
+	case("double-jump shortcuts, each with a way round on foot", function()
 		expect(ArenaRules.DoubleJump.velocityShare == 1, "the second jump is a full jump")
-		-- JumpPower 50, gravity 196.2: 6.37 studs a jump, 12.74 with the second one
-		local reach = 2 * (50 ^ 2 / (2 * 196.2))
-		local deckTop = false
-		for _, solid in Data.Solids do
-			local top = solid.cframe.Y + solid.size.Y / 2
-			if math.abs(top - 3 * spm) < 0.05 and solid.size.X > 80 * spm then
-				deckTop = true
-			end
+		for _, s in { -1, 1 } do
+			-- the gallery deck (+6) has a 5 m gap over a pit; the back catwalk goes round it
+			expect(near(topAt(s * 41.5, 35), 6, 0.05) and near(topAt(s * 51.5, 35), 6, 0.05), "deck both sides of the gap")
+			expect((topAt(s * 46.5, 35) or -99) < -10, "the gap is open")
+			expect(near(topAt(s * 46.5, 41.2), 6, 0.05), "the back catwalk crosses it")
+			-- container (2.66) under the loading gap: 3.34 m to the deck, a double jump; a 1.2 m step up to it
+			local container = topAt(s * 31, 27.5)
+			expect(near(container, 2.66, 0.08), "container stack under the loading gap")
+			expect(6 - (container :: number) < 3.6 and 6 - (container :: number) > 2.4, "a double jump to the deck, not one")
+			expect(near(topAt(s * 35.2, 27.5), 1.2, 0.05), "the step to the container")
+			-- pump platform (+3) with stairs; canal ledges 2.4 m over the bed, 1.6 under the yard
+			expect(near(topAt(s * 53, -9), 3, 0.05), "pump platform at +3 m")
+			expect(near(topAt(s * 36.5, -21), -1.6, 0.05), "canal service ledge")
 		end
-		expect(deckTop and 3 * spm < reach - 1.5, "the gate deck (+3 m) is one double jump up")
 		expect(Data.LidHeight > 10 * spm, "the lid over the highest wall")
 	end)
 
@@ -121,7 +153,7 @@ function Tests.run(): { passed: number, total: number }
 		dummy:Destroy()
 	end)
 
-	case("DoubleJump: allowed only inside a map with DoubleJump = true", function()
+	case("DoubleJump: only the CORREDOR class, only inside a map with DoubleJump = true", function()
 		local scripts = StarterPlayer:FindFirstChild("StarterPlayerScripts")
 		local client = scripts and scripts:FindFirstChild("CyberpunkOnlineClient")
 		local module = client and client:FindFirstChild("Combat") and (client :: any).Combat:FindFirstChild("DoubleJump")
@@ -156,6 +188,7 @@ function Tests.run(): { passed: number, total: number }
 			(matches :: Instance):Destroy()
 		end
 		expect(not off and on and not outside, "gated by the attribute and the play area")
+		expect(DoubleJump.hasClass("runner") and not DoubleJump.hasClass("enforcer") and not DoubleJump.hasClass(nil), "only CORREDOR")
 	end)
 
 	case("offered: picker, training card, two demo match cards, rotation", function()
