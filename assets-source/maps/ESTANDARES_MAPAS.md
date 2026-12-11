@@ -56,11 +56,12 @@ Antes de rehacer una versión, respalda la anterior en `_vN/`.
    - Lo usan FROST//ZERO (`frost_hq.py`) y El Aliviadero · DESBORDE (`hq_build.py`).
      Pendiente en El Aliviadero y Plaza Desvelo.
 5. **Nadie se sale del mapa ni sube por encima del juego (2026-12-11):**
-   - Encadenando saltos, ningún jugador debe pisar un muro perimetral ni nada más alto que la cota de juego más alta (en DESBORDE, el tablero de la galería a +6 m).
+   - Encadenando saltos, ningún jugador debe pisar un muro perimetral ni salir del mapa.
      Lo encontró el usuario con el doble salto: barandas → armarios → cámara de válvulas → compuertas → muro de 12 m, y el muro sur de 6.8 m.
    - Se comprueba con `python scripts/map_reach.py <carpeta work> 4.1`: análisis de alcance sobre la colisión (subir ≤ 3.9 m dentro de 6.2 m; con el doble salto pulsado en la cima, 4.1 m).
-   - Lo que quede por encima lleva una **tapa invisible hasta la tapa del mapa**: para cuerpos, no disparos (`Combat/ShotPassThrough`).
-   - En DESBORDE las genera `arena_layout.py` (`BLOCKERS`) y llegan como `Data.Blockers`; su prueba comprueba que no queda ninguna cima ancha sin tapa.
+   - Los muros perimetrales llevan una **tapa invisible hasta el techo del mapa**, solapada con él. Paran cuerpos, no disparos (`Combat/ShotPassThrough`).
+   - **Solo en el borde:** tapar también las cimas interiores resultó demasiado agresivo (usuario, 2026-12-11). Por dentro se puede subir.
+   - En DESBORDE las genera `arena_layout.py` (`BLOCKERS`) y llegan como `Data.Blockers`; su prueba comprueba que cada muro del borde tiene tapa y que no hay tapas dentro.
    - Pendiente en los demás mapas si reciben el doble salto.
 
 ## 5. Acabado visual

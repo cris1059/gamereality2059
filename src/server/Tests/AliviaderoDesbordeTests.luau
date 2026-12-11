@@ -2,7 +2,7 @@
 
 -- El Aliviadero · DESBORDE (demo v2.1): its generated data (El Aliviadero's
 -- size, pits on the routes, the valve's moat, double-jump shortcuts with a way
--- round on foot, caps so nobody climbs out), the arena
+-- round on foot, caps on the perimeter so nobody climbs out), the arena
 -- rules it turns on (double jump for the CORREDOR class, kill volumes:
 -- Match/HazardZones, client Combat/DoubleJump) and how the game offers it.
 
@@ -106,29 +106,30 @@ function Tests.run(): { passed: number, total: number }
 		end
 	end)
 
-	case("nobody climbs out: every wide top above the deck is capped to the lid", function()
+	case("nobody climbs out: the perimeter walls are capped to the lid, nothing else", function()
 		local blockers = (Data :: any).Blockers
-		expect(#blockers >= 50, "the caps")
+		local halfX, halfZ = Data.Footprint.X / 2, Data.Footprint.Z / 2
+		expect(#blockers == 4, "one cap per perimeter wall")
 		for _, b in blockers do
-			expect(b.cframe.Y + b.size.Y / 2 >= 17.9 * spm, "a cap reaches the lid")
+			expect(b.cframe.Y + b.size.Y / 2 >= Data.LidHeight, "a cap meets the lid")
+			expect(math.abs(b.cframe.X) > halfX - 2 * spm or math.abs(b.cframe.Z) > halfZ - 2 * spm, "only on the edge")
 		end
-		local uncapped = 0
+		local walls = 0
 		for _, solid in Data.Solids do
 			local top = solid.cframe.Y + solid.size.Y / 2
-			if top > 6.35 * spm and math.min(solid.size.X, solid.size.Z) >= 0.3 * spm and math.abs(solid.cframe.UpVector.Y) > 0.99 then
-				local above = Vector3.new(solid.cframe.X, top + 0.3 * spm, solid.cframe.Z) -- the gates reach 17.4 m: caps end at 18
+			local edge = math.abs(solid.cframe.X) > halfX - 1.5 * spm or math.abs(solid.cframe.Z) > halfZ - 1.5 * spm
+			if edge and top > 6 * spm and math.abs(solid.cframe.UpVector.Y) > 0.99 then
+				walls += 1
+				local above = Vector3.new(solid.cframe.X, top + 0.3 * spm, solid.cframe.Z)
 				local covered = false
 				for _, b in blockers do
 					local o = b.cframe:PointToObjectSpace(above)
-					if math.abs(o.X) <= b.size.X / 2 and math.abs(o.Y) <= b.size.Y / 2 and math.abs(o.Z) <= b.size.Z / 2 then
-						covered = true
-						break
-					end
+					covered = covered or (math.abs(o.X) <= b.size.X / 2 and math.abs(o.Y) <= b.size.Y / 2 and math.abs(o.Z) <= b.size.Z / 2)
 				end
-				uncapped += if covered then 0 else 1
+				expect(covered, "a perimeter wall top without a cap")
 			end
 		end
-		expect(uncapped == 0, uncapped .. " tops above the deck without a cap")
+		expect(walls >= 4, "the perimeter walls")
 	end)
 
 	case("double-jump shortcuts, each with a way round on foot", function()

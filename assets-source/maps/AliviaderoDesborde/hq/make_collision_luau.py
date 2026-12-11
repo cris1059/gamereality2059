@@ -173,8 +173,8 @@ for h in A.HAZARDS:
     c = (h["center"][0] * A.STUD, h["center"][2] * A.STUD, -h["center"][1] * A.STUD)
     HZ.append("\t{ name = \"%s\", cframe = CFrame.new(%s), size = Vector3.new(%s) }," % (h["name"], ", ".join(num(v) for v in c), ", ".join(num(v * A.STUD) for v in (h["size"][0], h["size"][2], h["size"][1]))))
 HZ.append("}")
-HZ += ["-- Caps up to the lid over every top above the gallery deck (v2.1): nobody climbs out. They stop bodies, not",
-       "-- shots (Combat/ShotPassThrough).", "Data.Blockers = {"]
+HZ += ["-- Caps over the perimeter walls up to the lid (v2.2): nobody stands on the edge or climbs out. They stop",
+       "-- bodies, not shots (Combat/ShotPassThrough).", "Data.Blockers = {"]
 for b in A.BLOCKERS:
     (x, y, z), (dx, dy, dz), B = b["p"], b["d"], b["basis"]
     yaw = math.atan2(B[0][1], B[0][0])

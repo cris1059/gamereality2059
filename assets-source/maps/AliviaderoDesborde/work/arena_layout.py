@@ -655,21 +655,19 @@ for s in (-1,1):
 
 
 # ───────────── v2.1 · nobody climbs out (ESTANDARES_MAPAS §4.5): chaining double jumps (railings 7.1 -> cabinets 9.1
-# -> valve chamber 10.6 -> gates 14-16) reached the perimeter walls. Every collidable top above the gallery deck
-# (6.3 m), railings aside, gets an invisible cap up to the lid: it stops bodies, not shots (CanQuery off, Build).
-# Highest place to stand: the gallery deck and its railings (6-7.1 m). work/../hq/make_collision_luau -> Data.Blockers.
-CAP_ABOVE, CAP_TOP = 6.3, 18.0
+# -> valve chamber 10.6 -> gates 14-16) reached the perimeter walls. v2.2: only the perimeter walls get an invisible
+# cap up to the lid (the user found caps over everything too aggressive): inside you may climb, you can never stand
+# on the edge or leave. They stop bodies, not shots (ShotPassThrough, Build). make_collision_luau -> Data.Blockers.
+CAP_TOP = 18.0
 BLOCKERS = []
 for p in PARTS:
     (cx, cy, cz), d, B = p['p'], p['d'], p['basis']
-    if not p['collide'] or p['kind'] == 'mesh' or p['asset'].startswith("Baranda"):
+    if not p['collide'] or p['kind'] == 'mesh' or not p['asset'].startswith("Cerramiento"):
         continue
     up = [j for j in range(3) if abs(B[j][2]) > .999]      # the box's vertical axis, whichever it is
     if not up:
         continue
     a, b = [j for j in range(3) if j != up[0]]
     top = cz + d[up[0]] / 2
-    if top <= CAP_ABOVE:
-        continue
     BLOCKERS.append(dict(name=p['asset'], p=(cx, cy, (top + CAP_TOP) / 2), d=(d[a] + .1, d[b] + .1, CAP_TOP - top),
                          basis=(B[a], B[b], (0, 0, 1))))

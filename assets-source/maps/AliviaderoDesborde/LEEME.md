@@ -1,4 +1,4 @@
-# EL ALIVIADERO · DESBORDE — demo v2.1 (2026-12-11)
+# EL ALIVIADERO · DESBORDE — demo v2.2 (2026-12-11)
 
 Esta es la versión frenética de El Aliviadero: un mapa aparte, para probarlo junto al original y decidir con cuál nos quedamos.
 La v2 recupera el tamaño y las rutas de El Aliviadero (192 × 120 m) y le añade estructuras, cambios de altura, atajos de doble salto y pozos mortales repartidos por todo el mapa.
@@ -42,12 +42,14 @@ Todo lo añadido está marcado `DESBORDE` en `work/arena_layout.py`.
   - **Sumidero central del canal:** entre las dos rampas de salida, con una viga de 0.6 m en medio.
   - **Pozo de la galería:** bajo el hueco del tablero. Se rodea por la pasarela trasera.
 
-## Nadie se sale del mapa (v2.1)
+## Nadie se sale del mapa (v2.1 → v2.2)
 - Encadenando dobles saltos se llegaba a lo alto del muro perimetral (12 m) y del muro sur (6.8 m). El camino era barandas → armarios → cámara de válvulas → compuertas.
-- Ahora toda cima por encima del tablero de la galería (6.3 m), salvo las barandas, lleva una **tapa invisible hasta la tapa del mapa**. Son 61 (`BLOCKERS` → `Data.Blockers`).
-- Las tapas paran a los jugadores, no los disparos (`Combat/ShotPassThrough`).
-- Lo más alto que se pisa es el tablero de la galería y sus barandas (6–7.1 m).
-- Comprobado con un análisis de alcance (subir 4.1 m dentro de 6.2 m, encadenado) y con la prueba de la suite.
+- v2.1 tapaba toda cima por encima del tablero. Era demasiado agresivo.
+- **v2.2:** solo los 4 muros perimetrales llevan una **tapa invisible hasta el techo del mapa** (`BLOCKERS` → `Data.Blockers`).
+  - Dentro del mapa se puede subir a armarios, compuertas o techos con el doble salto.
+  - Nunca se puede pisar el borde ni salir.
+  - Las tapas del borde llegan a 18 m y se solapan con el techo invisible (17.9 m), así que no queda rendija.
+  - Paran a los jugadores, no los disparos (`Combat/ShotPassThrough`).
 
 ## Cómo probarla
 - Selector de mapas → **EL ALIVIADERO · DESBORDE**. Hay entrenamiento libre y dos partidas reales para el escuadrón: **DUELO · DEMO** y **CONTROL · DEMO**.

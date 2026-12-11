@@ -440,8 +440,8 @@ function AliviaderoDesborde.Build(overwrite: boolean?): Model?
 		end
 	end
 
-	-- Caps up to the lid over every top above the gallery deck: chained double
-	-- jumps reached the perimeter walls. They stop bodies, never shots.
+	-- Caps over the perimeter walls up to the lid: chained double jumps reached
+	-- them. Only on the edge (inside you may climb). Bodies, never shots.
 	for _, b in (Data :: any).Blockers do
 		local part = invisible("Tapa", b.size, origin * b.cframe, geometry, true)
 		part.CanQuery = false
