@@ -16,6 +16,7 @@ local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
 local RemoteNames = require(root.Network.RemoteNames)
 local MatchConfig = require(root.Config.MatchConfig)
 local CombatHUD = require(script.Parent.Parent.HUD.CombatHUD)
+local ClipPlayer = require(script.Parent.Parent.Combat.ClipPlayer)
 
 local MatchController = {}
 MatchController.__index = MatchController
@@ -178,6 +179,7 @@ function MatchController.new(playerGui: PlayerGui, onEnter: (string, any) -> (),
 		_onEnter = onEnter,
 		_onExit = onExit,
 		_state = nil :: any,
+		_celebrated = nil :: any, -- match id of the last victory celebrated (ClipPlayer)
 		_inMatch = false,
 		_leaveRemote = nil :: RemoteEvent?,
 		_leaveStarted = nil :: number?,
@@ -214,6 +216,11 @@ function MatchController:_showResults(view)
 		else "DEFEAT"
 	self._resultTitle.Text = title
 	self._resultTitle.TextColor3 = if result.winner == mine then teamColor(mine) else TEXT
+	-- Won: the character celebrates (AnimationConfig.Clips.Victory), once a match.
+	if result.winner == mine and mine ~= nil and self._celebrated ~= view.id then
+		self._celebrated = view.id
+		ClipPlayer.play("Victory")
+	end
 	self._resultScore.Text = if type(result.hackedBy) == "string"
 		then string.format("CONSOLE HACKED BY %s  ·  %s", string.upper(result.hackedBy), teamName(result.winner))
 		else string.format("%s  %d  —  %d  %s", teamName("A"), view.score.A, view.score.B, teamName("B"))

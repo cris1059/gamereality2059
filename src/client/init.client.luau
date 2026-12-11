@@ -29,6 +29,7 @@ local PerfOverlay = require(script.Debug.PerfOverlay)
 local AdminPanel = require(script.Admin.AdminPanel)
 local InputTrace = require(script.Debug.InputTrace)
 local RunPose = require(script.Combat.RunPose)
+local LocomotionGraph = require(script.Combat.LocomotionGraph)
 local runtime = root:WaitForChild("Runtime")
 
 if runtime:GetAttribute("ServerReady") ~= true then
@@ -46,6 +47,8 @@ local freeRoam = FreeRoamController.new(playerGui, morphLabConfig)
 CityDressingFX.Start()
 -- Running stride for every character (ShooterAnimation takes it over in the shooter mode).
 RunPose.start()
+-- Animation Graph locomotion when one is published (AnimationConfig; else Animate).
+LocomotionGraph.start()
 PerfOverlay.Start(playerGui, morphLabConfig.Typography.Technical)
 -- F2: admin bar (only shown to players the server marks IsAdmin), usable
 -- from the hub before a match as well as inside one.

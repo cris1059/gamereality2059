@@ -46,6 +46,21 @@ Las marcadas con ✅ ya las cumple el proyecto.
 - El tiempo es el de Roblox, no el real: 30 FPS, y una acción de combate dura 0,3 a 0,7 s en cinco poses (reposo, anticipación, contacto, seguimiento, recuperación).
 - Revisar las poses sobre un maniquí gris sin ropa.
 - Nuestras animaciones de combate son procedurales (`ShooterAnimation`, `ReloadAnimation`): esto aplica solo a animaciones nuevas subidas como asset.
+- Capas procedurales en `client/Combat`, en este orden sobre el Animator (PreSimulation): CrouchPose → RunPose → SlidePose → **AirPose** (aterrizaje con IK que deja los pies quietos; mortal del doble salto del CORREDOR, leído de la velocidad, así que lo ven todos sin red) → torso y brazos de ShooterAnimation. Una capa nueva se multiplica sobre `joint.Transform` o hace `Lerp` hacia su pose; nunca escribe C0/C1 (de Motor6D a AnimationConstraint, 18-feb-2027). Matemática pura en `shared/Combat` (RunGait, AirGait) con su suite.
+- Signos R15 medidos: `Angles(+x)` en cadera y hombro lleva el miembro **adelante**; rodilla −x la dobla; codo +x lo dobla; Root `Angles(−x)` inclina adelante.
+
+### generate_animation (MCP de Studio)
+- Cada generación **publica un asset nuevo** (cuenta del creador): una por vez, y solo las que se van a usar.
+- Sirve para gestos en el sitio (celebración: `Clips.Victory` = 121482009738202). **No sirve para mortales**: dos pruebas giraron 95° y 53° en vez de 360° (87846828539846 y 82736829413971, sin usar). Los giros se hacen procedurales (AirPose).
+- El clip llega en bucle y con prioridad Action, y suele quedarse quieto al final: medir los fotogramas y cortar en `AnimationConfig.Clips.<n>.length` (ClipPlayer lo para con fundido).
+
+### Animation Graph de locomoción (pendiente: lo construye el usuario)
+`AnimationConfig.LocomotionGraph.assetId = ""` → se usa el Animate por defecto. Para activarlo:
+1. Studio ⟩ pestaña **Avatar** ⟩ **Graph Editor** ⟩ nuevo grafo sobre un rig R15.
+2. **Parameters**: crea exactamente estos (tipo): `Speed`, `ForwardSpeed`, `StrafeSpeed`, `VerticalSpeed` (número, studs/s); `Grounded`, `Sprinting`, `Crouching`, `Sliding`, `Aiming`, `Armed` (booleano).
+3. Nodos: un **State Machine** con estados `Locomotion` (Blend1D sobre `Speed`: idle 0, walk 16, run 24), `Fall` (Clip, Play Mode *OnceAndHold*) y `Land` (Clip *OnceAndHold*). Transiciones: Locomotion→Fall `not Grounded` (0,2 s); Fall→Land `Grounded` (0,1 s); Land→Locomotion *Finished / BeforeFinished* (0,2 s). Curva Linear o CubicV2. Salida a **Graph Output ⟩ Pose**.
+4. Agachado y deslizamiento ya los posa el código (CrouchPose, SlidePose): no hacen falta en el grafo.
+5. Publica el grafo, copia el id a `assetId = "rbxassetid://<id>"` y pulsa Play: el cliente apaga Animate, carga el grafo (prioridad Core) y avisa en consola si falta algún parámetro. Si no carga, vuelve solo al Animate.
 
 ## Efectos visuales en multijugador
 | Efecto | Quién lo crea |

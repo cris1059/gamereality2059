@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 local root = ReplicatedStorage:WaitForChild("CyberpunkOnline")
 local RunGait = require(root.Combat.RunGait)
 local LimbIK = require(script.Parent.LimbIK)
+local AirPose = require(script.Parent.AirPose)
 
 local GAIT = RunGait.GAIT
 local RunPose = {}
@@ -288,7 +289,7 @@ end
 -- above itself while enabled).
 
 local external = 0
-local states: { [Model]: { track: Track, joints: { [string]: Joint } } } = {}
+local states: { [Model]: { track: Track, air: AirPose.Track, joints: { [string]: Joint } } } = {}
 local connection: RBXScriptConnection? = nil
 
 -- ShooterAnimation:Enable / :Disable.
@@ -312,7 +313,7 @@ local function stateFor(character: Model)
 			joints[jointName] = motor
 		end
 	end
-	state = { track = RunPose.newTrack(), joints = joints }
+	state = { track = RunPose.newTrack(), air = AirPose.newTrack(), joints = joints }
 	states[character] = state
 	character.Destroying:Once(function()
 		states[character] = nil
@@ -353,6 +354,9 @@ function RunPose.start()
 				local blocked = character:GetAttribute("Crouching") == true or character:GetAttribute("Sliding") == true
 				RunPose.update(state.track, rootPart, humanoid, blocked, deltaTime)
 				RunPose.apply(state.track, character, state.joints, rootPart, humanoid, state.track.weight, 1, hunchFor(character))
+				-- Landings and the double-jump flip (AirPose).
+				AirPose.update(state.air, character, rootPart, humanoid)
+				AirPose.apply(state.air, state.joints, rootPart, if blocked then 0 else 1, hunchFor(character))
 			end
 		end
 		debug.profileend()

@@ -29,6 +29,7 @@ local InjectAnimation = require(script.Parent.InjectAnimation)
 local SlidePose = require(script.Parent.SlidePose)
 local CrouchPose = require(script.Parent.CrouchPose)
 local RunPose = require(script.Parent.RunPose)
+local AirPose = require(script.Parent.AirPose)
 local RunGait = require(root.Combat.RunGait)
 local EnergyGlow = require(script.Parent.EnergyGlow)
 local LimbIK = require(script.Parent.LimbIK)
@@ -205,6 +206,7 @@ type State = {
 	slideTrack: SlidePose.Track, -- travel, turning and lean for the slide pose
 	crouchTrack: CrouchPose.Track, -- gait cycle and heading for the crouch pose
 	runTrack: RunPose.Track, -- running stride (RunPose)
+	airTrack: AirPose.Track, -- landings and the double-jump flip (AirPose)
 }
 
 -- aimProgress (optional): the local player's 0..1 into the sights over the
@@ -293,7 +295,7 @@ function ShooterAnimation:_state(character: Model): State?
 		end
 	end
 	local track = ReloadAnimation.newTrack()
-	state = { joints = joints, weight = 0, pitch = 0, aim = 0, reload = 0, recoil = 0, crouch = 0, slide = 0, firstPerson = 0, swayPhase = 0, swayAmount = 0, sprint = 0, drawTool = nil, drawStart = 0, hipsYaw = 0, lean = 0, track = track, slideTrack = SlidePose.newTrack(), crouchTrack = CrouchPose.newTrack(), runTrack = RunPose.newTrack() }
+	state = { joints = joints, weight = 0, pitch = 0, aim = 0, reload = 0, recoil = 0, crouch = 0, slide = 0, firstPerson = 0, swayPhase = 0, swayAmount = 0, sprint = 0, drawTool = nil, drawStart = 0, hipsYaw = 0, lean = 0, track = track, slideTrack = SlidePose.newTrack(), crouchTrack = CrouchPose.newTrack(), runTrack = RunPose.newTrack(), airTrack = AirPose.newTrack() }
 	self._states[character] = state
 	character.Destroying:Connect(function()
 		ReloadAnimation.reset(track)
@@ -444,6 +446,12 @@ function ShooterAnimation:_pose(character: Model, deltaTime: number, isLocal: bo
 	if isLocal then
 		self._slideAmount = state.slide
 		self._slideCameraRoll = SlidePose.cameraRoll(slideTrack, state.slide)
+	end
+	-- Landings give in the legs, a CORREDOR's second jump is a front flip
+	-- (AirPose; no flip for the local player in first person).
+	if humanoid then
+		AirPose.update(state.airTrack, character, rootPart, humanoid)
+		AirPose.apply(state.airTrack, joints, rootPart, standing, 1 - state.firstPerson)
 	end
 
 	local ready = tool ~= nil and handle ~= nil and handle:IsA("BasePart") and grip ~= nil and grip:IsA("JointInstance")

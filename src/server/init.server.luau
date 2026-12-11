@@ -82,6 +82,7 @@ if RunService:IsStudio() then
 	runStudioTests("City life", script.Tests.CityLifeTests :: ModuleScript)
 	runStudioTests("Combat validation", script.Tests.CombatValidationTests :: ModuleScript)
 	runStudioTests("Run gait", script.Tests.RunGaitTests :: ModuleScript)
+	runStudioTests("Animation", script.Tests.AnimationTests :: ModuleScript)
 	runStudioTests("Map intro", script.Tests.MapIntroTests :: ModuleScript)
 	runStudioTests("Plaza Desvelo", script.Tests.PlazaDesveloTests :: ModuleScript)
 	runStudioTests("El Aliviadero", script.Tests.ElAliviaderoTests :: ModuleScript)
