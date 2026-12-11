@@ -202,16 +202,16 @@
  },
  "files": {
   "AD_ObraCivil": {
-   "meshes": 38,
-   "tris": 1332,
+   "meshes": 39,
+   "tris": 1504,
    "max_tris": 344,
-   "mb": 5.13
+   "mb": 5.14
   },
   "AD_Patio": {
-   "meshes": 107,
-   "tris": 86544,
+   "meshes": 105,
+   "tris": 86232,
    "max_tris": 7322,
-   "mb": 19.59
+   "mb": 19.56
   },
   "AD_GaleriaNorte": {
    "meshes": 41,
@@ -221,9 +221,9 @@
   },
   "AD_CanalDePurga": {
    "meshes": 49,
-   "tris": 38448,
+   "tris": 38544,
    "max_tris": 5366,
-   "mb": 15.89
+   "mb": 15.9
   },
   "AD_SpawnA": {
    "meshes": 12,
@@ -238,16 +238,16 @@
    "mb": 7.96
   },
   "AD_PuntoCentral": {
-   "meshes": 20,
-   "tris": 12612,
+   "meshes": 44,
+   "tris": 17044,
    "max_tris": 1260,
-   "mb": 5.48
+   "mb": 11.2
   },
   "AD_Compuertas": {
    "meshes": 79,
-   "tris": 63712,
+   "tris": 63304,
    "max_tris": 9434,
-   "mb": 16.8
+   "mb": 16.77
   },
   "AD_Props": {
    "meshes": 10,
@@ -1237,12 +1237,12 @@
    "file": "AD_ObraCivil",
    "material": "vial",
    "stem": "Vial",
-   "tris": 12,
+   "tris": 32,
    "roblox_material": "Concrete",
    "position_studs": [
-    -307.143,
+    -189.286,
     -11.607,
-    68.393
+    92.857
    ]
   },
   {
@@ -1250,12 +1250,12 @@
    "file": "AD_ObraCivil",
    "material": "vial",
    "stem": "Vial",
-   "tris": 38,
+   "tris": 54,
    "roblox_material": "Concrete",
    "position_studs": [
-    -235.714,
+    -189.286,
     -11.607,
-    -113.75
+    -90.179
    ]
   },
   {
@@ -1266,9 +1266,9 @@
    "tris": 4,
    "roblox_material": "Concrete",
    "position_studs": [
-    -235.714,
+    -226.786,
     -11.607,
-    -196.429
+    -197.321
    ]
   },
   {
@@ -1279,9 +1279,9 @@
    "tris": 6,
    "roblox_material": "Concrete",
    "position_studs": [
-    -121.429,
+    -47.5,
     -11.607,
-    -139.286
+    29.643
    ]
   },
   {
@@ -1289,12 +1289,12 @@
    "file": "AD_ObraCivil",
    "material": "vial",
    "stem": "Vial",
-   "tris": 6,
+   "tris": 30,
    "roblox_material": "Concrete",
    "position_studs": [
-    0.0,
+    -103.571,
     -11.607,
-    9.464
+    -90.179
    ]
   },
   {
@@ -1302,16 +1302,29 @@
    "file": "AD_ObraCivil",
    "material": "vial",
    "stem": "Vial",
-   "tris": 46,
+   "tris": 28,
    "roblox_material": "Concrete",
    "position_studs": [
     0.0,
     -11.607,
-    -113.75
+    33.929
    ]
   },
   {
    "name": "AD__Vial__OC031",
+   "file": "AD_ObraCivil",
+   "material": "vial",
+   "stem": "Vial",
+   "tris": 84,
+   "roblox_material": "Concrete",
+   "position_studs": [
+    0.0,
+    -11.607,
+    -90.179
+   ]
+  },
+  {
+   "name": "AD__Vial__OC032",
    "file": "AD_ObraCivil",
    "material": "vial",
    "stem": "Vial",
@@ -1320,11 +1333,11 @@
    "position_studs": [
     0.0,
     -11.607,
-    -196.429
+    -197.321
    ]
   },
   {
-   "name": "AD__Vial__OC032",
+   "name": "AD__Vial__OC033",
    "file": "AD_ObraCivil",
    "material": "vial",
    "stem": "Vial",
@@ -1337,29 +1350,16 @@
    ]
   },
   {
-   "name": "AD__Vial__OC033",
-   "file": "AD_ObraCivil",
-   "material": "vial",
-   "stem": "Vial",
-   "tris": 8,
-   "roblox_material": "Concrete",
-   "position_studs": [
-    307.143,
-    -11.607,
-    126.786
-   ]
-  },
-  {
    "name": "AD__Vial__OC034",
    "file": "AD_ObraCivil",
    "material": "vial",
    "stem": "Vial",
-   "tris": 28,
+   "tris": 22,
    "roblox_material": "Concrete",
    "position_studs": [
-    235.714,
+    189.286,
     -11.607,
-    -113.75
+    92.857
    ]
   },
   {
@@ -1367,12 +1367,12 @@
    "file": "AD_ObraCivil",
    "material": "vial",
    "stem": "Vial",
-   "tris": 2,
+   "tris": 46,
    "roblox_material": "Concrete",
    "position_studs": [
-    235.714,
+    189.286,
     -11.607,
-    -178.571
+    -90.179
    ]
   },
   {
@@ -1380,12 +1380,12 @@
    "file": "AD_ObraCivil",
    "material": "vial",
    "stem": "Vial",
-   "tris": 4,
+   "tris": 2,
    "roblox_material": "Concrete",
    "position_studs": [
-    342.857,
+    226.786,
     -11.607,
-    68.393
+    -180.357
    ]
   },
   {
@@ -1398,11 +1398,24 @@
    "position_studs": [
     342.857,
     -11.607,
-    -113.75
+    92.857
    ]
   },
   {
    "name": "AD__Vial__OC038",
+   "file": "AD_ObraCivil",
+   "material": "vial",
+   "stem": "Vial",
+   "tris": 18,
+   "roblox_material": "Concrete",
+   "position_studs": [
+    342.857,
+    -11.607,
+    -90.179
+   ]
+  },
+  {
+   "name": "AD__Vial__OC039",
    "file": "AD_ObraCivil",
    "material": "vial",
    "stem": "Vial",
@@ -1411,7 +1424,7 @@
    "position_studs": [
     342.857,
     -11.607,
-    -196.429
+    -197.321
    ]
   },
   {
@@ -1523,11 +1536,11 @@
    "file": "AD_Patio",
    "material": "basamento",
    "stem": "Basamento",
-   "tris": 102,
+   "tris": 90,
    "roblox_material": "Concrete",
    "position_studs": [
-    -219.036,
-    -25.5,
+    -226.268,
+    1.286,
     -38.304
    ]
   },
@@ -1549,11 +1562,11 @@
    "file": "AD_Patio",
    "material": "basamento",
    "stem": "Basamento",
-   "tris": 168,
+   "tris": 180,
    "roblox_material": "Concrete",
    "position_studs": [
     -152.143,
-    8.214,
+    -18.571,
     -34.286
    ]
   },
@@ -1575,11 +1588,11 @@
    "file": "AD_Patio",
    "material": "basamento",
    "stem": "Basamento",
-   "tris": 168,
+   "tris": 180,
    "roblox_material": "Concrete",
    "position_studs": [
     152.143,
-    8.214,
+    -18.571,
     -34.286
    ]
   },
@@ -1588,11 +1601,11 @@
    "file": "AD_Patio",
    "material": "basamento",
    "stem": "Basamento",
-   "tris": 102,
+   "tris": 90,
    "roblox_material": "Concrete",
    "position_studs": [
-    219.036,
-    -25.5,
+    226.268,
+    1.286,
     -38.304
    ]
   },
@@ -1822,12 +1835,12 @@
    "file": "AD_Patio",
    "material": "hormigón",
    "stem": "Hormigon",
-   "tris": 264,
+   "tris": 216,
    "roblox_material": "Concrete",
    "position_studs": [
-    -221.071,
-    -17.411,
-    -71.696
+    -229.821,
+    7.589,
+    -82.5
    ]
   },
   {
@@ -1848,11 +1861,11 @@
    "file": "AD_Patio",
    "material": "hormigón",
    "stem": "Hormigon",
-   "tris": 324,
+   "tris": 372,
    "roblox_material": "Concrete",
    "position_studs": [
-    -70.204,
-    2.643,
+    -91.632,
+    -22.357,
     -48.906
    ]
   },
@@ -1874,11 +1887,11 @@
    "file": "AD_Patio",
    "material": "hormigón",
    "stem": "Hormigon",
-   "tris": 348,
+   "tris": 390,
    "roblox_material": "Concrete",
    "position_studs": [
-    58.368,
-    2.643,
+    79.796,
+    -22.357,
     -48.906
    ]
   },
@@ -1900,12 +1913,12 @@
    "file": "AD_Patio",
    "material": "hormigón",
    "stem": "Hormigon",
-   "tris": 264,
+   "tris": 222,
    "roblox_material": "Concrete",
    "position_studs": [
-    221.071,
+    218.036,
     -17.411,
-    -71.696
+    -60.625
    ]
   },
   {
@@ -2030,12 +2043,12 @@
    "file": "AD_Patio",
    "material": "ámbar",
    "stem": "Neon_Ambar",
-   "tris": 84,
+   "tris": 168,
    "roblox_material": "Neon",
    "position_studs": [
-    -185.714,
-    -1.607,
-    -50.107
+    -129.186,
+    2.339,
+    -17.77
    ]
   },
   {
@@ -2043,29 +2056,16 @@
    "file": "AD_Patio",
    "material": "ámbar",
    "stem": "Neon_Ambar",
-   "tris": 84,
+   "tris": 168,
    "roblox_material": "Neon",
    "position_studs": [
-    -95.042,
-    6.25,
-    -7.72
+    129.186,
+    2.339,
+    -17.77
    ]
   },
   {
    "name": "AD__Neon_Ambar__PA050",
-   "file": "AD_Patio",
-   "material": "ámbar",
-   "stem": "Neon_Ambar",
-   "tris": 84,
-   "roblox_material": "Neon",
-   "position_studs": [
-    95.042,
-    6.25,
-    -7.72
-   ]
-  },
-  {
-   "name": "AD__Neon_Ambar__PA051",
    "file": "AD_Patio",
    "material": "ámbar",
    "stem": "Neon_Ambar",
@@ -2078,20 +2078,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Ambar__PA052",
-   "file": "AD_Patio",
-   "material": "ámbar",
-   "stem": "Neon_Ambar",
-   "tris": 84,
-   "roblox_material": "Neon",
-   "position_studs": [
-    185.714,
-    -1.607,
-    -50.107
-   ]
-  },
-  {
-   "name": "AD__Neon_Cian__PA053",
+   "name": "AD__Neon_Cian__PA051",
    "file": "AD_Patio",
    "material": "cian",
    "stem": "Neon_Cian",
@@ -2104,7 +2091,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Cian__PA054",
+   "name": "AD__Neon_Cian__PA052",
    "file": "AD_Patio",
    "material": "cian",
    "stem": "Neon_Cian",
@@ -2117,7 +2104,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Cian__PA055",
+   "name": "AD__Neon_Cian__PA053",
    "file": "AD_Patio",
    "material": "cian",
    "stem": "Neon_Cian",
@@ -2130,7 +2117,7 @@
    ]
   },
   {
-   "name": "AD__Neon_LED__PA056",
+   "name": "AD__Neon_LED__PA054",
    "file": "AD_Patio",
    "material": "led",
    "stem": "Neon_LED",
@@ -2143,20 +2130,20 @@
    ]
   },
   {
-   "name": "AD__Neon_LED__PA057",
+   "name": "AD__Neon_LED__PA055",
    "file": "AD_Patio",
    "material": "led",
    "stem": "Neon_LED",
-   "tris": 1164,
+   "tris": 1152,
    "roblox_material": "Neon",
    "position_studs": [
-    -209.161,
-    -16.25,
+    -212.196,
+    6.786,
     -56.204
    ]
   },
   {
-   "name": "AD__Neon_LED__PA058",
+   "name": "AD__Neon_LED__PA056",
    "file": "AD_Patio",
    "material": "led",
    "stem": "Neon_LED",
@@ -2169,20 +2156,20 @@
    ]
   },
   {
-   "name": "AD__Neon_LED__PA059",
+   "name": "AD__Neon_LED__PA057",
    "file": "AD_Patio",
    "material": "led",
    "stem": "Neon_LED",
-   "tris": 1488,
+   "tris": 1344,
    "roblox_material": "Neon",
    "position_studs": [
     -139.525,
-    7.411,
+    -15.625,
     -52.186
    ]
   },
   {
-   "name": "AD__Neon_LED__PA060",
+   "name": "AD__Neon_LED__PA058",
    "file": "AD_Patio",
    "material": "led",
    "stem": "Neon_LED",
@@ -2195,20 +2182,20 @@
    ]
   },
   {
-   "name": "AD__Neon_LED__PA061",
+   "name": "AD__Neon_LED__PA059",
    "file": "AD_Patio",
    "material": "led",
    "stem": "Neon_LED",
-   "tris": 1488,
+   "tris": 1344,
    "roblox_material": "Neon",
    "position_studs": [
     139.525,
-    7.411,
+    -15.625,
     -52.186
    ]
   },
   {
-   "name": "AD__Neon_LED__PA062",
+   "name": "AD__Neon_LED__PA060",
    "file": "AD_Patio",
    "material": "led",
    "stem": "Neon_LED",
@@ -2221,20 +2208,20 @@
    ]
   },
   {
-   "name": "AD__Neon_LED__PA063",
+   "name": "AD__Neon_LED__PA061",
    "file": "AD_Patio",
    "material": "led",
    "stem": "Neon_LED",
-   "tris": 1164,
+   "tris": 1152,
    "roblox_material": "Neon",
    "position_studs": [
-    204.875,
-    -16.25,
+    212.196,
+    6.786,
     -56.204
    ]
   },
   {
-   "name": "AD__Neon_Lampara__PA064",
+   "name": "AD__Neon_Lampara__PA062",
    "file": "AD_Patio",
    "material": "lámpara",
    "stem": "Neon_Lampara",
@@ -2247,7 +2234,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Lampara__PA065",
+   "name": "AD__Neon_Lampara__PA063",
    "file": "AD_Patio",
    "material": "lámpara",
    "stem": "Neon_Lampara",
@@ -2260,7 +2247,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Lampara__PA066",
+   "name": "AD__Neon_Lampara__PA064",
    "file": "AD_Patio",
    "material": "lámpara",
    "stem": "Neon_Lampara",
@@ -2273,7 +2260,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Lampara__PA067",
+   "name": "AD__Neon_Lampara__PA065",
    "file": "AD_Patio",
    "material": "lámpara",
    "stem": "Neon_Lampara",
@@ -2286,7 +2273,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Lampara__PA068",
+   "name": "AD__Neon_Lampara__PA066",
    "file": "AD_Patio",
    "material": "lámpara",
    "stem": "Neon_Lampara",
@@ -2299,7 +2286,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Lampara__PA069",
+   "name": "AD__Neon_Lampara__PA067",
    "file": "AD_Patio",
    "material": "lámpara",
    "stem": "Neon_Lampara",
@@ -2312,7 +2299,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Lampara__PA070",
+   "name": "AD__Neon_Lampara__PA068",
    "file": "AD_Patio",
    "material": "lámpara",
    "stem": "Neon_Lampara",
@@ -2325,7 +2312,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Lampara__PA071",
+   "name": "AD__Neon_Lampara__PA069",
    "file": "AD_Patio",
    "material": "lámpara",
    "stem": "Neon_Lampara",
@@ -2338,7 +2325,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Magenta__PA072",
+   "name": "AD__Neon_Magenta__PA070",
    "file": "AD_Patio",
    "material": "magenta",
    "stem": "Neon_Magenta",
@@ -2351,7 +2338,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Magenta__PA073",
+   "name": "AD__Neon_Magenta__PA071",
    "file": "AD_Patio",
    "material": "magenta",
    "stem": "Neon_Magenta",
@@ -2364,7 +2351,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Magenta__PA074",
+   "name": "AD__Neon_Magenta__PA072",
    "file": "AD_Patio",
    "material": "magenta",
    "stem": "Neon_Magenta",
@@ -2377,7 +2364,7 @@
    ]
   },
   {
-   "name": "AD__Ocre__PA075",
+   "name": "AD__Ocre__PA073",
    "file": "AD_Patio",
    "material": "ocre",
    "stem": "Ocre",
@@ -2390,20 +2377,20 @@
    ]
   },
   {
-   "name": "AD__Ocre__PA076",
+   "name": "AD__Ocre__PA074",
    "file": "AD_Patio",
    "material": "ocre",
    "stem": "Ocre",
-   "tris": 420,
+   "tris": 168,
    "roblox_material": "SmoothPlastic",
    "position_studs": [
-    -220.268,
+    -217.768,
     2.569,
-    -64.375
+    -53.75
    ]
   },
   {
-   "name": "AD__Ocre__PA077",
+   "name": "AD__Ocre__PA075",
    "file": "AD_Patio",
    "material": "ocre",
    "stem": "Ocre",
@@ -2416,20 +2403,20 @@
    ]
   },
   {
-   "name": "AD__Ocre__PA078",
+   "name": "AD__Ocre__PA076",
    "file": "AD_Patio",
    "material": "ocre",
    "stem": "Ocre",
-   "tris": 318,
+   "tris": 570,
    "roblox_material": "SmoothPlastic",
    "position_studs": [
-    -65.025,
-    4.725,
-    -70.714
+    -86.811,
+    2.712,
+    -63.125
    ]
   },
   {
-   "name": "AD__Ocre__PA079",
+   "name": "AD__Ocre__PA077",
    "file": "AD_Patio",
    "material": "ocre",
    "stem": "Ocre",
@@ -2442,20 +2429,20 @@
    ]
   },
   {
-   "name": "AD__Ocre__PA080",
+   "name": "AD__Ocre__PA078",
    "file": "AD_Patio",
    "material": "ocre",
    "stem": "Ocre",
-   "tris": 342,
+   "tris": 594,
    "roblox_material": "SmoothPlastic",
    "position_studs": [
-    62.832,
-    4.725,
-    -70.714
+    84.618,
+    2.712,
+    -63.125
    ]
   },
   {
-   "name": "AD__Ocre__PA081",
+   "name": "AD__Ocre__PA079",
    "file": "AD_Patio",
    "material": "ocre",
    "stem": "Ocre",
@@ -2468,20 +2455,20 @@
    ]
   },
   {
-   "name": "AD__Ocre__PA082",
+   "name": "AD__Ocre__PA080",
    "file": "AD_Patio",
    "material": "ocre",
    "stem": "Ocre",
-   "tris": 420,
+   "tris": 168,
    "roblox_material": "SmoothPlastic",
    "position_studs": [
-    220.268,
+    217.679,
     2.569,
-    -64.375
+    -53.335
    ]
   },
   {
-   "name": "AD__Oxido__PA083",
+   "name": "AD__Oxido__PA081",
    "file": "AD_Patio",
    "material": "óxido",
    "stem": "Oxido",
@@ -2494,7 +2481,7 @@
    ]
   },
   {
-   "name": "AD__Oxido__PA084",
+   "name": "AD__Oxido__PA082",
    "file": "AD_Patio",
    "material": "óxido",
    "stem": "Oxido",
@@ -2507,7 +2494,7 @@
    ]
   },
   {
-   "name": "AD__Oxido__PA085",
+   "name": "AD__Oxido__PA083",
    "file": "AD_Patio",
    "material": "óxido",
    "stem": "Oxido",
@@ -2520,7 +2507,7 @@
    ]
   },
   {
-   "name": "AD__Oxido__PA086",
+   "name": "AD__Oxido__PA084",
    "file": "AD_Patio",
    "material": "óxido",
    "stem": "Oxido",
@@ -2533,7 +2520,7 @@
    ]
   },
   {
-   "name": "AD__Oxido__PA087",
+   "name": "AD__Oxido__PA085",
    "file": "AD_Patio",
    "material": "óxido",
    "stem": "Oxido",
@@ -2546,7 +2533,7 @@
    ]
   },
   {
-   "name": "AD__Oxido__PA088",
+   "name": "AD__Oxido__PA086",
    "file": "AD_Patio",
    "material": "óxido",
    "stem": "Oxido",
@@ -2559,7 +2546,7 @@
    ]
   },
   {
-   "name": "AD__Oxido__PA089",
+   "name": "AD__Oxido__PA087",
    "file": "AD_Patio",
    "material": "óxido",
    "stem": "Oxido",
@@ -2572,7 +2559,7 @@
    ]
   },
   {
-   "name": "AD__Petroleo__PA090",
+   "name": "AD__Petroleo__PA088",
    "file": "AD_Patio",
    "material": "petróleo",
    "stem": "Petroleo",
@@ -2585,7 +2572,7 @@
    ]
   },
   {
-   "name": "AD__Petroleo__PA091",
+   "name": "AD__Petroleo__PA089",
    "file": "AD_Patio",
    "material": "petróleo",
    "stem": "Petroleo",
@@ -2598,7 +2585,7 @@
    ]
   },
   {
-   "name": "AD__Petroleo__PA092",
+   "name": "AD__Petroleo__PA090",
    "file": "AD_Patio",
    "material": "petróleo",
    "stem": "Petroleo",
@@ -2611,7 +2598,7 @@
    ]
   },
   {
-   "name": "AD__Petroleo__PA093",
+   "name": "AD__Petroleo__PA091",
    "file": "AD_Patio",
    "material": "petróleo",
    "stem": "Petroleo",
@@ -2624,7 +2611,7 @@
    ]
   },
   {
-   "name": "AD__Petroleo__PA094",
+   "name": "AD__Petroleo__PA092",
    "file": "AD_Patio",
    "material": "petróleo",
    "stem": "Petroleo",
@@ -2637,7 +2624,7 @@
    ]
   },
   {
-   "name": "AD__Petroleo__PA095",
+   "name": "AD__Petroleo__PA093",
    "file": "AD_Patio",
    "material": "petróleo",
    "stem": "Petroleo",
@@ -2650,7 +2637,7 @@
    ]
   },
   {
-   "name": "AD__Plataforma__PA096",
+   "name": "AD__Plataforma__PA094",
    "file": "AD_Patio",
    "material": "plataforma",
    "stem": "Plataforma",
@@ -2663,7 +2650,7 @@
    ]
   },
   {
-   "name": "AD__Plataforma__PA097",
+   "name": "AD__Plataforma__PA095",
    "file": "AD_Patio",
    "material": "plataforma",
    "stem": "Plataforma",
@@ -2676,7 +2663,7 @@
    ]
   },
   {
-   "name": "AD__Plataforma__PA098",
+   "name": "AD__Plataforma__PA096",
    "file": "AD_Patio",
    "material": "plataforma",
    "stem": "Plataforma",
@@ -2689,7 +2676,7 @@
    ]
   },
   {
-   "name": "AD__Plataforma__PA099",
+   "name": "AD__Plataforma__PA097",
    "file": "AD_Patio",
    "material": "plataforma",
    "stem": "Plataforma",
@@ -2702,7 +2689,7 @@
    ]
   },
   {
-   "name": "AD__Vidrio__PA100",
+   "name": "AD__Vidrio__PA098",
    "file": "AD_Patio",
    "material": "vidrio",
    "stem": "Vidrio",
@@ -2715,20 +2702,20 @@
    ]
   },
   {
-   "name": "AD__Vidrio__PA101",
+   "name": "AD__Vidrio__PA099",
    "file": "AD_Patio",
    "material": "vidrio",
    "stem": "Vidrio",
-   "tris": 228,
+   "tris": 216,
    "roblox_material": "Glass",
    "position_studs": [
-    -217.312,
-    -18.286,
-    -60.259
+    -227.58,
+    8.143,
+    -69.929
    ]
   },
   {
-   "name": "AD__Vidrio__PA102",
+   "name": "AD__Vidrio__PA100",
    "file": "AD_Patio",
    "material": "vidrio",
    "stem": "Vidrio",
@@ -2741,20 +2728,20 @@
    ]
   },
   {
-   "name": "AD__Vidrio__PA103",
+   "name": "AD__Vidrio__PA101",
    "file": "AD_Patio",
    "material": "vidrio",
    "stem": "Vidrio",
-   "tris": 108,
+   "tris": 120,
    "roblox_material": "Glass",
    "position_studs": [
-    -125.714,
-    8.143,
-    -64.125
+    -142.261,
+    -18.286,
+    -46.062
    ]
   },
   {
-   "name": "AD__Vidrio__PA104",
+   "name": "AD__Vidrio__PA102",
    "file": "AD_Patio",
    "material": "vidrio",
    "stem": "Vidrio",
@@ -2767,20 +2754,20 @@
    ]
   },
   {
-   "name": "AD__Vidrio__PA105",
+   "name": "AD__Vidrio__PA103",
    "file": "AD_Patio",
    "material": "vidrio",
    "stem": "Vidrio",
-   "tris": 108,
+   "tris": 120,
    "roblox_material": "Glass",
    "position_studs": [
-    125.714,
-    8.143,
-    -64.125
+    142.261,
+    -18.286,
+    -46.062
    ]
   },
   {
-   "name": "AD__Vidrio__PA106",
+   "name": "AD__Vidrio__PA104",
    "file": "AD_Patio",
    "material": "vidrio",
    "stem": "Vidrio",
@@ -2793,16 +2780,16 @@
    ]
   },
   {
-   "name": "AD__Vidrio__PA107",
+   "name": "AD__Vidrio__PA105",
    "file": "AD_Patio",
    "material": "vidrio",
    "stem": "Vidrio",
-   "tris": 228,
+   "tris": 216,
    "roblox_material": "Glass",
    "position_studs": [
-    217.312,
-    -18.286,
-    -60.259
+    227.58,
+    8.143,
+    -69.929
    ]
   },
   {
@@ -3356,7 +3343,7 @@
    "file": "AD_CanalDePurga",
    "material": "acero",
    "stem": "Acero",
-   "tris": 1190,
+   "tris": 1158,
    "roblox_material": "Metal",
    "position_studs": [
     -95.976,
@@ -3369,7 +3356,7 @@
    "file": "AD_CanalDePurga",
    "material": "acero",
    "stem": "Acero",
-   "tris": 1230,
+   "tris": 1178,
    "roblox_material": "Metal",
    "position_studs": [
     89.61,
@@ -3398,7 +3385,7 @@
    "tris": 282,
    "roblox_material": "Concrete",
    "position_studs": [
-    -86.721,
+    -80.357,
     -34.143,
     124.643
    ]
@@ -3411,7 +3398,7 @@
    "tris": 306,
    "roblox_material": "Concrete",
    "position_studs": [
-    76.493,
+    74.707,
     -34.143,
     124.643
    ]
@@ -3564,10 +3551,10 @@
    "file": "AD_CanalDePurga",
    "material": "hormigón",
    "stem": "Hormigon",
-   "tris": 792,
+   "tris": 786,
    "roblox_material": "Concrete",
    "position_studs": [
-    -85.714,
+    -80.357,
     -26.714,
     122.576
    ]
@@ -3590,10 +3577,10 @@
    "file": "AD_CanalDePurga",
    "material": "hormigón",
    "stem": "Hormigon",
-   "tris": 816,
+   "tris": 810,
    "roblox_material": "Concrete",
    "position_studs": [
-    64.886,
+    63.1,
     -26.714,
     122.576
    ]
@@ -3629,10 +3616,10 @@
    "file": "AD_CanalDePurga",
    "material": "limo",
    "stem": "Limo",
-   "tris": 22,
+   "tris": 14,
    "roblox_material": "Concrete",
    "position_studs": [
-    -217.857,
+    -216.071,
     -18.75,
     126.786
    ]
@@ -3642,12 +3629,12 @@
    "file": "AD_CanalDePurga",
    "material": "limo",
    "stem": "Limo",
-   "tris": 30,
+   "tris": 18,
    "roblox_material": "Concrete",
    "position_studs": [
-    -141.071,
+    -96.429,
     -18.75,
-    105.357
+    110.714
    ]
   },
   {
@@ -3668,7 +3655,7 @@
    "file": "AD_CanalDePurga",
    "material": "limo",
    "stem": "Limo",
-   "tris": 60,
+   "tris": 52,
    "roblox_material": "Concrete",
    "position_studs": [
     0.0,
@@ -3681,10 +3668,10 @@
    "file": "AD_CanalDePurga",
    "material": "limo",
    "stem": "Limo",
-   "tris": 22,
+   "tris": 26,
    "roblox_material": "Concrete",
    "position_studs": [
-    217.857,
+    216.071,
     -18.75,
     126.786
    ]
@@ -3746,12 +3733,12 @@
    "file": "AD_CanalDePurga",
    "material": "ámbar",
    "stem": "Neon_Ambar",
-   "tris": 168,
+   "tris": 252,
    "roblox_material": "Neon",
    "position_studs": [
-    -87.5,
+    -79.911,
     -15.893,
-    114.893
+    129.179
    ]
   },
   {
@@ -3759,12 +3746,12 @@
    "file": "AD_CanalDePurga",
    "material": "ámbar",
    "stem": "Neon_Ambar",
-   "tris": 168,
+   "tris": 252,
    "roblox_material": "Neon",
    "position_studs": [
-    87.5,
+    79.911,
     -15.893,
-    114.893
+    129.179
    ]
   },
   {
@@ -3772,12 +3759,12 @@
    "file": "AD_CanalDePurga",
    "material": "led",
    "stem": "Neon_LED",
-   "tris": 24,
+   "tris": 48,
    "roblox_material": "Neon",
    "position_studs": [
-    -94.286,
+    -83.214,
     -53.179,
-    107.321
+    111.25
    ]
   },
   {
@@ -3785,12 +3772,12 @@
    "file": "AD_CanalDePurga",
    "material": "led",
    "stem": "Neon_LED",
-   "tris": 24,
+   "tris": 48,
    "roblox_material": "Neon",
    "position_studs": [
-    80.714,
+    75.357,
     -53.179,
-    107.321
+    111.25
    ]
   },
   {
@@ -3814,9 +3801,9 @@
    "tris": 2604,
    "roblox_material": "SmoothPlastic",
    "position_studs": [
-    -87.5,
+    -80.804,
     -7.498,
-    101.786
+    102.592
    ]
   },
   {
@@ -3827,9 +3814,9 @@
    "tris": 2604,
    "roblox_material": "SmoothPlastic",
    "position_studs": [
-    87.5,
+    80.804,
     -7.498,
-    101.786
+    102.592
    ]
   },
   {
@@ -3957,9 +3944,9 @@
    "tris": 24,
    "roblox_material": "Glass",
    "position_studs": [
-    -87.5,
+    -80.357,
     -53.357,
-    105.357
+    110.714
    ]
   },
   {
@@ -3970,9 +3957,9 @@
    "tris": 24,
    "roblox_material": "Glass",
    "position_studs": [
-    87.5,
+    80.357,
     -53.357,
-    105.357
+    110.714
    ]
   },
   {
@@ -4340,7 +4327,59 @@
    ]
   },
   {
-   "name": "AD__Galva__PC005",
+   "name": "AD__Basamento__PC005",
+   "file": "AD_PuntoCentral",
+   "material": "basamento",
+   "stem": "Basamento",
+   "tris": 24,
+   "roblox_material": "Concrete",
+   "position_studs": [
+    -29.643,
+    -51.786,
+    29.643
+   ]
+  },
+  {
+   "name": "AD__Basamento__PC006",
+   "file": "AD_PuntoCentral",
+   "material": "basamento",
+   "stem": "Basamento",
+   "tris": 24,
+   "roblox_material": "Concrete",
+   "position_studs": [
+    -29.643,
+    -51.786,
+    -29.643
+   ]
+  },
+  {
+   "name": "AD__Basamento__PC007",
+   "file": "AD_PuntoCentral",
+   "material": "basamento",
+   "stem": "Basamento",
+   "tris": 24,
+   "roblox_material": "Concrete",
+   "position_studs": [
+    29.643,
+    -51.786,
+    29.643
+   ]
+  },
+  {
+   "name": "AD__Basamento__PC008",
+   "file": "AD_PuntoCentral",
+   "material": "basamento",
+   "stem": "Basamento",
+   "tris": 24,
+   "roblox_material": "Concrete",
+   "position_studs": [
+    29.643,
+    -51.786,
+    -29.643
+   ]
+  },
+  {
+   "name": "AD__Galva__PC009",
    "file": "AD_PuntoCentral",
    "material": "galva",
    "stem": "Galva",
@@ -4353,7 +4392,7 @@
    ]
   },
   {
-   "name": "AD__Galva__PC006",
+   "name": "AD__Galva__PC010",
    "file": "AD_PuntoCentral",
    "material": "galva",
    "stem": "Galva",
@@ -4366,7 +4405,7 @@
    ]
   },
   {
-   "name": "AD__Galva__PC007",
+   "name": "AD__Galva__PC011",
    "file": "AD_PuntoCentral",
    "material": "galva",
    "stem": "Galva",
@@ -4379,7 +4418,7 @@
    ]
   },
   {
-   "name": "AD__Galva__PC008",
+   "name": "AD__Galva__PC012",
    "file": "AD_PuntoCentral",
    "material": "galva",
    "stem": "Galva",
@@ -4392,7 +4431,59 @@
    ]
   },
   {
-   "name": "AD__Marfil__PC009",
+   "name": "AD__Hormigon__PC013",
+   "file": "AD_PuntoCentral",
+   "material": "hormigón",
+   "stem": "Hormigon",
+   "tris": 88,
+   "roblox_material": "Concrete",
+   "position_studs": [
+    -29.643,
+    -25.0,
+    29.643
+   ]
+  },
+  {
+   "name": "AD__Hormigon__PC014",
+   "file": "AD_PuntoCentral",
+   "material": "hormigón",
+   "stem": "Hormigon",
+   "tris": 88,
+   "roblox_material": "Concrete",
+   "position_studs": [
+    -29.643,
+    -25.0,
+    -29.643
+   ]
+  },
+  {
+   "name": "AD__Hormigon__PC015",
+   "file": "AD_PuntoCentral",
+   "material": "hormigón",
+   "stem": "Hormigon",
+   "tris": 88,
+   "roblox_material": "Concrete",
+   "position_studs": [
+    29.643,
+    -25.0,
+    29.643
+   ]
+  },
+  {
+   "name": "AD__Hormigon__PC016",
+   "file": "AD_PuntoCentral",
+   "material": "hormigón",
+   "stem": "Hormigon",
+   "tris": 88,
+   "roblox_material": "Concrete",
+   "position_studs": [
+    29.643,
+    -25.0,
+    -29.643
+   ]
+  },
+  {
+   "name": "AD__Marfil__PC017",
    "file": "AD_PuntoCentral",
    "material": "marfil",
    "stem": "Marfil",
@@ -4405,7 +4496,7 @@
    ]
   },
   {
-   "name": "AD__Marfil__PC010",
+   "name": "AD__Marfil__PC018",
    "file": "AD_PuntoCentral",
    "material": "marfil",
    "stem": "Marfil",
@@ -4418,7 +4509,7 @@
    ]
   },
   {
-   "name": "AD__Marfil__PC011",
+   "name": "AD__Marfil__PC019",
    "file": "AD_PuntoCentral",
    "material": "marfil",
    "stem": "Marfil",
@@ -4431,7 +4522,7 @@
    ]
   },
   {
-   "name": "AD__Marfil__PC012",
+   "name": "AD__Marfil__PC020",
    "file": "AD_PuntoCentral",
    "material": "marfil",
    "stem": "Marfil",
@@ -4444,7 +4535,59 @@
    ]
   },
   {
-   "name": "AD__Neon_Blanco__PC013",
+   "name": "AD__Neon_Ambar__PC021",
+   "file": "AD_PuntoCentral",
+   "material": "ámbar",
+   "stem": "Neon_Ambar",
+   "tris": 252,
+   "roblox_material": "Neon",
+   "position_studs": [
+    -30.536,
+    -1.607,
+    42.75
+   ]
+  },
+  {
+   "name": "AD__Neon_Ambar__PC022",
+   "file": "AD_PuntoCentral",
+   "material": "ámbar",
+   "stem": "Neon_Ambar",
+   "tris": 252,
+   "roblox_material": "Neon",
+   "position_studs": [
+    -30.536,
+    -1.607,
+    -23.679
+   ]
+  },
+  {
+   "name": "AD__Neon_Ambar__PC023",
+   "file": "AD_PuntoCentral",
+   "material": "ámbar",
+   "stem": "Neon_Ambar",
+   "tris": 252,
+   "roblox_material": "Neon",
+   "position_studs": [
+    30.536,
+    -1.607,
+    42.75
+   ]
+  },
+  {
+   "name": "AD__Neon_Ambar__PC024",
+   "file": "AD_PuntoCentral",
+   "material": "ámbar",
+   "stem": "Neon_Ambar",
+   "tris": 252,
+   "roblox_material": "Neon",
+   "position_studs": [
+    30.536,
+    -1.607,
+    -23.679
+   ]
+  },
+  {
+   "name": "AD__Neon_Blanco__PC025",
    "file": "AD_PuntoCentral",
    "material": "blanco",
    "stem": "Neon_Blanco",
@@ -4457,7 +4600,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Blanco__PC014",
+   "name": "AD__Neon_Blanco__PC026",
    "file": "AD_PuntoCentral",
    "material": "blanco",
    "stem": "Neon_Blanco",
@@ -4470,7 +4613,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Blanco__PC015",
+   "name": "AD__Neon_Blanco__PC027",
    "file": "AD_PuntoCentral",
    "material": "blanco",
    "stem": "Neon_Blanco",
@@ -4483,7 +4626,7 @@
    ]
   },
   {
-   "name": "AD__Neon_Blanco__PC016",
+   "name": "AD__Neon_Blanco__PC028",
    "file": "AD_PuntoCentral",
    "material": "blanco",
    "stem": "Neon_Blanco",
@@ -4496,7 +4639,111 @@
    ]
   },
   {
-   "name": "AD__Valvula__PC017",
+   "name": "AD__Neon_LED__PC029",
+   "file": "AD_PuntoCentral",
+   "material": "led",
+   "stem": "Neon_LED",
+   "tris": 48,
+   "roblox_material": "Neon",
+   "position_studs": [
+    -34.286,
+    -46.036,
+    36.429
+   ]
+  },
+  {
+   "name": "AD__Neon_LED__PC030",
+   "file": "AD_PuntoCentral",
+   "material": "led",
+   "stem": "Neon_LED",
+   "tris": 48,
+   "roblox_material": "Neon",
+   "position_studs": [
+    -34.286,
+    -46.036,
+    -32.143
+   ]
+  },
+  {
+   "name": "AD__Neon_LED__PC031",
+   "file": "AD_PuntoCentral",
+   "material": "led",
+   "stem": "Neon_LED",
+   "tris": 48,
+   "roblox_material": "Neon",
+   "position_studs": [
+    26.429,
+    -46.036,
+    36.429
+   ]
+  },
+  {
+   "name": "AD__Neon_LED__PC032",
+   "file": "AD_PuntoCentral",
+   "material": "led",
+   "stem": "Neon_LED",
+   "tris": 48,
+   "roblox_material": "Neon",
+   "position_studs": [
+    26.429,
+    -46.036,
+    -32.143
+   ]
+  },
+  {
+   "name": "AD__Ocre__PC033",
+   "file": "AD_PuntoCentral",
+   "material": "ocre",
+   "stem": "Ocre",
+   "tris": 672,
+   "roblox_material": "SmoothPlastic",
+   "position_studs": [
+    -30.089,
+    0.071,
+    30.089
+   ]
+  },
+  {
+   "name": "AD__Ocre__PC034",
+   "file": "AD_PuntoCentral",
+   "material": "ocre",
+   "stem": "Ocre",
+   "tris": 672,
+   "roblox_material": "SmoothPlastic",
+   "position_studs": [
+    -30.089,
+    0.071,
+    -30.089
+   ]
+  },
+  {
+   "name": "AD__Ocre__PC035",
+   "file": "AD_PuntoCentral",
+   "material": "ocre",
+   "stem": "Ocre",
+   "tris": 672,
+   "roblox_material": "SmoothPlastic",
+   "position_studs": [
+    30.089,
+    0.071,
+    30.089
+   ]
+  },
+  {
+   "name": "AD__Ocre__PC036",
+   "file": "AD_PuntoCentral",
+   "material": "ocre",
+   "stem": "Ocre",
+   "tris": 672,
+   "roblox_material": "SmoothPlastic",
+   "position_studs": [
+    30.089,
+    0.071,
+    -30.089
+   ]
+  },
+  {
+   "name": "AD__Valvula__PC037",
    "file": "AD_PuntoCentral",
    "material": "punto",
    "stem": "Valvula",
@@ -4509,7 +4756,7 @@
    ]
   },
   {
-   "name": "AD__Valvula__PC018",
+   "name": "AD__Valvula__PC038",
    "file": "AD_PuntoCentral",
    "material": "punto",
    "stem": "Valvula",
@@ -4522,7 +4769,7 @@
    ]
   },
   {
-   "name": "AD__Valvula__PC019",
+   "name": "AD__Valvula__PC039",
    "file": "AD_PuntoCentral",
    "material": "punto",
    "stem": "Valvula",
@@ -4535,7 +4782,7 @@
    ]
   },
   {
-   "name": "AD__Valvula__PC020",
+   "name": "AD__Valvula__PC040",
    "file": "AD_PuntoCentral",
    "material": "punto",
    "stem": "Valvula",
@@ -4545,6 +4792,58 @@
     0.021,
     0.089,
     -0.021
+   ]
+  },
+  {
+   "name": "AD__Vidrio__PC041",
+   "file": "AD_PuntoCentral",
+   "material": "vidrio",
+   "stem": "Vidrio",
+   "tris": 24,
+   "roblox_material": "Glass",
+   "position_studs": [
+    -29.643,
+    -46.214,
+    29.643
+   ]
+  },
+  {
+   "name": "AD__Vidrio__PC042",
+   "file": "AD_PuntoCentral",
+   "material": "vidrio",
+   "stem": "Vidrio",
+   "tris": 24,
+   "roblox_material": "Glass",
+   "position_studs": [
+    -29.643,
+    -46.214,
+    -29.643
+   ]
+  },
+  {
+   "name": "AD__Vidrio__PC043",
+   "file": "AD_PuntoCentral",
+   "material": "vidrio",
+   "stem": "Vidrio",
+   "tris": 24,
+   "roblox_material": "Glass",
+   "position_studs": [
+    29.643,
+    -46.214,
+    29.643
+   ]
+  },
+  {
+   "name": "AD__Vidrio__PC044",
+   "file": "AD_PuntoCentral",
+   "material": "vidrio",
+   "stem": "Vidrio",
+   "tris": 24,
+   "roblox_material": "Glass",
+   "position_studs": [
+    29.643,
+    -46.214,
+    -29.643
    ]
   },
   {
@@ -4659,9 +4958,9 @@
    "tris": 10,
    "roblox_material": "Concrete",
    "position_studs": [
-    -107.143,
+    -101.786,
     -51.786,
-    -166.964
+    -166.25
    ]
   },
   {
@@ -4672,9 +4971,9 @@
    "tris": 2,
    "roblox_material": "Concrete",
    "position_studs": [
-    -107.143,
+    -101.786,
     -51.786,
-    -177.5
+    -179.286
    ]
   },
   {
@@ -4698,9 +4997,9 @@
    "tris": 10,
    "roblox_material": "Concrete",
    "position_studs": [
-    107.143,
+    101.786,
     -51.786,
-    -166.964
+    -166.25
    ]
   },
   {
@@ -4711,9 +5010,9 @@
    "tris": 2,
    "roblox_material": "Concrete",
    "position_studs": [
-    107.143,
+    101.786,
     -51.786,
-    -177.5
+    -179.286
    ]
   },
   {
@@ -5049,9 +5348,9 @@
    "tris": 164,
    "roblox_material": "Concrete",
    "position_studs": [
-    -124.286,
+    -127.857,
     -6.071,
-    -166.429
+    -165.714
    ]
   },
   {
@@ -5088,9 +5387,9 @@
    "tris": 164,
    "roblox_material": "Concrete",
    "position_studs": [
-    124.286,
+    127.857,
     -6.071,
-    -166.429
+    -165.714
    ]
   },
   {
@@ -5215,12 +5514,12 @@
    "file": "AD_Compuertas",
    "material": "ámbar",
    "stem": "Neon_Ambar",
-   "tris": 252,
+   "tris": 84,
    "roblox_material": "Neon",
    "position_studs": [
-    -107.143,
+    -101.786,
     -1.607,
-    -156.536
+    -153.321
    ]
   },
   {
@@ -5241,12 +5540,12 @@
    "file": "AD_Compuertas",
    "material": "ámbar",
    "stem": "Neon_Ambar",
-   "tris": 252,
+   "tris": 84,
    "roblox_material": "Neon",
    "position_studs": [
-    107.143,
+    101.786,
     -1.607,
-    -156.536
+    -153.321
    ]
   },
   {
@@ -5280,12 +5579,12 @@
    "file": "AD_Compuertas",
    "material": "led",
    "stem": "Neon_LED",
-   "tris": 48,
+   "tris": 12,
    "roblox_material": "Neon",
    "position_studs": [
-    -110.714,
+    -106.786,
     -46.036,
-    -166.964
+    -162.018
    ]
   },
   {
@@ -5293,12 +5592,12 @@
    "file": "AD_Compuertas",
    "material": "led",
    "stem": "Neon_LED",
-   "tris": 48,
+   "tris": 12,
    "roblox_material": "Neon",
    "position_studs": [
-    103.571,
+    96.786,
     -46.036,
-    -166.964
+    -162.018
    ]
   },
   {
@@ -5309,9 +5608,9 @@
    "tris": 188,
    "roblox_material": "SmoothPlastic",
    "position_studs": [
-    -107.143,
+    -101.786,
     0.071,
-    -166.487
+    -165.772
    ]
   },
   {
@@ -5322,9 +5621,9 @@
    "tris": 148,
    "roblox_material": "SmoothPlastic",
    "position_studs": [
-    -107.143,
+    -101.786,
     0.071,
-    -178.987
+    -180.772
    ]
   },
   {
@@ -5335,9 +5634,9 @@
    "tris": 188,
    "roblox_material": "SmoothPlastic",
    "position_studs": [
-    107.143,
+    101.786,
     0.071,
-    -166.487
+    -165.772
    ]
   },
   {
@@ -5348,9 +5647,9 @@
    "tris": 148,
    "roblox_material": "SmoothPlastic",
    "position_studs": [
-    107.143,
+    101.786,
     0.071,
-    -178.987
+    -180.772
    ]
   },
   {
@@ -5504,9 +5803,9 @@
    "tris": 10,
    "roblox_material": "Glass",
    "position_studs": [
-    -107.143,
+    -101.786,
     -46.214,
-    -166.964
+    -166.25
    ]
   },
   {
@@ -5517,9 +5816,9 @@
    "tris": 152,
    "roblox_material": "Glass",
    "position_studs": [
-    -72.971,
+    -72.079,
     4.705,
-    -178.438
+    -179.214
    ]
   },
   {
@@ -5530,9 +5829,9 @@
    "tris": 10,
    "roblox_material": "Glass",
    "position_studs": [
-    107.143,
+    101.786,
     -46.214,
-    -166.964
+    -166.25
    ]
   },
   {
@@ -5543,9 +5842,9 @@
    "tris": 176,
    "roblox_material": "Glass",
    "position_studs": [
-    54.529,
+    53.636,
     4.705,
-    -178.438
+    -179.214
    ]
   },
   {

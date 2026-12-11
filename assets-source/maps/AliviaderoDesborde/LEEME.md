@@ -1,4 +1,4 @@
-# EL ALIVIADERO · DESBORDE — demo v2 (2026-12-11)
+# EL ALIVIADERO · DESBORDE — demo v2.1 (2026-12-11)
 
 Esta es la versión frenética de El Aliviadero: un mapa aparte, para probarlo junto al original y decidir con cuál nos quedamos.
 La v2 recupera el tamaño y las rutas de El Aliviadero (192 × 120 m) y le añade estructuras, cambios de altura, atajos de doble salto y pozos mortales repartidos por todo el mapa.
@@ -12,7 +12,7 @@ Todo lo añadido está marcado `DESBORDE` en `work/arena_layout.py`.
 | Tamaño y rutas | 192 × 120 m; patio, galería y canal | **iguales** |
 | Cobertura del patio | casetas sueltas, mucho hueco | + plataforma de bombas (+3 m), 3 contenedores, muro de válvulas, caseta de compresores y depósito, por lado |
 | Vertical | galería +6 m por rampas | techos de casetas, contenedores, plataforma y banquetas del canal, **todos con escaleras o escalón** |
-| Peligro | ninguno | **10 pozos mortales**: galería, patio, compuertas y canal, en los dos lados |
+| Peligro | ninguno | **18 pozos mortales sobre las rutas**: foso de la válvula, patio, compuertas, canal y galería |
 
 ## Doble salto: ventaja, nunca obligatorio
 - Solo lo tiene la clase **CORREDOR** (`ArenaRulesConfig.DoubleJump.classes = { "runner" }`, atributo `ClassId` del personaje) y solo en mapas con `DoubleJump = true`.
@@ -32,11 +32,22 @@ Todo lo añadido está marcado `DESBORDE` en `work/arena_layout.py`.
 - Si la raíz de un personaje vivo entra en una de ellas, muere. Se comprueba 15 veces por segundo por posición, no con Touched.
 - Cada volumen empieza 2 m bajo el borde del pozo. Los pozos tienen borde ocre y balizas ámbar.
 - Quién se lleva la baja: el último que te dio, si fue hace menos de 6 s. Si no, no es de nadie (atributo `DiedBy = "caida"`).
-- Los 10 pozos, en espejo:
-  - **pozo de la galería** bajo el hueco del tablero;
-  - **pozo de bombeo** abierto en el patio norte;
-  - **cámara de compuerta** delante de las compuertas a x ±30;
-  - **dos sumideros** en el lecho del canal, fuera de la ruta baja.
+- **v2.1: los pozos están sobre las rutas**, así que obligan a elegir: rodear, un paso estrecho o el doble salto. Son 18 volúmenes, en espejo:
+  - **Foso de la válvula:** el punto es una isla. Cuatro zanjas de 4 m (solo se cruzan con doble salto) y, entre ellas:
+    - las 4 esquinas, que son las entradas seguras;
+    - 4 vigas de 0.6 m, que son la entrada directa y arriesgada.
+  - **Pozo de bombeo:** en mitad del carril del patio. Pasillos de 2.5 m a los lados, o doble salto (5 m).
+  - **Cámara de compuerta:** corta la franja norte. Se pasa por debajo de la galería o con doble salto.
+  - **Sumidero lateral del canal:** corta la ruta baja. Paso de 3 m junto a la isla de lodos.
+  - **Sumidero central del canal:** entre las dos rampas de salida, con una viga de 0.6 m en medio.
+  - **Pozo de la galería:** bajo el hueco del tablero. Se rodea por la pasarela trasera.
+
+## Nadie se sale del mapa (v2.1)
+- Encadenando dobles saltos se llegaba a lo alto del muro perimetral (12 m) y del muro sur (6.8 m). El camino era barandas → armarios → cámara de válvulas → compuertas.
+- Ahora toda cima por encima del tablero de la galería (6.3 m), salvo las barandas, lleva una **tapa invisible hasta la tapa del mapa**. Son 61 (`BLOCKERS` → `Data.Blockers`).
+- Las tapas paran a los jugadores, no los disparos (`Combat/ShotPassThrough`).
+- Lo más alto que se pisa es el tablero de la galería y sus barandas (6–7.1 m).
+- Comprobado con un análisis de alcance (subir 4.1 m dentro de 6.2 m, encadenado) y con la prueba de la suite.
 
 ## Cómo probarla
 - Selector de mapas → **EL ALIVIADERO · DESBORDE**. Hay entrenamiento libre y dos partidas reales para el escuadrón: **DUELO · DEMO** y **CONTROL · DEMO**.

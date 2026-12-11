@@ -26,6 +26,7 @@ Antes de rehacer una versión, respalda la anterior en `_vN/`.
 - **Mitades conectadas de forma orgánica**, como en El Aliviadero: elementos continuos que cruzan el mapa (meseta, grieta, canal), no dos mitades pegadas.
 - Tres rutas (alta, central y baja) más rutas alternativas, y un centro memorable (la torre).
 - Coberturas para cortar las visuales largas. Ninguna línea de visión entre spawns.
+- **Caídas mortales con sentido (2026-12-11):** un pozo va sobre una ruta y obliga a elegir: rodearlo, un paso estrecho (viga de 0.6 m, pasillo de 2.5–3 m) o el doble salto. Un pozo en un rincón que nadie pisa no aporta.
 
 ## 4. Coherencia: reglas permanentes
 1. **Nada flota.** Desde FROST//ZERO v5 se **mide**, no se mira:
@@ -54,6 +55,13 @@ Antes de rehacer una versión, respalda la anterior en `_vN/`.
    - Los props clonados se agrupan por tipo, porque todos están dibujados en el origen.
    - Lo usan FROST//ZERO (`frost_hq.py`) y El Aliviadero · DESBORDE (`hq_build.py`).
      Pendiente en El Aliviadero y Plaza Desvelo.
+5. **Nadie se sale del mapa ni sube por encima del juego (2026-12-11):**
+   - Encadenando saltos, ningún jugador debe pisar un muro perimetral ni nada más alto que la cota de juego más alta (en DESBORDE, el tablero de la galería a +6 m).
+     Lo encontró el usuario con el doble salto: barandas → armarios → cámara de válvulas → compuertas → muro de 12 m, y el muro sur de 6.8 m.
+   - Se comprueba con `python scripts/map_reach.py <carpeta work> 4.1`: análisis de alcance sobre la colisión (subir ≤ 3.9 m dentro de 6.2 m; con el doble salto pulsado en la cima, 4.1 m).
+   - Lo que quede por encima lleva una **tapa invisible hasta la tapa del mapa**: para cuerpos, no disparos (`Combat/ShotPassThrough`).
+   - En DESBORDE las genera `arena_layout.py` (`BLOCKERS`) y llegan como `Data.Blockers`; su prueba comprueba que no queda ninguna cima ancha sin tapa.
+   - Pendiente en los demás mapas si reciben el doble salto.
 
 ## 5. Acabado visual
 - **Superficies:**

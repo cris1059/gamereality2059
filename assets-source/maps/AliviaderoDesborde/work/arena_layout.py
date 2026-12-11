@@ -21,11 +21,16 @@ CIV,COURT,HIGH,LOW,WEST,EAST,POINT,PLANT=GROUPS
 KEYS=("ObraCivil","Patio","GaleriaNorte","CanalDePurga","SpawnA","SpawnB","PuntoCentral","Compuertas")
 CODES=("OC","PA","GN","CP","SA","SB","PC","CS")
 # DESBORDE: deadly pits (x0, x1, y0, y1, floor top, bed), mirrored x -> -x. Kill volumes start 2 m under the rim.
+# v2.1: every pit sits on a route, so it is an obstacle: go round it, take the narrow crossing, or double jump it.
 PITS=[("Pozo de la galería",44,49,28,42,0,-14),     # under a 5 m gap in the gallery deck (a double jump crosses it)
-      ("Pozo de bombeo",49.7,54.3,13.7,18.3,0,-14),   # open pump well in the yard
-      ("Cámara de compuerta",24,36,43.5,50,0,-14),    # gate chamber in the north strip
-      ("Sumidero del canal",3,9,-34,-26,-4,-16),       # sinkholes in the dry canal
-      ("Sumidero del canal",40,46,-31,-25,-4,-16)]
+      ("Pozo de bombeo",43,48,7.5,12.5,0,-14),        # in the yard lane: 2.5 m passes beside it, or a double jump
+      ("Cámara de compuerta",26,31,42.6,50.5,0,-14),  # cuts the north strip: under the deck, or a double jump
+      ("Sumidero del canal",40,45,-37,-25,-4,-16),     # across the low route: a 3 m pass by the mud island
+      ("Sumidero del canal",0,9,-36,-26,-4,-16),       # the canal's middle, between the two exit ramps
+      # the valve's moat: four 4 m trenches round the point; the corners are the safe ways in, the 0.6 m beams
+      # where two trenches meet are the straight (risky) ones; a double jump crosses anywhere
+      ("Foso de la válvula",12.6,16.6,0,8,0,-14),("Foso de la válvula",12.6,16.6,-8,0,0,-14),   # E/W end at 8: the ramp foot
+      ("Foso de la válvula",0,10,12.6,16.6,0,-14),("Foso de la válvula",0,10,-16.6,-12.6,0,-14)]
 DECK_GAPS=[(44,49)]          # gallery deck cut over the gallery pit (y 30..40.4; the back catwalk stays)
 LOADING_GAPS=[(29,33)]       # gaps in the gallery front rail over the container stacks
 def _in_gap(x0,x1,gaps):
@@ -398,7 +403,8 @@ for s in (-1,1):
     for cx,cy,w,d,h in ((47.4,0,13.6,10.0,5.45),(59.6,23.1,10.0,6.7,4.25),(40.4,-14.5,10.2,6.9,4.4),(35.2,21.1,8.4,6.2,4.6)):
         led_trim(COURT,"LED de patio "+side,s*cx,cy,w,d,h)
     for x in (24,31.5,39,47,55.5,64.5):     # flush LED studs between the service-lane dashes
-        cyl(COURT,"LED de patio "+side,(s*x,8.0,.006),.09,.012,"led",collide=False)
+        if not _in_pit(x,8.0,.3):     # DESBORDE: not over the pump well
+            cyl(COURT,"LED de patio "+side,(s*x,8.0,.006),.09,.012,"led",collide=False)
     pump(COURT,"Bomba interior "+side,s*26.5,1,0,angle=.12*s,flip=-s)
     pump(COURT,"Bomba de trasvase "+side,s*65.0,-6.0,0,angle=math.pi/2)
     for xx,yy,ww,dd,hh,aa in ((32,12.4,4.25,1.2,1.48,.16),(32,-6.1,4.65,1.22,1.24,-.20),
@@ -507,11 +513,11 @@ txt(LOW,"Regla de aforo","DRENAJE  −04",(0,-19.006,-2.10),(0,-1,0),.78)
 
 
 # Three sampled routes on each side. Times are measurements from these centerlines.
-ground=[(85.2,0,0),(85.2,14,0),(78,15.7,0),(67.5,13.2,0),(59,10,0),(48,8.8,0),
-        (40,9,0),(32,8.7,0),(23,6,0),(13,4.5,0),(8.54,2.84,0)]
+ground=[(85.2,0,0),(85.2,14,0),(78,15.7,0),(67.5,13.2,0),(59,10,0),(50.5,15,0),     # DESBORDE: round the pump well
+        (41,15,0),(36,11,0),(32,8.7,0),(23,6,0),(18.5,9.2,0),(11.5,9.2,0),(8,6,0),(6,3,0)]   # and in by a moat corner
 upper=[(85.2,0,0),(85.2,14,0),(85,24,0),(82,36,0),(56,36,6),(50.5,41.2,6),(42.5,41.2,6),(38,35.5,6),(19,35,6),
-       (19,30,6),(19,11,0),(13,8.8,0),(7.08,5.55,0)]
-lower=[(85.2,0,0),(85.2,-14,0),(80,-20,0),(76,-33,0),(52,-33,-4),(30,-34,-4),(18.8,-39.9,-4),(14,-39.9,-4),
+       (19,30,6),(19,11,0),(18,9.3,0),(11.5,9.2,0),(7.08,5.55,0)]
+lower=[(85.2,0,0),(85.2,-14,0),(80,-20,0),(76,-33,0),(52,-33,-4),(47.5,-38.6,-4),(36.5,-38.6,-4),(30,-34,-4),(18.8,-39.9,-4),(14,-39.9,-4),
        (14,-38,-4),(14,-19,0),(12,-12,0),(6.36,-6.36,0)]
 # DESBORDE: on foot the gallery goes round its gap by the back catwalk (a double jump crosses it)
 for label,pts in (("Patio",ground),("Galería",upper),("Canal",lower)):
@@ -630,7 +636,7 @@ for s in (-1,1):
         cut_floor(sorted((s*a,s*b))+[30,40.4],6)
     for name,x0,x1,y0,y1,top,bed in PITS:
         xa,xb=sorted((s*x0,s*x1));cx,cy=(xa+xb)/2,(y0+y1)/2;w,d=xb-xa,y1-y0
-        g=LOW if top<0 else HIGH if "galería" in name else PLANT if "compuerta" in name else COURT
+        g=LOW if top<0 else HIGH if "galería" in name else PLANT if "compuerta" in name else POINT if "válvula" in name else COURT
         cut_floor((xa,xb,y0,y1),top)
         t=.3;h=top-bed
         for (px,py,sx,sy) in ((cx,y0+t/2,w,t),(cx,y1-t/2,w,t),(xa+t/2,cy,t,d-2*t),(xb-t/2,cy,t,d-2*t)):
@@ -646,3 +652,24 @@ for s in (-1,1):
             x=xa+(k+.5)*w/max(1,int(w//4))
             box(g,"Balizas de "+name.lower(),(x,y0+t+.03,top-.45),(1.2,.06,.1),"ámbar",collide=False)
         HAZARDS.append(dict(name=name,center=(cx,cy,(top-2+bed-1)/2),size=(w-2*t,d-2*t,top-2-bed+1)))
+
+
+# ───────────── v2.1 · nobody climbs out (ESTANDARES_MAPAS §4.5): chaining double jumps (railings 7.1 -> cabinets 9.1
+# -> valve chamber 10.6 -> gates 14-16) reached the perimeter walls. Every collidable top above the gallery deck
+# (6.3 m), railings aside, gets an invisible cap up to the lid: it stops bodies, not shots (CanQuery off, Build).
+# Highest place to stand: the gallery deck and its railings (6-7.1 m). work/../hq/make_collision_luau -> Data.Blockers.
+CAP_ABOVE, CAP_TOP = 6.3, 18.0
+BLOCKERS = []
+for p in PARTS:
+    (cx, cy, cz), d, B = p['p'], p['d'], p['basis']
+    if not p['collide'] or p['kind'] == 'mesh' or p['asset'].startswith("Baranda"):
+        continue
+    up = [j for j in range(3) if abs(B[j][2]) > .999]      # the box's vertical axis, whichever it is
+    if not up:
+        continue
+    a, b = [j for j in range(3) if j != up[0]]
+    top = cz + d[up[0]] / 2
+    if top <= CAP_ABOVE:
+        continue
+    BLOCKERS.append(dict(name=p['asset'], p=(cx, cy, (top + CAP_TOP) / 2), d=(d[a] + .1, d[b] + .1, CAP_TOP - top),
+                         basis=(B[a], B[b], (0, 0, 1))))

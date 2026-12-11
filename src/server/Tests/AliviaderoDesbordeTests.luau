@@ -1,7 +1,8 @@
 --!strict
 
--- El Aliviadero · DESBORDE (demo v2): its generated data (El Aliviadero's size,
--- pits all over, double-jump shortcuts with a way round on foot), the arena
+-- El Aliviadero · DESBORDE (demo v2.1): its generated data (El Aliviadero's
+-- size, pits on the routes, the valve's moat, double-jump shortcuts with a way
+-- round on foot, caps so nobody climbs out), the arena
 -- rules it turns on (double jump for the CORREDOR class, kill volumes:
 -- Match/HazardZones, client Combat/DoubleJump) and how the game offers it.
 
@@ -69,11 +70,11 @@ function Tests.run(): { passed: number, total: number }
 			end
 		end
 		expect(math.abs(Data.Capture.radius - 9 * spm) < 0.01, "capture radius 9 m")
-		expect(#Data.Solids == 422 and #Data.Ring == 48, "422 solids, 48 ring segments")
+		expect(#Data.Solids == 476 and #Data.Ring == 48, "476 solids, 48 ring segments")
 	end)
 
 	case("deadly pits spread over the whole map, none under a spawn", function()
-		expect(#Data.Hazards == 10, "ten kill volumes")
+		expect(#Data.Hazards == 18, "eighteen kill volumes")
 		local west, east, north, south = 0, 0, 0, 0
 		for _, h in Data.Hazards do
 			local top = h.cframe.Y + h.size.Y / 2
@@ -90,7 +91,44 @@ function Tests.run(): { passed: number, total: number }
 				end
 			end
 		end
-		expect(west == 5 and east == 5 and north >= 4 and south >= 4, "both sides, north and south")
+		expect(west == 9 and east == 9 and north >= 4 and south >= 4, "both sides, north and south")
+	end)
+
+	case("obstacles on the routes: the valve is an island in a moat", function()
+		for _, s in { -1, 1 } do
+			expect((topAt(s * 14.6, 4) or -99) < -10 and (topAt(4, s * 14.6) or -99) < -10, "trenches round the point")
+			expect(near(topAt(s * 14.6, 0.1), 0, 0.05) and near(topAt(0.1, s * 14.6), 0, 0.05), "0.6 m beams straight in")
+			for _, t in { -1, 1 } do
+				expect(near(topAt(s * 12.5, t * 11), 0, 0.05), "a safe corner way in")
+			end
+			expect((topAt(s * 45.5, 10) or -99) < -10, "the pump well in the yard lane")
+			expect((topAt(s * 42.5, -33) or -99) < -10, "a sinkhole across the low route")
+		end
+	end)
+
+	case("nobody climbs out: every wide top above the deck is capped to the lid", function()
+		local blockers = (Data :: any).Blockers
+		expect(#blockers >= 50, "the caps")
+		for _, b in blockers do
+			expect(b.cframe.Y + b.size.Y / 2 >= 17.9 * spm, "a cap reaches the lid")
+		end
+		local uncapped = 0
+		for _, solid in Data.Solids do
+			local top = solid.cframe.Y + solid.size.Y / 2
+			if top > 6.35 * spm and math.min(solid.size.X, solid.size.Z) >= 0.3 * spm and math.abs(solid.cframe.UpVector.Y) > 0.99 then
+				local above = Vector3.new(solid.cframe.X, top + 0.3 * spm, solid.cframe.Z) -- the gates reach 17.4 m: caps end at 18
+				local covered = false
+				for _, b in blockers do
+					local o = b.cframe:PointToObjectSpace(above)
+					if math.abs(o.X) <= b.size.X / 2 and math.abs(o.Y) <= b.size.Y / 2 and math.abs(o.Z) <= b.size.Z / 2 then
+						covered = true
+						break
+					end
+				end
+				uncapped += if covered then 0 else 1
+			end
+		end
+		expect(uncapped == 0, uncapped .. " tops above the deck without a cap")
 	end)
 
 	case("double-jump shortcuts, each with a way round on foot", function()

@@ -6,6 +6,7 @@
 #   lights = { {name, x, y, z, r00 .. r22, angle, brightness, range, "RRGGBB"} , ... }
 # Kept: every colliding part (invisible in game), the capture ring segments (visible neon), the capture
 # volume, the ten spawn markers and the work-light holders. Pure decoration is left to the HQ meshes.
+import math
 import json
 import os
 import re
@@ -145,8 +146,8 @@ for item in root.iter("Item"):
         look = (-r[2], -r[5], -r[8])  # LookVector = -Z column
         spawns[team].append((p, look))
 print("SOLIDOS", len(solids))
-# demo v2: 422 sólidos (El Aliviadero 234 + estructuras, pozos y suelos recortados)
-assert len(solids) == 422 and len(ring) == 48 and capture and len(spawns["A"]) == len(spawns["B"]) == 5, \
+# demo v2.1: 476 sólidos (El Aliviadero 234 + estructuras, 18 pozos y suelos recortados); las tapas van en Data.Blockers
+assert len(solids) == 476 and len(ring) == 48 and capture and len(spawns["A"]) == len(spawns["B"]) == 5, \
     (len(solids), len(ring), capture, {k: len(v) for k, v in spawns.items()})
 mats = re.search(r"local MATS = \{\n(.*?)\n\}\n", open(MONTAR, encoding="utf-8").read(), re.S).group(1)
 
@@ -171,6 +172,14 @@ HZ = ["-- Kill volumes (Match/HazardZones): a living root inside one dies (falls
 for h in A.HAZARDS:
     c = (h["center"][0] * A.STUD, h["center"][2] * A.STUD, -h["center"][1] * A.STUD)
     HZ.append("\t{ name = \"%s\", cframe = CFrame.new(%s), size = Vector3.new(%s) }," % (h["name"], ", ".join(num(v) for v in c), ", ".join(num(v * A.STUD) for v in (h["size"][0], h["size"][2], h["size"][1]))))
+HZ.append("}")
+HZ += ["-- Caps up to the lid over every top above the gallery deck (v2.1): nobody climbs out. They stop bodies, not",
+       "-- shots (Combat/ShotPassThrough).", "Data.Blockers = {"]
+for b in A.BLOCKERS:
+    (x, y, z), (dx, dy, dz), B = b["p"], b["d"], b["basis"]
+    yaw = math.atan2(B[0][1], B[0][0])
+    HZ.append("\t{ cframe = CFrame.new(%s) * CFrame.Angles(0, %s, 0), size = Vector3.new(%s) }," % (
+        ", ".join(num(v * A.STUD) for v in (x, z, -y)), num(yaw), ", ".join(num(v * A.STUD) for v in (dx, dz, dy))))
 HZ.append("}")
 for team in "AB":
     pts = ", ".join("{%s, 0, %s}" % (num(p[0]), num(p[2])) for p, _ in spawns[team])

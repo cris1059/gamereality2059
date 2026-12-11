@@ -440,6 +440,14 @@ function AliviaderoDesborde.Build(overwrite: boolean?): Model?
 		end
 	end
 
+	-- Caps up to the lid over every top above the gallery deck: chained double
+	-- jumps reached the perimeter walls. They stop bodies, never shots.
+	for _, b in (Data :: any).Blockers do
+		local part = invisible("Tapa", b.size, origin * b.cframe, geometry, true)
+		part.CanQuery = false
+		ShotPassThrough.mark(part)
+	end
+
 	-- Spawns (Blockout convention: Spawns/TeamA, Spawns/TeamB).
 	local spawns = folder(model, "Spawns")
 	for team, info in Data.Spawns :: any do
