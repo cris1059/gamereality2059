@@ -230,22 +230,32 @@ function Tests.run(): { passed: number, total: number }
 		expect(DoubleJump.hasClass("runner") and not DoubleJump.hasClass("enforcer") and not DoubleJump.hasClass(nil), "only CORREDOR")
 	end)
 
-	case("offered: picker, training card, two demo match cards, rotation", function()
+	-- The default El Aliviadero since 2026-12-12: the original's name, picker
+	-- place, training slot (-3) and template position in ServerStorage.
+	case("the default El Aliviadero: picker, slot -3, two match cards, rotation, the original's spot", function()
 		local info = (MapsConfig.Maps :: any).AliviaderoDesborde
 		expect(info ~= nil and info.lighting == "tormenta", "MapsConfig entry with the storm")
+		expect(info.name == "EL ALIVIADERO" and not string.find(info.mode, "DEMO"), "named El Aliviadero, no DEMO tag")
 		expect(table.find(MapsConfig.Order, "AliviaderoDesborde") ~= nil, "in the picker's order")
 		expect(table.find(MatchConfig.Maps, "AliviaderoDesborde") ~= nil, "in MatchConfig.Maps (the mode cards need it)")
-		local free, modes = false, 0
+		local slot, modes = nil, 0
 		for _, entry: any in MatchConfig.Training.Maps do
 			if entry.map == "AliviaderoDesborde" then
 				if entry.gameMode then
 					modes += 1
 				else
-					free = entry.slot ~= nil and entry.slot < 0
+					slot = entry.slot
 				end
 			end
 		end
-		expect(free and modes == 2, "a free training slot and two mode cards")
+		expect(slot == -3 and modes == 2, "the original's training slot -3 and two mode cards")
+		local maps = game:GetService("ServerStorage"):FindFirstChild("Maps")
+		local mine = maps and maps:FindFirstChild("AliviaderoDesborde")
+		local original = maps and maps:FindFirstChild("ElAliviadero")
+		if mine and mine:IsA("Model") and original and original:IsA("Model") then
+			local offset = mine:GetPivot().Position - original:GetPivot().Position
+			expect(offset.Magnitude < 0.01, "template where the original's is (off by " .. tostring(offset) .. ")")
+		end
 	end)
 
 	return { passed = passed, total = total }

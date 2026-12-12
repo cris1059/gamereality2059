@@ -5,7 +5,9 @@
 -- stairs, double-jump shortcuts for the CORREDOR class (a 5 m gap in the
 -- gallery, container stacks up to it, roofs, ledges out of the canal) and ten
 -- deadly pits spread over the map (gallery, yard wells, gate chambers, canal
--- sinkholes), to try next to El Aliviadero. Modelled in Blender
+-- sinkholes). Since 2026-12-12 it is THE El Aliviadero of the game (rotation,
+-- picker, training slot -3); the original (Maps/ElAliviadero) is archived and
+-- its built model only lends this map its backdrop. Modelled in Blender
 -- (assets-source/maps/AliviaderoDesborde, same pipeline and textures as El
 -- Aliviadero). The model carries the demo's arena rules
 -- (ArenaRulesConfig): DoubleJump = true (client Combat/DoubleJump) and
@@ -34,8 +36,9 @@ local AliviaderoDesborde = {}
 
 local NAME = "AliviaderoDesborde"
 -- Where the template sits (inside ServerStorage it is never drawn; matches
--- and training move their copy to their own slot).
-local ORIGIN = Vector3.new(0, 40, 4600)
+-- and training move their copy to their own slot). Since 2026-12-12 it is the
+-- default El Aliviadero, so it sits where the original does (0, 40, 4000).
+local ORIGIN = Vector3.new(0, 40, 4000)
 -- Anchor markers exported with every GLB: origin, 30 studs east, 30 north.
 local ANCHOR_SPAN = 30
 local SECTORS = { "ObraCivil", "Patio", "GaleriaNorte", "CanalDePurga", "SpawnA", "SpawnB", "PuntoCentral", "Compuertas" }
@@ -329,11 +332,10 @@ function AliviaderoDesborde.Build(overwrite: boolean?): Model?
 	local model = Instance.new("Model")
 	model.Name = NAME
 	model:SetAttribute("MapId", "aliviadero_desborde")
-	model:SetAttribute("DisplayName", "EL ALIVIADERO · DESBORDE")
+	model:SetAttribute("DisplayName", "EL ALIVIADERO")
 	model:SetAttribute("Mode", "control")
 	model:SetAttribute("TeamSize", 5)
 	model:SetAttribute("TimeOfDay", "day")
-	model:SetAttribute("Demo", true)
 	-- arena rules of the demo (ArenaRulesConfig)
 	model:SetAttribute(ArenaRules.DoubleJump.attribute, true)
 	model:SetAttribute(ArenaRules.Hazards.attribute, true)

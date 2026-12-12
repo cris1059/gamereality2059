@@ -162,13 +162,13 @@ function MapIntroTests.run(): { passed: number, total: number }
 		expect(info ~= nil, key .. " is not a map in MapsConfig")
 		local footprint = if key == "PlazaDesvelo"
 			then PlazaDesveloData.Footprint
-			elseif key == "ElAliviadero" then ElAliviaderoData.Footprint
+			elseif key == "ElAliviadero" or key == "AliviaderoDesborde" then ElAliviaderoData.Footprint
 			else Vector3.new(1e4, 1e4, 1e4)
 		-- the ceiling: Plaza Desvelo's roofs (40); the lidded yards (El
 		-- Aliviadero, FROST//ZERO: lid at 64) keep 8 studs under the lid, where
 		-- the cinema lenses need some height to clear the gallery's cabinets
-		local ceiling = if key == "ElAliviadero" then ElAliviaderoData.LidHeight - 8
-			elseif key == "FrostZero" then 64 - 8
+		local ceiling = if key == "ElAliviadero" or key == "AliviaderoDesborde" then ElAliviaderoData.LidHeight - 8
+			elseif key == "FrostZero" or key == "FrostDeshielo" then 64 - 8
 			else 40
 		for _, item in spec.shots do
 			for _, v in { item.from, item.to } do
@@ -196,6 +196,20 @@ function MapIntroTests.run(): { passed: number, total: number }
 	-- El Aliviadero: close shots of the map from different angles, then the
 	-- dam, then the reveal; a 5 s countdown keeps the dam and the reveal.
 	local aliviadero = MapIntroConfig.ElAliviadero
+	-- the new El Aliviadero (DESBORDE, default since 2026-12-12) plays the same
+	-- intro; only "punto" flies higher, over its new 8.6-stud wall
+	local desborde = (MapIntroConfig :: any).AliviaderoDesborde
+	expect(desborde ~= nil and #desborde.shots == #aliviadero.shots and desborde.reveal == aliviadero.reveal, "the new El Aliviadero plays the original's intro")
+	for i, item in aliviadero.shots do
+		local copy = desborde.shots[i]
+		expect(copy.name == item.name and copy.duration == item.duration and copy.fov == item.fov
+			and copy.lookFrom == item.lookFrom and copy.lookTo == item.lookTo, "same shot " .. item.name)
+		if item.name == "punto" then
+			expect(copy.from.Y >= 10 and copy.to.Y >= 10 and copy.from.X == item.from.X and copy.to.Z == item.to.Z, "punto lifted over the new wall, same path")
+		else
+			expect(copy == item, "shot " .. item.name .. " unchanged")
+		end
+	end
 	local alFloor = Vector3.new(0, 40, 14000)
 	local alPlayer = CFrame.lookAt(alFloor + Vector3.new(-300, 3, 0), alFloor + Vector3.new(-280, 3, 0))
 	local alShots = MapIntroShots.authored(aliviadero, alFloor, false, alPlayer)

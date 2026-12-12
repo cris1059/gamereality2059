@@ -139,4 +139,25 @@ local MapIntroConfig: { [string]: MapIntro } = {
 	}),
 }
 
+-- The new El Aliviadero (AliviaderoDesborde, default since 2026-12-12) plays
+-- the original's intro: same layout and centre, the same shots, order,
+-- lenses, timing and reveal. One change, checked in Play with captures on both
+-- sides (2026-12-12): "punto" flies 6 studs higher (10-11 instead of 4-6),
+-- because a new 8.6-stud wall at x -75..-54, z ~28 filled the left half of
+-- its frame; lifted, it frames the gallery past the disc as the original does.
+do
+	local original = MapIntroConfig.ElAliviadero
+	local shots = table.clone(original.shots)
+	for i, item in shots do
+		if item.name == "punto" then
+			shots[i] = shot("punto", item.duration, item.fov, V(-70, 10, 52), V(-48, 11, 38), item.lookFrom, item.lookTo)
+		end
+	end
+	MapIntroConfig.AliviaderoDesborde = table.freeze({ shots = table.freeze(shots), reveal = original.reveal })
+end
+-- FROST//ZERO · DESHIELO (test rework, 2026-12-12) plays FROST//ZERO's intro
+-- unchanged: same centre and layout, and its new pieces (pits, platform, hut,
+-- all under 3 m) stay below every shot's path.
+MapIntroConfig.FrostDeshielo = MapIntroConfig.FrostZero
+
 return table.freeze(MapIntroConfig)

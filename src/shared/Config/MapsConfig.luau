@@ -27,6 +27,9 @@ local MapsConfig = {
 				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0, 0), facing = Vector3.new(0, 0, 1) }),
 			}),
 		}),
+		-- ARCHIVED original (v9.1), replaced by AliviaderoDesborde on 2026-12-12:
+		-- out of the rotation and the picker. Its built model stays in
+		-- ServerStorage.Maps because the new one borrows its backdrop.
 		ElAliviadero = table.freeze({
 			id = "el_aliviadero",
 			name = "EL ALIVIADERO",
@@ -48,19 +51,19 @@ local MapsConfig = {
 				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0.4, 0), facing = Vector3.new(0, 0, 1) }),
 			}),
 		}),
-		-- DEMO (v2, 2026-12-11): El Aliviadero with more structures, height
-		-- changes, double-jump shortcuts (CORREDOR) and deadly pits all over
-		-- (ArenaRulesConfig, attributes set by Maps/AliviaderoDesborde).
+		-- THE El Aliviadero since 2026-12-12 (was the DESBORDE demo v2.2): more
+		-- structures, height changes, double-jump shortcuts (CORREDOR) and deadly
+		-- pits all over (ArenaRulesConfig, attributes set by Maps/AliviaderoDesborde).
 		AliviaderoDesborde = table.freeze({
 			id = "aliviadero_desborde",
-			name = "EL ALIVIADERO · DESBORDE",
+			name = "EL ALIVIADERO",
 			timeOfDay = "day",
 			lighting = "tormenta",
 			weather = "tormenta",
-			mode = "ZONE CONTROL · DEMO",
+			mode = "ZONE CONTROL",
 			size = "192 × 120",
 			district = "COTA MUERTA · OVERFLOW",
-			description = "DEMO. The works are flooding: open wells and sinkholes all over the yard, the gallery and the canal. Stairs for everyone; a CORREDOR double jumps the shortcuts.",
+			description = "A storm spillway flooding under a thunderstorm: open wells and sinkholes all over the yard, the gallery and the canal. Stairs for everyone; a CORREDOR double jumps the shortcuts.",
 			accent = Color3.fromRGB(255, 172, 98),
 			props = table.freeze({
 				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 0.4, 0), facing = Vector3.new(0, 0, 1) }),
@@ -89,8 +92,31 @@ local MapsConfig = {
 				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 1.786, 23.2), facing = Vector3.new(0, 0, 1) }),
 			}),
 		}),
+		-- TEST rework of FROST//ZERO (2026-12-12; the original stays the default):
+		-- deadly pits on the routes, a drill platform and a compressor hut to
+		-- climb, double-jump shortcuts (CORREDOR), nobody leaves the map
+		-- (ArenaRulesConfig, attributes set by Maps/FrostDeshielo).
+		FrostDeshielo = table.freeze({
+			id = "frost_deshielo",
+			name = "FROST//ZERO · DESHIELO",
+			timeOfDay = "dusk",
+			lighting = "tarde_polar",
+			weather = "ventisca",
+			mode = "ZONE CONTROL · TEST",
+			size = "192 × 120",
+			district = "GLACIUS STATION · THAW",
+			description = "TEST. The thaw opened the station: the derrick stands on an island ringed by a moat, crossed by four mechanical walkways; ice shafts in the yards, on the glacier and in the crevasse. Stairs for everyone; a CORREDOR double jumps the moat, the shortcuts and the lookouts.",
+			accent = Color3.fromRGB(126, 210, 255),
+			-- The hack console on the drill platform (0.5 m up), south of the
+			-- drill, facing the crevasse exit: the same spot as FROST//ZERO.
+			props = table.freeze({
+				table.freeze({ prop = "HackConsole", position = Vector3.new(0, 1.786, 23.2), facing = Vector3.new(0, 0, 1) }),
+			}),
+		}),
 	}),
-	Order = table.freeze({ "PlazaDesvelo", "ElAliviadero", "AliviaderoDesborde", "FrostZero" }),
+	-- ElAliviadero (the original) is archived: out of the picker since 2026-12-12.
+	-- FrostDeshielo is a TEST rework, last.
+	Order = table.freeze({ "PlazaDesvelo", "AliviaderoDesborde", "FrostZero", "FrostDeshielo" }),
 	-- Presets: lighting (Lighting properties), atmosphere, and optionally
 	-- bloom (the existing BloomEffect, restored afterwards) and colorCorrection
 	-- (a ColorCorrectionEffect added while the map is played).

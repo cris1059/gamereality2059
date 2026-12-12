@@ -90,7 +90,8 @@ if RunService:IsStudio() then
 	runStudioTests("Weather", script.Tests.WeatherTests :: ModuleScript)
 	runStudioTests("Abilities", script.Tests.AbilityTests :: ModuleScript)
 	runStudioTests("Admin", script.Tests.AdminTests :: ModuleScript)
-	runStudioTests("DESBORDE (demo)", script.Tests.AliviaderoDesbordeTests :: ModuleScript)
+	runStudioTests("El Aliviadero (DESBORDE)", script.Tests.AliviaderoDesbordeTests :: ModuleScript)
+	runStudioTests("FROST//ZERO · DESHIELO", script.Tests.FrostDeshieloTests :: ModuleScript)
 end
 
 -- "Auto": real DataStores when they answer. Only in Studio without API

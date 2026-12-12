@@ -137,22 +137,30 @@ function ElAliviaderoTests.run(): { passed: number, total: number }
 		expect(materials.Neon_LED ~= nil and materials.Neon_Lampara ~= nil, "the yard lights' neon")
 	end)
 
-	case("offered in training, with its own slot and lighting", function()
+	-- Archived on 2026-12-12: AliviaderoDesborde is El Aliviadero now and took
+	-- this map's training slot (-3); the original keeps its config entry and
+	-- built model (the new map borrows its backdrop) but is offered nowhere.
+	case("archived: out of the picker, training and rotation, its slot passed on", function()
 		local info = (MapsConfig.Maps :: any).ElAliviadero
-		expect(info ~= nil and info.name == "EL ALIVIADERO", "MapsConfig entry")
+		expect(info ~= nil and info.name == "EL ALIVIADERO", "MapsConfig entry kept")
 		local preset = (MapsConfig.Lighting :: any)[info.lighting]
 		expect(preset ~= nil and preset.lighting ~= nil and preset.atmosphere ~= nil, "its lighting preset")
-		expect(table.find(MapsConfig.Order, "ElAliviadero") ~= nil, "in the picker's order")
+		expect(table.find(MapsConfig.Order, "ElAliviadero") == nil, "not in the picker's order")
+		expect(table.find(MatchConfig.Maps, "ElAliviadero") == nil, "not in the match rotation")
 		local slots = {}
-		local mine = nil
-		for _, entry in MatchConfig.Training.Maps do
+		local heir = nil
+		for _, entry: any in MatchConfig.Training.Maps do
+			expect(entry.map ~= "ElAliviadero", "no training card")
+			if entry.gameMode then
+				continue -- mode cards play a match (match slots)
+			end
 			expect(slots[entry.slot] == nil, "training slot " .. entry.slot .. " used twice")
 			slots[entry.slot] = true
-			if entry.map == "ElAliviadero" then
-				mine = entry.slot
+			if entry.map == "AliviaderoDesborde" then
+				heir = entry.slot
 			end
 		end
-		expect(mine ~= nil and mine < 0, "a training slot of its own (negative: clear of the match slots)")
+		expect(heir == -3, "the new El Aliviadero plays in the original's slot -3")
 		expect(MatchConfig.SlotSpacing >= Data.Footprint.X + 200, "slots far enough apart for its width")
 		-- its backdrop (hills up to BackdropExtent from the centre) must not reach the next slot's
 		expect(MatchConfig.SlotSpacing >= 2 * ElAliviadero.BackdropExtent + 200, "slots far enough apart for its backdrop")
@@ -160,8 +168,7 @@ function ElAliviaderoTests.run(): { passed: number, total: number }
 		expect(MatchConfig.SlotOrigin.Z - ElAliviadero.BackdropExtent > 2500 + 1000, "match slots clear of the workshop")
 	end)
 
-	case("in the match rotation, with the hack console on the point", function()
-		expect(table.find(MatchConfig.Maps, "ElAliviadero") ~= nil, "MatchConfig.Maps lists it")
+	case("the hack console on the point", function()
 		local props = (MapsConfig.Maps :: any).ElAliviadero.props
 		expect(props ~= nil and #props == 1 and props[1].prop == "HackConsole", "one hack console")
 		local at = props[1].position

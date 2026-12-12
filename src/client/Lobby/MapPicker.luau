@@ -145,6 +145,8 @@ ART.ElAliviadero = function(box: Frame, accent: Color3)
 		make("UIAspectRatioConstraint", { AspectRatio = 0.05 }, spoke)
 	end
 end
+-- The new El Aliviadero (2026-12-12) keeps the original's routes and plan.
+ART.AliviaderoDesborde = ART.ElAliviadero
 
 -- FROST//ZERO: mirror-symmetric (B is A reflected west-east), halves joined
 -- like El Aliviadero: one glacier shelf across the north with a meltwater
@@ -181,6 +183,7 @@ ART.FrostZero = function(box: Frame, accent: Color3)
 	corner(ring, 999)
 	make("UIStroke", { Color = accent, Thickness = 2 }, ring)
 end
+ART.FrostDeshielo = ART.FrostZero
 
 local function genericArt(box: Frame, accent: Color3)
 	for k = 1, 7 do

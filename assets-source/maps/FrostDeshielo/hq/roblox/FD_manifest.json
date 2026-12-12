@@ -1,0 +1,740 @@
+{
+ "map": "FROST//ZERO",
+ "studs_per_metre": 3.571428571428571,
+ "symmetry": "mirror x -> -x in the collision; meshes exported whole (no copies in Roblox)",
+ "files": {
+  "FD_Terreno": {
+   "meshes": 9,
+   "tris": 40322,
+   "max_tris": 8502,
+   "mb": 2.98
+  },
+  "FD_Hangar": {
+   "meshes": 10,
+   "tris": 5558,
+   "max_tris": 2528,
+   "mb": 0.47
+  },
+  "FD_Patios": {
+   "meshes": 17,
+   "tris": 53595,
+   "max_tris": 8502,
+   "mb": 3.89
+  },
+  "FD_Glaciar": {
+   "meshes": 15,
+   "tris": 32193,
+   "max_tris": 8502,
+   "mb": 2.44
+  },
+  "FD_Grieta": {
+   "meshes": 13,
+   "tris": 21211,
+   "max_tris": 8502,
+   "mb": 1.67
+  },
+  "FD_Centro": {
+   "meshes": 11,
+   "tris": 10413,
+   "max_tris": 4152,
+   "mb": 0.84
+  },
+  "FD_Props": {
+   "meshes": 10,
+   "tris": 2726,
+   "max_tris": 1006,
+   "mb": 0.21
+  }
+ },
+ "objects": [
+  {
+   "name": "FD__Hielo__TE1",
+   "file": "FD_Terreno",
+   "material": "Hielo",
+   "tris": 7208
+  },
+  {
+   "name": "FD__HieloMarino__TE2",
+   "file": "FD_Terreno",
+   "material": "HieloMarino",
+   "tris": 1318
+  },
+  {
+   "name": "FD__HieloOscuro__TE3",
+   "file": "FD_Terreno",
+   "material": "HieloOscuro",
+   "tris": 5262
+  },
+  {
+   "name": "FD__Neon_Naranja__TE4",
+   "file": "FD_Terreno",
+   "material": "Neon_Naranja",
+   "tris": 900
+  },
+  {
+   "name": "FD__Nieve__TE5",
+   "file": "FD_Terreno",
+   "material": "Nieve",
+   "tris": 5698
+  },
+  {
+   "name": "FD__Peligro__TE6",
+   "file": "FD_Terreno",
+   "material": "Peligro",
+   "tris": 2160
+  },
+  {
+   "name": "FD__Roca__TE7",
+   "file": "FD_Terreno",
+   "material": "Roca",
+   "tris": 8502
+  },
+  {
+   "name": "FD__Roca__TE8",
+   "file": "FD_Terreno",
+   "material": "Roca",
+   "tris": 8502
+  },
+  {
+   "name": "FD__Roca__TE9",
+   "file": "FD_Terreno",
+   "material": "Roca",
+   "tris": 772
+  },
+  {
+   "name": "FD__Acero__HG1",
+   "file": "FD_Hangar",
+   "material": "Acero",
+   "tris": 752
+  },
+  {
+   "name": "FD__Hielo__HG2",
+   "file": "FD_Hangar",
+   "material": "Hielo",
+   "tris": 930
+  },
+  {
+   "name": "FD__Neon_Cian__HG3",
+   "file": "FD_Hangar",
+   "material": "Neon_Cian",
+   "tris": 20
+  },
+  {
+   "name": "FD__Neon_Equipo__HG4",
+   "file": "FD_Hangar",
+   "material": "Neon_Equipo",
+   "tris": 256
+  },
+  {
+   "name": "FD__Neon_EquipoB__HG5",
+   "file": "FD_Hangar",
+   "material": "Neon_EquipoB",
+   "tris": 2528
+  },
+  {
+   "name": "FD__Nieve__HG6",
+   "file": "FD_Hangar",
+   "material": "Nieve",
+   "tris": 260
+  },
+  {
+   "name": "FD__Panel__HG7",
+   "file": "FD_Hangar",
+   "material": "Panel",
+   "tris": 660
+  },
+  {
+   "name": "FD__Peligro__HG8",
+   "file": "FD_Hangar",
+   "material": "Peligro",
+   "tris": 72
+  },
+  {
+   "name": "FD__Placa__HG9",
+   "file": "FD_Hangar",
+   "material": "Placa",
+   "tris": 20
+  },
+  {
+   "name": "FD__Vidrio__HG10",
+   "file": "FD_Hangar",
+   "material": "Vidrio",
+   "tris": 60
+  },
+  {
+   "name": "FD__Acero__PT1",
+   "file": "FD_Patios",
+   "material": "Acero",
+   "tris": 8502
+  },
+  {
+   "name": "FD__Acero__PT2",
+   "file": "FD_Patios",
+   "material": "Acero",
+   "tris": 8502
+  },
+  {
+   "name": "FD__Acero__PT3",
+   "file": "FD_Patios",
+   "material": "Acero",
+   "tris": 6234
+  },
+  {
+   "name": "FD__Contenedor0__PT4",
+   "file": "FD_Patios",
+   "material": "Contenedor0",
+   "tris": 356
+  },
+  {
+   "name": "FD__Contenedor1__PT5",
+   "file": "FD_Patios",
+   "material": "Contenedor1",
+   "tris": 70
+  },
+  {
+   "name": "FD__Hielo__PT6",
+   "file": "FD_Patios",
+   "material": "Hielo",
+   "tris": 1254
+  },
+  {
+   "name": "FD__HieloOscuro__PT7",
+   "file": "FD_Patios",
+   "material": "HieloOscuro",
+   "tris": 160
+  },
+  {
+   "name": "FD__Neon_Cian__PT8",
+   "file": "FD_Patios",
+   "material": "Neon_Cian",
+   "tris": 5686
+  },
+  {
+   "name": "FD__Neon_Naranja__PT9",
+   "file": "FD_Patios",
+   "material": "Neon_Naranja",
+   "tris": 5950
+  },
+  {
+   "name": "FD__Neon_Rojo__PT10",
+   "file": "FD_Patios",
+   "material": "Neon_Rojo",
+   "tris": 574
+  },
+  {
+   "name": "FD__Nieve__PT11",
+   "file": "FD_Patios",
+   "material": "Nieve",
+   "tris": 3291
+  },
+  {
+   "name": "FD__Panel__PT12",
+   "file": "FD_Patios",
+   "material": "Panel",
+   "tris": 1470
+  },
+  {
+   "name": "FD__PanelOcre__PT13",
+   "file": "FD_Patios",
+   "material": "PanelOcre",
+   "tris": 412
+  },
+  {
+   "name": "FD__Peligro__PT14",
+   "file": "FD_Patios",
+   "material": "Peligro",
+   "tris": 2364
+  },
+  {
+   "name": "FD__Placa__PT15",
+   "file": "FD_Patios",
+   "material": "Placa",
+   "tris": 4760
+  },
+  {
+   "name": "FD__Tanque__PT16",
+   "file": "FD_Patios",
+   "material": "Tanque",
+   "tris": 3990
+  },
+  {
+   "name": "FD__Vidrio__PT17",
+   "file": "FD_Patios",
+   "material": "Vidrio",
+   "tris": 20
+  },
+  {
+   "name": "FD__Acero__GL1",
+   "file": "FD_Glaciar",
+   "material": "Acero",
+   "tris": 8502
+  },
+  {
+   "name": "FD__Acero__GL2",
+   "file": "FD_Glaciar",
+   "material": "Acero",
+   "tris": 5404
+  },
+  {
+   "name": "FD__Contenedor0__GL3",
+   "file": "FD_Glaciar",
+   "material": "Contenedor0",
+   "tris": 122
+  },
+  {
+   "name": "FD__Hielo__GL4",
+   "file": "FD_Glaciar",
+   "material": "Hielo",
+   "tris": 1704
+  },
+  {
+   "name": "FD__Neon_Cian__GL5",
+   "file": "FD_Glaciar",
+   "material": "Neon_Cian",
+   "tris": 4198
+  },
+  {
+   "name": "FD__Neon_Naranja__GL6",
+   "file": "FD_Glaciar",
+   "material": "Neon_Naranja",
+   "tris": 344
+  },
+  {
+   "name": "FD__Neon_Rojo__GL7",
+   "file": "FD_Glaciar",
+   "material": "Neon_Rojo",
+   "tris": 3804
+  },
+  {
+   "name": "FD__Nieve__GL8",
+   "file": "FD_Glaciar",
+   "material": "Nieve",
+   "tris": 3289
+  },
+  {
+   "name": "FD__Panel__GL9",
+   "file": "FD_Glaciar",
+   "material": "Panel",
+   "tris": 788
+  },
+  {
+   "name": "FD__PanelOcre__GL10",
+   "file": "FD_Glaciar",
+   "material": "PanelOcre",
+   "tris": 30
+  },
+  {
+   "name": "FD__Peligro__GL11",
+   "file": "FD_Glaciar",
+   "material": "Peligro",
+   "tris": 502
+  },
+  {
+   "name": "FD__Placa__GL12",
+   "file": "FD_Glaciar",
+   "material": "Placa",
+   "tris": 1372
+  },
+  {
+   "name": "FD__Tanque__GL13",
+   "file": "FD_Glaciar",
+   "material": "Tanque",
+   "tris": 1850
+  },
+  {
+   "name": "FD__Ventana__GL14",
+   "file": "FD_Glaciar",
+   "material": "Ventana",
+   "tris": 50
+  },
+  {
+   "name": "FD__Vidrio__GL15",
+   "file": "FD_Glaciar",
+   "material": "Vidrio",
+   "tris": 234
+  },
+  {
+   "name": "FD__Acero__GR1",
+   "file": "FD_Grieta",
+   "material": "Acero",
+   "tris": 5126
+  },
+  {
+   "name": "FD__Contenedor0__GR2",
+   "file": "FD_Grieta",
+   "material": "Contenedor0",
+   "tris": 122
+  },
+  {
+   "name": "FD__Hielo__GR3",
+   "file": "FD_Grieta",
+   "material": "Hielo",
+   "tris": 2057
+  },
+  {
+   "name": "FD__HieloMarino__GR4",
+   "file": "FD_Grieta",
+   "material": "HieloMarino",
+   "tris": 774
+  },
+  {
+   "name": "FD__Neon_Cian__GR5",
+   "file": "FD_Grieta",
+   "material": "Neon_Cian",
+   "tris": 50
+  },
+  {
+   "name": "FD__Neon_Naranja__GR6",
+   "file": "FD_Grieta",
+   "material": "Neon_Naranja",
+   "tris": 8502
+  },
+  {
+   "name": "FD__Neon_Naranja__GR7",
+   "file": "FD_Grieta",
+   "material": "Neon_Naranja",
+   "tris": 90
+  },
+  {
+   "name": "FD__Neon_Rojo__GR8",
+   "file": "FD_Grieta",
+   "material": "Neon_Rojo",
+   "tris": 10
+  },
+  {
+   "name": "FD__Nieve__GR9",
+   "file": "FD_Grieta",
+   "material": "Nieve",
+   "tris": 1012
+  },
+  {
+   "name": "FD__PanelOcre__GR10",
+   "file": "FD_Grieta",
+   "material": "PanelOcre",
+   "tris": 30
+  },
+  {
+   "name": "FD__Peligro__GR11",
+   "file": "FD_Grieta",
+   "material": "Peligro",
+   "tris": 714
+  },
+  {
+   "name": "FD__Placa__GR12",
+   "file": "FD_Grieta",
+   "material": "Placa",
+   "tris": 224
+  },
+  {
+   "name": "FD__Tanque__GR13",
+   "file": "FD_Grieta",
+   "material": "Tanque",
+   "tris": 2500
+  },
+  {
+   "name": "FD__Acero__CE1",
+   "file": "FD_Centro",
+   "material": "Acero",
+   "tris": 3772
+  },
+  {
+   "name": "FD__Hielo__CE2",
+   "file": "FD_Centro",
+   "material": "Hielo",
+   "tris": 281
+  },
+  {
+   "name": "FD__Neon_Cian__CE3",
+   "file": "FD_Centro",
+   "material": "Neon_Cian",
+   "tris": 4152
+  },
+  {
+   "name": "FD__Neon_Naranja__CE4",
+   "file": "FD_Centro",
+   "material": "Neon_Naranja",
+   "tris": 2
+  },
+  {
+   "name": "FD__Neon_Rojo__CE5",
+   "file": "FD_Centro",
+   "material": "Neon_Rojo",
+   "tris": 42
+  },
+  {
+   "name": "FD__Nieve__CE6",
+   "file": "FD_Centro",
+   "material": "Nieve",
+   "tris": 190
+  },
+  {
+   "name": "FD__Panel__CE7",
+   "file": "FD_Centro",
+   "material": "Panel",
+   "tris": 194
+  },
+  {
+   "name": "FD__Peligro__CE8",
+   "file": "FD_Centro",
+   "material": "Peligro",
+   "tris": 658
+  },
+  {
+   "name": "FD__Placa__CE9",
+   "file": "FD_Centro",
+   "material": "Placa",
+   "tris": 436
+  },
+  {
+   "name": "FD__Tanque__CE10",
+   "file": "FD_Centro",
+   "material": "Tanque",
+   "tris": 680
+  },
+  {
+   "name": "FD__Vidrio__CE11",
+   "file": "FD_Centro",
+   "material": "Vidrio",
+   "tris": 6
+  },
+  {
+   "name": "FD__Acero__PR_Caja_1",
+   "file": "FD_Props",
+   "material": "Acero",
+   "tris": 1006
+  },
+  {
+   "name": "FD__Nieve__PR_Caja_2",
+   "file": "FD_Props",
+   "material": "Nieve",
+   "tris": 10
+  },
+  {
+   "name": "FD__Panel__PR_Caja_3",
+   "file": "FD_Props",
+   "material": "Panel",
+   "tris": 30
+  },
+  {
+   "name": "FD__Peligro__PR_Caja_4",
+   "file": "FD_Props",
+   "material": "Peligro",
+   "tris": 58
+  },
+  {
+   "name": "FD__Placa__PR_Caja_5",
+   "file": "FD_Props",
+   "material": "Placa",
+   "tris": 10
+  },
+  {
+   "name": "FD__Acero__PR_Contenedor_1",
+   "file": "FD_Props",
+   "material": "Acero",
+   "tris": 550
+  },
+  {
+   "name": "FD__Contenedor0__PR_Contenedor_2",
+   "file": "FD_Props",
+   "material": "Contenedor0",
+   "tris": 882
+  },
+  {
+   "name": "FD__Nieve__PR_Contenedor_3",
+   "file": "FD_Props",
+   "material": "Nieve",
+   "tris": 10
+  },
+  {
+   "name": "FD__Peligro__PR_Contenedor_4",
+   "file": "FD_Props",
+   "material": "Peligro",
+   "tris": 40
+  },
+  {
+   "name": "FD__Placa__PR_Contenedor_5",
+   "file": "FD_Props",
+   "material": "Placa",
+   "tris": 130
+  }
+ ],
+ "tri_cap": 8500,
+ "materials": {
+  "Nieve": {
+   "color": "#E8EFF5",
+   "neon": false,
+   "texture": null
+  },
+  "Hielo": {
+   "color": "#8FC9E4",
+   "neon": false,
+   "texture": null
+  },
+  "HieloOscuro": {
+   "color": "#5E8FAE",
+   "neon": false,
+   "texture": null
+  },
+  "Panel": {
+   "color": "#C9CED4",
+   "neon": false,
+   "texture": "Panel"
+  },
+  "Acero": {
+   "color": "#2C333B",
+   "neon": false,
+   "texture": "Acero"
+  },
+  "Placa": {
+   "color": "#5A6068",
+   "neon": false,
+   "texture": "Placa"
+  },
+  "Peligro": {
+   "color": "#E2862A",
+   "neon": false,
+   "texture": "Peligro"
+  },
+  "Tanque": {
+   "color": "#D7DEE4",
+   "neon": false,
+   "texture": "Tanque"
+  },
+  "Vidrio": {
+   "color": "#1C2A34",
+   "neon": false,
+   "texture": null
+  },
+  "Ventana": {
+   "color": "#FFD9A8",
+   "neon": false,
+   "texture": null
+  },
+  "Contenedor0": {
+   "color": "#A84A35",
+   "neon": false,
+   "texture": "Corrugado"
+  },
+  "Contenedor1": {
+   "color": "#3A6688",
+   "neon": false,
+   "texture": "Corrugado"
+  },
+  "Contenedor2": {
+   "color": "#B98530",
+   "neon": false,
+   "texture": "Corrugado"
+  },
+  "Contenedor3": {
+   "color": "#D4D9DD",
+   "neon": false,
+   "texture": "Corrugado"
+  },
+  "Neon_Cian": {
+   "color": "#56DEFF",
+   "neon": true,
+   "texture": null
+  },
+  "Neon_Rojo": {
+   "color": "#FF3B30",
+   "neon": true,
+   "texture": null
+  },
+  "Neon_Naranja": {
+   "color": "#FF963C",
+   "neon": true,
+   "texture": null
+  },
+  "Neon_Equipo": {
+   "color": "#00C8FF",
+   "neon": true,
+   "texture": null
+  },
+  "Neon_EquipoB": {
+   "color": "#FF3CAA",
+   "neon": true,
+   "texture": null
+  },
+  "Roca": {
+   "color": "#4E5664",
+   "neon": false,
+   "texture": null
+  },
+  "HieloMarino": {
+   "color": "#B9DDEB",
+   "neon": false,
+   "texture": null
+  },
+  "PanelOcre": {
+   "color": "#C98A4B",
+   "neon": false,
+   "texture": "Panel"
+  }
+ },
+ "textures": {
+  "Panel": {
+   "tile_m": 2.4,
+   "overlay": true,
+   "rough": 0.449,
+   "metal": 0.05,
+   "alpha": 0.05,
+   "seam": 0.0,
+   "inner": 0.0003
+  },
+  "Corrugado": {
+   "tile_m": 2.0,
+   "overlay": true,
+   "rough": 0.515,
+   "metal": 0.537,
+   "alpha": 0.047,
+   "seam": 0.0016,
+   "inner": 0.0003
+  },
+  "Acero": {
+   "tile_m": 2.0,
+   "overlay": false,
+   "rough": 0.526,
+   "metal": 0.501,
+   "alpha": 1.0,
+   "seam": 0.0001,
+   "inner": 0.0008
+  },
+  "Placa": {
+   "tile_m": 2.0,
+   "overlay": false,
+   "rough": 0.672,
+   "metal": 0.725,
+   "alpha": 1.0,
+   "seam": 0.0002,
+   "inner": 0.0007
+  },
+  "Tanque": {
+   "tile_m": 2.0,
+   "overlay": false,
+   "rough": 0.37,
+   "metal": 0.051,
+   "alpha": 1.0,
+   "seam": 0.0002,
+   "inner": 0.0005
+  },
+  "Peligro": {
+   "tile_m": 1.0,
+   "overlay": false,
+   "rough": 0.504,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "seam": 0.0015,
+   "inner": 0.0012
+  }
+ },
+ "props": {
+  "Contenedor": {
+   "base": "Contenedor0",
+   "count": 22
+  },
+  "Caja": {
+   "base": "Panel",
+   "count": 20
+  }
+ }
+}

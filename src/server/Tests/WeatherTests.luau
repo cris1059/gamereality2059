@@ -59,8 +59,8 @@ function WeatherTests.run(): { passed: number, total: number }
 		for name, info in MapsConfig.Maps :: any do
 			if name == "ElAliviadero" or name == "AliviaderoDesborde" then -- the demo keeps its storm
 				expect(info.weather == "tormenta", name .. " plays the storm")
-			elseif name == "FrostZero" then
-				expect(info.weather == "ventisca", "FROST//ZERO plays a light blizzard")
+			elseif name == "FrostZero" or name == "FrostDeshielo" then -- its test rework keeps the blizzard
+				expect(info.weather == "ventisca", name .. " plays a light blizzard")
 			else
 				expect(info.weather == nil, name .. " has no weather")
 			end
